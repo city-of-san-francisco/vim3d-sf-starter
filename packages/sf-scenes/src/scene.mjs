@@ -82,6 +82,8 @@ export async function buildScene(name, entry, options = {}) {
   const camera = {
     name: 'Overview', position: [x + size * 0.08, size * 0.8, z + size * 0.45],
     target: [x, 0, z], zfar: Math.max(1000, Math.ceil(4 * Math.hypot(width, depth))),
+    // A near plane in proportion to the district: surfaces a few centimetres apart stay apart from the overview.
+    znear: Math.min(2, Math.max(0.1, size / 400)),
     ...config.cameras?.[target],
   };
   if (terrain && !config.terrain.shoreline && !config.terrain.bridgeApproaches) {
