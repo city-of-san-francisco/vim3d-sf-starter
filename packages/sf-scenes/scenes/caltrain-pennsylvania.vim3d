@@ -1,0 +1,43 @@
+vim3d 2
+# Caltrain Pennsylvania
+world origin 37.764782378 -122.394108642 8.04
+world timezone America/Los_Angeles
+world datetime 2026-09-18T16:00:00-07:00
+world sky on
+world sky lighting on
+world sky intensity 0.62
+world sun on
+world sun intensity 1.45
+ao on
+ao radius 2
+ao strength 0.6
+view transform agx
+s Cam0
+name Neighborhood
+position -91 86 48
+camera lookat 43 2 -16
+fovy 35
+znear 0.2
+zfar 1200
+add camera
+name Trackside
+position 51 4.4 58
+camera lookat 50 1 -39
+fovy 63
+znear 0.2
+zfar 1200
+add camera
+name Railroad-Garden
+position 16 2.8 -43
+camera lookat 19 1.1 -60
+fovy 57
+znear 0.2
+zfar 1200
+add camera
+name Garden-Overview
+position -76 84 48
+camera lookat 37 0 -35
+fovy 46
+znear 0.2
+zfar 1200
+view camera Neighborhood
