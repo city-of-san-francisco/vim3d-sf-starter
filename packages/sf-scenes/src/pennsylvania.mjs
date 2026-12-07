@@ -73,9 +73,10 @@ export async function pennsylvaniaMeshes(config, frame, { layer, terrain, offlin
     layer: { ...buildings.layer, color: '#b9896b', meshNamePrefix: 'landmark' },
   };
   buildings.features = buildings.features.filter(feature => feature !== address);
-  const tracks = buildTracks(transport, project, () => roadTopM, terrain ? { grade: [-3.75, -3.35] } : {});
+  const flatHeight = () => groundTopM;
+  const tracks = buildTracks(transport, project, flatHeight, terrain ? { grade: [-3.75, -3.35] } : {});
   const corridor = terrain && railwayCut(terrain, tracks);
-  const viaduct = buildViaduct(transport, tracks, project, corridor?.ground.sampleHeight ?? (() => groundTopM), { width: 13.4 });
+  const viaduct = buildViaduct(transport, tracks, project, corridor?.ground.sampleHeight ?? flatHeight, { width: 13.4 });
   const base = [
     ...buildLayers(config, projection, bounds, [buildings, addressLayer, streets]),
     ...buildTrees(trees, { ...frame, origin: config.origin }, { colors: ['#486841', '#597743', '#63734c'] }),

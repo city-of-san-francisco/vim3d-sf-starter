@@ -79,6 +79,9 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
     assert.ok(Math.min(...heights(flat, name)) > street, name);
   }
   assert.ok(Math.max(...heights(flat, 'track-5-1-ballast')) > street);
+  const ground = Math.max(...heights(flat, 'district-ground'));
+  assert.ok(street > ground);
+  assert.ok(Math.min(...heights(flat, 'track-5-1-ballast')) <= ground);
 });
 
 test('Nob Hill finds landmarks without record IDs and emits only the architectural scene', async () => {
