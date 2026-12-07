@@ -101,6 +101,10 @@ test('Nob Hill finds landmarks without record IDs and emits only the architectur
   }
   assert.equal(objects.filter(name => /^rose-panel-\d+$/.test(name)).length, 25);
   assert.doesNotMatch(text, /laser|cannon|panelOrder|emitter|beam/i);
+  const park = Math.max(...heights(text, 'park-collis-p-huntington-park'));
+  for (const name of ['huntington-cross-path', 'huntington-terrace-lawn-1', 'tortoise-fountain-pool']) {
+    assert.ok(Math.min(...heights(text, name)) > park, name);
+  }
 });
 
 test('both landmark scenes compile offline without requesting live sources', async () => {
