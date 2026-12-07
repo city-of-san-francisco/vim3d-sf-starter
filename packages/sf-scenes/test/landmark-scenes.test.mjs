@@ -116,5 +116,12 @@ test('both landmark scenes compile offline without requesting live sources', asy
   for (const scene of ['caltrain-pennsylvania', 'nob-hill-grace-cathedral']) {
     const text = await buildScene(scene, entries.get(scene), { offline: true, fetchPage: noNetwork, fetchTile: noNetwork });
     assert.ok(names(scene, text).includes('district-ground'));
+    if (scene === 'caltrain-pennsylvania') {
+      const ground = Math.max(...heights(text, 'district-ground'));
+      const post = text.match(/^name railroad-garden-fence-post-1\nscale [^\n]+\nrotate [^\n]+\nposition \S+ (\S+)/m);
+      assert.equal(Number(post?.[1]), ground);
+      const leg = text.match(/^node \/geo\/railroad-garden-bench-leg-1 geo:extrude\nset footprint [^\n]+\nset base (\S+)/m);
+      assert.equal(Number(leg?.[1]), ground);
+    }
   }
 });

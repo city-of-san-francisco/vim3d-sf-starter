@@ -1,4 +1,5 @@
 import { facadeGeometry, facadeLayout, wallFrame } from './facade.mjs';
+import { shiftMesh } from './foundation.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { footprintAt } from './landmark-footprints.mjs';
 import { buildLayers } from './layers.mjs';
@@ -81,7 +82,9 @@ export async function pennsylvaniaMeshes(config, frame, { layer, terrain, offlin
   ];
   const placed = corridor ? placeTerrainLayers(corridor, [{ meshes: base }]).layers[0].meshes : base;
   const city = placed.flatMap(mesh => {
-    if (corridor && mesh.name.startsWith('street-')) return [{ ...mesh, geometryOffsetY: -0.94 }];
+    if (mesh.name.startsWith('street-')) {
+      return [corridor ? { ...mesh, geometryOffsetY: -0.94 } : shiftMesh(mesh, groundTopM + 0.06 - roadTopM)];
+    }
     if (mesh.name === 'landmark-pennsylvania--facade' && mesh.geometry.primitive === 'extrude') {
       return [mesh, ...addressDetails(mesh)];
     }
