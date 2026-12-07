@@ -58,13 +58,13 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
         }]);
       }
       assert.equal(url.pathname, urls('ynuv-fyni.geojson'));
-      return collection([rectangle(-122.39415, 37.76502, { sf16_bldgid: 'test-address' })]);
+      return collection([rectangle(-122.3943, 37.7651, { sf16_bldgid: 'test-footprint', hgt_median_m: 11 })]);
     },
   };
   const text = await buildScene(scene, entry, options);
   assert.equal(requested.size, 5);
   const objects = names(scene, text);
-  for (const name of ['track-5-1-rail-1', 'viaduct-6-1-deck', 'landmark-pennsylvania--facade',
+  for (const name of ['track-5-1-rail-1', 'viaduct-6-1-deck', 'building-test-footprint--facade',
     'railroad-garden-bed-1', 'railroad-garden-path', 'railroad-garden-bench-seat', 'tree-garden-test-tree']) {
     assert.ok(objects.includes(name), name);
   }
@@ -74,6 +74,7 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
 
   const flat = await buildScene(scene, entry, { ...options, flat: true });
   checkScene(scene, flat);
+  assert.match(flat, /^node \/geo\/building-test-footprint--facade geo:extrude\nset footprint [^\n]+\nset height 11$/m);
   const street = Math.max(...heights(flat, 'street-test-crossing--seg-1'));
   for (const name of ['track-5-1-rail-1', 'track-5-1-sleepers', 'railroad-garden-path', 'railroad-garden-bed-1']) {
     assert.ok(Math.min(...heights(flat, name)) > street, name);
