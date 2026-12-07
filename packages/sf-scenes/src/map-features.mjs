@@ -2,7 +2,7 @@ import { toSceneFills, toScenePoints, toSceneRibbons } from '@vim3d/geojson';
 import { extent, localProjection } from './geometry.mjs';
 import { clipSurfaceMesh, geometryBounds } from './meshes.mjs';
 import { layerMeshNamer } from './mesh-names.mjs';
-import { groundTopM, parkTopM, roadTopM } from './surface.mjs';
+import { groundTopM, parkTopM, roadTopM, terrainParkTopM } from './surface.mjs';
 
 const geoOrigin = ([lon, lat]) => ({ lat, lon, elevation: 0 });
 const sceneBounds = ([minX, minN, maxX, maxN]) => [minX, -maxN, maxX, -minN];
@@ -210,11 +210,11 @@ export function buildCanopy(dataset, frame, options) {
   return [...cover, ...trees];
 }
 
-export function buildGroundCover(dataset, frame, { liftM = 0.04, material, ...options }) {
+export function buildGroundCover(dataset, frame, { liftM = 0.04, color = '#c8c1af', material, ...options }) {
   if (!Number.isFinite(liftM) || liftM < 0 || liftM >= 0.12) throw new Error('Ground cover lift must be from 0 to 0.12 m');
-  const cover = buildPolygonCover(dataset, frame, options,
-    { type: 'geo:ground-cover', prefix: 'ground-cover', color: '#c8c1af', elevation: parkTopM + liftM });
-  return material ? cover.map(mesh => ({ ...mesh, material })) : cover;
+  return buildPolygonCover(dataset, frame, options,
+    { type: 'geo:ground-cover', prefix: 'ground-cover', color, elevation: parkTopM + liftM })
+    .map(mesh => ({ ...mesh, terrainOffset: terrainParkTopM + liftM, ...(material && { material }) }));
 }
 
 export const buildWater = (dataset, frame, options) => buildPolygonCover(dataset, frame, options,
