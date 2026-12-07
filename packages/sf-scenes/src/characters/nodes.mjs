@@ -6,6 +6,15 @@ import { facetedBox, transformMesh } from './mesh.mjs';
 
 const optional = (name, type) => ({ name, type, optional: true });
 
+function stageFoundation(widthM, depthM, baseY) {
+  const hw = widthM / 2;
+  const hd = depthM / 2;
+  return {
+    rings: [[[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]]],
+    base: baseY,
+  };
+}
+
 function buildNeutralStage(options = {}) {
   const {
     widthM = 22,
@@ -14,7 +23,8 @@ function buildNeutralStage(options = {}) {
     floorColor = '#b8b6b0',
   } = options;
   const geom = transformMesh(facetedBox(widthM, 0.2, depthM, { origin: 'bottom' }), { translate: [0, baseY - 0.2, 0] });
-  return [{ ...geometryObject('studio-floor', geom, floorColor), roughness: 0.96 }];
+  const foundation = stageFoundation(widthM, depthM, baseY);
+  return [{ ...geometryObject('studio-floor', geom, floorColor), roughness: 0.96, foundation }];
 }
 
 function buildPlazaStage(options = {}) {
@@ -29,10 +39,11 @@ function buildPlazaStage(options = {}) {
     metalColor = '#495058',
   } = options;
 
+  const foundation = stageFoundation(widthM, depthM, baseY);
   const meshes = [];
   const addBox = (name, [w, h, d], [x, y, z], color, finish = {}) => {
     const geom = transformMesh(facetedBox(w, h, d, { origin: 'bottom' }), { translate: [x, y, z] });
-    meshes.push({ ...geometryObject(name, geom, color), ...finish });
+    meshes.push({ ...geometryObject(name, geom, color), ...finish, foundation });
   };
 
   addBox('plaza-sidewalk', [widthM, 0.18, depthM], [0, baseY - 0.18, -0.4], plazaColor, { roughness: 0.94 });

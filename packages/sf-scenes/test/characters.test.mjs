@@ -13,6 +13,7 @@ import {
   SHOWCASE_LINEUP,
   buildCharacter,
   buildCharacterLineup,
+  characterStats,
   facetedBox,
   facetedDome,
   facetedPrism,
@@ -20,6 +21,7 @@ import {
 } from '../src/characters/index.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+import { placeTerrainLayers } from '../src/terrain-preview.mjs';
 
 test('low-poly primitives emit outward-facing flat-shaded meshes with positive volume', () => {
   const primitives = [
@@ -153,6 +155,19 @@ test('gen:character FBP node samples optional heightfield to ground character on
   assert.ok(characterLayer);
   const minY = Math.min(...characterLayer.meshes.map(m => m.boundsMeters.min[1]));
   assert.ok(Math.abs(minY - 5) < 1e-4, `expected character grounded on 5m heightfield, got ${minY}`);
+
+  // Also verify live terrain placement seats the character rigidly instead of draping vertices flat
+  const dem = {
+    datumM: 0,
+    tiles: 1,
+    bytes: 0,
+    grid: { columns: 3, rows: 3, origin: [-10, -10], spacing: [10, 10], heights: [10, 12, 14, 10, 12, 14, 10, 12, 14] },
+  };
+  const { layers } = placeTerrainLayers(dem, [], [{ id: 'commuter', meshes: buildCharacter({ archetype: 'fog-hoodie', position: [0, 0] }).meshes }]);
+  const placedStats = characterStats(layers[0].meshes);
+  assert.ok(placedStats.heightM > 1.5, `character should keep full 3D height on live terrain, got ${placedStats.heightM}`);
+  assert.ok(placedStats.bounds.min[1] >= 11.5 && placedStats.bounds.min[1] <= 12.5,
+    `character should seat on ~12m terrain, got ${placedStats.bounds.min[1]}`);
 });
 
 test('showcase character-lineup scenes compile and evaluate with all six variations', async () => {

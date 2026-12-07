@@ -748,6 +748,14 @@ export function buildCharacter(options = {}) {
     mat4RotateY(yawDeg),
   );
 
+  // Shared terrain foundation anchor so placeTerrainLayers seats the 3D character rigidly instead of draping vertices
+  const footR = 0.14 * H;
+  const [px, pz] = position;
+  const foundation = {
+    rings: [[[px - footR, pz - footR], [px + footR, pz - footR], [px + footR, pz + footR], [px - footR, pz + footR], [px - footR, pz - footR]]],
+    base: baseY,
+  };
+
   // Merge each material bucket and place into world coordinates
   const meshes = [];
   for (const [slot, list] of buckets.entries()) {
@@ -763,6 +771,7 @@ export function buildCharacter(options = {}) {
       center: [cx, cz],
       centerY: cy,
       boundsMeters,
+      foundation,
     });
   }
 
@@ -791,6 +800,7 @@ export function buildCharacter(options = {}) {
         center: [cx, cz],
         centerY: cy,
         boundsMeters,
+        foundation,
       });
     }
   }
