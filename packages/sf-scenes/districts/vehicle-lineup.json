@@ -1,0 +1,98 @@
+{
+  "name": "San Francisco — PS2-Era Low-Poly Vehicle Lineup",
+  "graph": true,
+  "bbox": [
+    -122.4196,
+    37.7791,
+    -122.4192,
+    37.7795
+  ],
+  "origin": [
+    -122.4194,
+    37.7793
+  ],
+  "heightScale": 1,
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-09-18T16:15:00-07:00"
+  },
+  "sceneLighting": {
+    "district": {
+      "skyIntensity": 0.34,
+      "skyLighting": true,
+      "sunIntensity": 1.85,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 0.75,
+        "strength": 0.7
+      }
+    },
+    "scene-closeup": {
+      "skyIntensity": 0.34,
+      "skyLighting": true,
+      "sunIntensity": 1.85,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 0.75,
+        "strength": 0.7
+      }
+    },
+    "scene-rear": {
+      "skyIntensity": 0.4,
+      "skyLighting": true,
+      "sunIntensity": 1.65,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 0.75,
+        "strength": 0.7
+      }
+    }
+  },
+  "cameras": {
+    "district": {
+      "name": "LineupFront",
+      "position": [
+        1.5,
+        4.6,
+        19.5
+      ],
+      "target": [
+        0,
+        0.6,
+        0
+      ],
+      "fovy": 30,
+      "znear": 0.1
+    },
+    "scene-closeup": {
+      "name": "LineupCloseup",
+      "position": [
+        -11.5,
+        2.1,
+        8.2
+      ],
+      "target": [
+        -4.6,
+        0.6,
+        0
+      ],
+      "fovy": 34,
+      "znear": 0.1
+    },
+    "scene-rear": {
+      "name": "LineupRear",
+      "position": [
+        -3.5,
+        6.2,
+        -23
+      ],
+      "target": [
+        0,
+        0.5,
+        0
+      ],
+      "fovy": 30,
+      "znear": 0.1
+    }
+  }
+}

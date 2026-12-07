@@ -35,6 +35,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 | `bay-bridge`, `golden-gate-bridge` | Procedural bridge geometry with daytime views |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, road projection and reusable architectural generators |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
+| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicle templates (lowrider, sedan, muscle car, taxi, van, motorcycle) and showcase lineup |
 
 ## Repository structure
 

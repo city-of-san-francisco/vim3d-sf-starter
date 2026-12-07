@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { signedMeshVolume } from '../src/characters/index.mjs';
+import { executeDistrict } from '../src/map-graph.mjs';
+import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+import { placeTerrainLayers } from '../src/terrain-preview.mjs';
+import {
+  ARCHETYPES,
+  BODY_STYLES,
+  LIVERY_STYLES,
+  PALETTES,
+  ROOF_STYLES,
+  SHOWCASE_LINEUP,
+  SPOILER_STYLES,
+  WHEEL_STYLES,
+  buildVehicle,
+  buildVehicleLineup,
+  vehicleStats,
+} from '../src/vehicles/index.mjs';
+
+function assertClosedFlatParts(built) {
+  for (const part of built.meshes) {
+    assert.equal(part.geometry.smooth, undefined, `${part.name} must stay flat-shaded`);
+    assert.ok(signedMeshVolume(part.geometry) > 0, `${part.name} must have outward winding`);
+  }
+}
+
+test('every vehicle archetype builds within PS2-era low-poly budget and rests cleanly on baseY', () => {
+  for (const [name, preset] of Object.entries(ARCHETYPES)) {
+    const built = buildVehicle({ archetype: name, baseY: 1.25, position: [2.5, -1.5], yawDeg: 25 });
+    assert.equal(built.id, name);
+    assert.ok(built.meshes.length >= 8, `${name} should emit distinct material buckets`);
+    assert.ok(built.stats.triangles >= 400 && built.stats.triangles <= 2200,
+      `${name} triangle count ${built.stats.triangles} outside PS2-era low-poly budget`);
+    assert.ok(Math.abs(built.stats.bounds.min[1] - 1.25) < 1e-4,
+      `${name} should ground cleanly at baseY=1.25, got minY=${built.stats.bounds.min[1]}`);
+    const body = BODY_STYLES[preset.body];
+    assert.ok(built.stats.heightM >= body.heightM * 0.85 && built.stats.heightM <= body.heightM * 1.3,
+      `${name} height ${built.stats.heightM}m out of range for ${body.heightM}m body`);
+    assertClosedFlatParts(built);
+  }
+});
+
+test('vehicle materials stay matte: no glossy PBR finishes', () => {
+  for (const name of Object.keys(ARCHETYPES)) {
+    for (const part of buildVehicle({ archetype: name }).meshes) {
+      assert.ok(part.roughness >= 0.5, `${part.name} roughness ${part.roughness} is too glossy`);
+      assert.ok((part.metalness ?? 0) <= 0.5, `${part.name} metalness ${part.metalness} is too metallic`);
+    }
+  }
+});
+
+test('all bodies, wheels, liveries, roofs, spoilers, palettes and overrides compose cleanly', () => {
+  for (const body of Object.keys(BODY_STYLES)) {
+    for (const wheels of WHEEL_STYLES) assertClosedFlatParts(buildVehicle({ body, wheels }));
+    for (const livery of LIVERY_STYLES) assertClosedFlatParts(buildVehicle({ body, livery }));
+    for (const roof of ROOF_STYLES) assertClosedFlatParts(buildVehicle({ body, roof }));
+    for (const spoiler of SPOILER_STYLES) assertClosedFlatParts(buildVehicle({ body, spoiler, hoodScoop: true }));
+    for (const palette of Object.keys(PALETTES)) assertClosedFlatParts(buildVehicle({ body, palette }));
+  }
+  const custom = buildVehicle({
+    id: 'custom-ride', archetype: 'bayshore-muscle', colors: { paint: '#123456' }, scale: 1.2, steerDeg: -20,
+  });
+  assert.equal(custom.meshes.find(m => m.name === 'custom-ride--paint').color, '#123456');
+  const stock = buildVehicle({ archetype: 'bayshore-muscle' });
+  assert.ok(custom.stats.heightM > stock.stats.heightM * 1.15);
+});
+
+test('invalid vehicle parameters fail fast with descriptive errors', () => {
+  assert.throws(() => buildVehicle({ archetype: 'hovercraft' }), /Unknown vehicle archetype/);
+  assert.throws(() => buildVehicle({ body: 'tank' }), /Unknown vehicle body/);
+  assert.throws(() => buildVehicle({ wheels: 'square' }), /Unknown vehicle wheels/);
+  assert.throws(() => buildVehicle({ colors: { paint: 'red' } }), /Invalid hex color/);
+  assert.throws(() => buildVehicle({ id: 'Bad_ID' }), /Invalid vehicle id/);
+  assert.throws(() => buildVehicle({ scale: 9 }), /scale/);
+  assert.throws(() => buildVehicle({ steerDeg: 90 }), /steerDeg/);
+  assert.throws(() => buildVehicle({ position: [0] }), /position/);
+});
+
+test('gen:vehicle FBP node grounds a vehicle on an optional heightfield', async () => {
+  const graph = {
+    name: 'terrain-vehicle-test',
+    context: 'sf-map',
+    nodes: [
+      {
+        name: 'ground',
+        type: 'terrain:surface',
+        props: [{
+          name: 'options',
+          value: {
+            grid: { columns: 3, rows: 3, origin: [-10, -10], spacing: [10, 10], heights: [5, 5, 5, 5, 5, 5, 5, 5, 5] },
+            color: '#6f7c64',
+          },
+        }],
+      },
+      { name: 'cab', type: 'gen:vehicle', props: [{ name: 'options', value: { archetype: 'fog-city-taxi', position: [0, 0] } }] },
+      { name: 'district', type: 'scene:compose' },
+    ],
+    edges: [
+      { src: { node: 'ground', port: 'heightfield' }, dst: { node: 'cab', port: 'heightfield' } },
+      { src: { node: 'ground', port: 'layer' }, dst: { node: 'district', port: 'layers' } },
+      { src: { node: 'cab', port: 'layer' }, dst: { node: 'district', port: 'layers' } },
+    ],
+  };
+  const { scenes } = await executeDistrict(graph, {}, { offline: true });
+  const layer = scenes.get('district').find(l => l.id === 'cab');
+  assert.ok(layer);
+  const minY = Math.min(...layer.meshes.map(m => m.boundsMeters.min[1]));
+  assert.ok(Math.abs(minY - 5) < 1e-4, `expected vehicle grounded on 5m heightfield, got ${minY}`);
+
+  const dem = {
+    datumM: 0,
+    tiles: 1,
+    bytes: 0,
+    grid: { columns: 3, rows: 3, origin: [-10, -10], spacing: [10, 10], heights: [10, 12, 14, 10, 12, 14, 10, 12, 14] },
+  };
+  const { layers } = placeTerrainLayers(dem, [], [{ id: 'cab', meshes: buildVehicle({ archetype: 'fog-city-taxi' }).meshes }]);
+  const placed = vehicleStats(layers[0].meshes);
+  assert.ok(placed.heightM > 1.3, `vehicle should keep full 3D height on live terrain, got ${placed.heightM}`);
+  assert.ok(placed.bounds.min[1] >= 11.5 && placed.bounds.min[1] <= 12.5,
+    `vehicle should seat on ~12m terrain, got ${placed.bounds.min[1]}`);
+});
+
+test('showcase vehicle-lineup scenes compile and evaluate with all six vehicles', async () => {
+  const entries = await sceneEntries();
+  for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
+    assert.ok(entries.has(name), `missing scene entry ${name}`);
+    const text = await buildScene(name, entries.get(name), { offline: true });
+    const frame = checkScene(name, text);
+    for (const { id } of SHOWCASE_LINEUP) {
+      assert.ok(frame.objects.some(({ path }) => path.includes(`${id}--paint`)), `${name} missing vehicle ${id}`);
+    }
+  }
+  const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
+  assert.equal(lineup.vehicles.length, 6);
+});

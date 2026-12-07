@@ -1,0 +1,128 @@
+/**
+ * Body templates in metres. Vehicle local frame: +Z forward, +Y up, +X vehicle-left.
+ * `cabin` values are fractions of the body length measured from the rear bumper.
+ */
+export const BODY_STYLES = {
+  sedan: {
+    kind: 'car',
+    lengthM: 4.7, widthM: 1.82, heightM: 1.42,
+    wheelbaseM: 2.75, wheelRadiusM: 0.33, wheelWidthM: 0.23, clearanceM: 0.2,
+    hoodM: 0.92, beltM: 0.98, deckM: 0.96,
+    cabin: { rearBase: 0.2, rearTop: 0.31, frontTop: 0.6, frontBase: 0.71 },
+    noseTaper: 0.9, tailTaper: 0.92, roofInset: 0.8, windows: 'full',
+  },
+  lowrider: {
+    kind: 'car',
+    lengthM: 5.45, widthM: 1.98, heightM: 1.3,
+    wheelbaseM: 3.02, wheelRadiusM: 0.3, wheelWidthM: 0.2, clearanceM: 0.11,
+    hoodM: 0.84, beltM: 0.88, deckM: 0.86,
+    cabin: { rearBase: 0.27, rearTop: 0.35, frontTop: 0.56, frontBase: 0.64 },
+    noseTaper: 0.96, tailTaper: 0.97, roofInset: 0.8, windows: 'full',
+  },
+  muscle: {
+    kind: 'car',
+    lengthM: 4.85, widthM: 1.94, heightM: 1.31,
+    wheelbaseM: 2.8, wheelRadiusM: 0.35, wheelWidthM: 0.28, clearanceM: 0.19, rearWheelScale: 1.07,
+    hoodM: 0.88, beltM: 0.95, deckM: 0.99,
+    cabin: { rearBase: 0.13, rearTop: 0.3, frontTop: 0.5, frontBase: 0.61 },
+    noseTaper: 0.93, tailTaper: 0.95, roofInset: 0.78, windows: 'coupe',
+  },
+  van: {
+    kind: 'car',
+    lengthM: 4.95, widthM: 1.96, heightM: 2.0,
+    wheelbaseM: 3.0, wheelRadiusM: 0.35, wheelWidthM: 0.24, clearanceM: 0.26,
+    hoodM: 1.08, beltM: 1.18, deckM: 1.18,
+    cabin: { rearBase: 0.012, rearTop: 0.03, frontTop: 0.74, frontBase: 0.86 },
+    noseTaper: 0.93, tailTaper: 0.97, roofInset: 0.9, windows: 'panel',
+  },
+  motorcycle: {
+    kind: 'bike',
+    lengthM: 2.3, widthM: 0.82, heightM: 1.16,
+    wheelbaseM: 1.62, wheelRadiusM: 0.32, wheelWidthM: 0.13, clearanceM: 0.16,
+    rakeDeg: 34, seatM: 0.7, barRiseM: 0.2,
+  },
+};
+
+/**
+ * Flat, slightly sun-faded 2004 street paint with painted-in shade tones;
+ * `paintShade` is the baked lower-body shadow band.
+ */
+export const PALETTES = {
+  'candy-lowrider': {
+    paint: '#7a2a8c', paintShade: '#4f1b5c', accent: '#d9a441', trim: '#2a2530',
+    chrome: '#b9bcc0', glass: '#2c3a44', tire: '#18181b', hub: '#c9c4b4', whitewall: '#e8e2d2',
+    light: '#f2e8b8', tail: '#b3261e', signal: '#e08a24', plate: '#e6e1d3', interior: '#c9b89a',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
+  'fog-sedan': {
+    paint: '#6f8291', paintShade: '#4c5b68', accent: '#3d4852', trim: '#2b2e33',
+    chrome: '#a9adb2', glass: '#27333c', tire: '#19191c', hub: '#9a9ea3', whitewall: '#d9d4c7',
+    light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#4a4a4e',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
+  'bayshore-muscle': {
+    paint: '#c2481f', paintShade: '#85300f', accent: '#1e1d1f', trim: '#222225',
+    chrome: '#b4b7bb', glass: '#252e36', tire: '#161618', hub: '#8d9197', whitewall: '#d9d4c7',
+    light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2a2a2d',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
+  'fog-city-cab': {
+    paint: '#e3ad1f', paintShade: '#a87a12', accent: '#1f1f22', trim: '#2a2a2e',
+    chrome: '#a9adb2', glass: '#2a3640', tire: '#19191c', hub: '#8f9398', whitewall: '#e4dfd0',
+    light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#3a3a3e',
+    sign: '#f4ecd0', shadow: '#1d1d21',
+  },
+  'mission-van': {
+    paint: '#d8d2c2', paintShade: '#9c9788', accent: '#2f6e6a', trim: '#33363b',
+    chrome: '#9da1a6', glass: '#2a343c', tire: '#19191c', hub: '#b9bbb8', whitewall: '#d9d4c7',
+    light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#55504a',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
+  'twin-peaks-chopper': {
+    paint: '#1f4f8a', paintShade: '#12335c', accent: '#d2a03a', trim: '#232428',
+    chrome: '#b9bcc0', glass: '#2a343c', tire: '#161618', hub: '#a6aaaf', whitewall: '#d9d4c7',
+    light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2b2622',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
+};
+
+export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall'];
+export const LIVERY_STYLES = ['none', 'racing-stripes', 'pinstripe', 'two-tone', 'checker', 'side-band'];
+export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl'];
+export const SPOILER_STYLES = ['none', 'ducktail', 'wing'];
+
+export const ARCHETYPES = {
+  'mission-lowrider': {
+    body: 'lowrider', palette: 'candy-lowrider', wheels: 'wire', livery: 'pinstripe',
+    roof: 'vinyl', spoiler: 'none', hoodScoop: false, rideHeightM: -0.03,
+  },
+  'sunset-sedan': {
+    body: 'sedan', palette: 'fog-sedan', wheels: 'steel', livery: 'none',
+    roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
+  'bayshore-muscle': {
+    body: 'muscle', palette: 'bayshore-muscle', wheels: 'mag', livery: 'racing-stripes',
+    roof: 'none', spoiler: 'ducktail', hoodScoop: true, rideHeightM: 0,
+  },
+  'fog-city-taxi': {
+    body: 'sedan', palette: 'fog-city-cab', wheels: 'steel', livery: 'checker',
+    roof: 'taxi-sign', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
+  'mission-van': {
+    body: 'van', palette: 'mission-van', wheels: 'steel', livery: 'side-band',
+    roof: 'rack', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
+  'twin-peaks-chopper': {
+    body: 'motorcycle', palette: 'twin-peaks-chopper', wheels: 'wire', livery: 'pinstripe',
+    roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
+};
+
+export const SHOWCASE_LINEUP = [
+  { id: 'mission-lowrider', archetype: 'mission-lowrider', position: [-8.6, 0], yawDeg: 28 },
+  { id: 'sunset-sedan', archetype: 'sunset-sedan', position: [-5.1, 0], yawDeg: 28 },
+  { id: 'bayshore-muscle', archetype: 'bayshore-muscle', position: [-1.6, 0], yawDeg: 28, steerDeg: 18 },
+  { id: 'fog-city-taxi', archetype: 'fog-city-taxi', position: [1.9, 0], yawDeg: 28 },
+  { id: 'mission-van', archetype: 'mission-van', position: [5.5, 0], yawDeg: 28 },
+  { id: 'twin-peaks-chopper', archetype: 'twin-peaks-chopper', position: [8.6, 0.4], yawDeg: 28, steerDeg: 14 },
+];
