@@ -81,9 +81,15 @@ test('all parameterized parts, poses, builds, palettes, and custom overrides com
     assert.ok(Math.abs(stats.bounds.min[1]) < 1e-4, `pose ${pose} should ground at y=0`);
   }
   for (const palette of Object.keys(PALETTES)) {
-    const { meshes } = buildCharacter({ id: `pal-${palette}`, palette, colors: { outerwear: '#123456' } });
-    const jacket = meshes.find(m => m.name.endsWith('--outerwear'));
-    assert.equal(jacket.color, '#123456');
+    const { meshes } = buildCharacter({
+      id: `pal-${palette}`,
+      palette,
+      accessory: 'skateboard-carry',
+      colors: { outerwear: '#123456', eye: '#334455', grip: '#445566' },
+    });
+    assert.equal(meshes.find(m => m.name.endsWith('--outerwear')).color, '#123456');
+    assert.equal(meshes.find(m => m.name.endsWith('--eye')).color, '#334455');
+    assert.equal(meshes.find(m => m.name.endsWith('--grip')).color, '#445566');
   }
 });
 

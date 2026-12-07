@@ -87,11 +87,11 @@ export function resolveCharacterSpec(options = {}) {
   const basePalette = typeof paletteSource === 'string' ? PALETTES[paletteSource] : paletteSource;
   if (!basePalette) throw new Error(`Unknown character palette: ${paletteSource}`);
   const palette = {
+    eye: '#1c1d22',
+    grip: '#202227',
     ...PALETTES['fog-commuter'],
     ...basePalette,
     ...(options.colors ?? {}),
-    eye: '#1c1d22',
-    grip: '#202227',
   };
   for (const [slot, hex] of Object.entries(palette)) {
     if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) {
