@@ -13,6 +13,7 @@ import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
 import { localProjection } from '../src/geometry.mjs';
+import { groundCoverFeatures } from '../src/ground-cover.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { loadDataSf } from '../src/sources.mjs';
 import { withoutLiveTiles } from '../src/scene-tiles.mjs';
@@ -376,4 +377,24 @@ test('Civic Center highlights buildings that overlap a landmark property perimet
     },
   }, { origin: binding.config.origin, props: binding.props });
   assert.ok(built.getObjectByName('san-francisco-main-library--facade'));
+});
+
+test('Civic Center lays authored ground cover over the public data and sprouts trees from it', async () => {
+  const entries = await sceneEntries();
+  const frame = checkScene('civic-center', await buildScene('civic-center', entries.get('civic-center'), { flat: true, offline: true }));
+  const names = frame.objects.map(({ path }) => path.replace('/obj/', ''));
+  for (const [cover, patches] of [['paving', 2], ['brick-paving', 2], ['lawn', 4], ['sand', 2], ['playground', 2]]) {
+    assert.equal(names.filter(name => name.startsWith(`ground-cover-civic-${cover}.p`)).length, patches, cover);
+  }
+  assert.ok(names.filter(name => name.startsWith('canopy-tree-')).length > 20);
+});
+
+test('ground cover patches are closed longitude-first rings', () => {
+  const square = [[-122.4337, 37.7772], [-122.4336, 37.7772], [-122.4336, 37.7773], [-122.4337, 37.7772]];
+  assert.deepEqual(groundCoverFeatures('example-lawn', 'lawn', [[square]]), [{
+    type: 'Feature', geometry: { type: 'Polygon', coordinates: [square] },
+    properties: { id: 'example-lawn.p1', cover: 'lawn' },
+  }]);
+  assert.throws(() => groundCoverFeatures('example-lawn', 'lawn', [[square.slice(0, 3)]]), /Invalid ground cover patch 1/);
+  assert.throws(() => groundCoverFeatures('Example', 'lawn', [[square]]), /dataset ID/);
 });

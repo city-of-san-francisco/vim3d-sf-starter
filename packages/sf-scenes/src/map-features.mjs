@@ -210,6 +210,13 @@ export function buildCanopy(dataset, frame, options) {
   return [...cover, ...trees];
 }
 
+export function buildGroundCover(dataset, frame, { liftM = 0.04, material, ...options }) {
+  if (!Number.isFinite(liftM) || liftM < 0 || liftM >= 0.12) throw new Error('Ground cover lift must be from 0 to 0.12 m');
+  const cover = buildPolygonCover(dataset, frame, options,
+    { type: 'geo:ground-cover', prefix: 'ground-cover', color: '#c8c1af', elevation: parkTopM + liftM });
+  return material ? cover.map(mesh => ({ ...mesh, material })) : cover;
+}
+
 export const buildWater = (dataset, frame, options) => buildPolygonCover(dataset, frame, options,
   { type: 'geo:water', prefix: 'water', color: '#4f8f98', elevation: parkTopM + 0.22 });
 

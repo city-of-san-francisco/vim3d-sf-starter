@@ -13,7 +13,8 @@ import { extent, localProjection } from './geometry.mjs';
 import { landmarkModels } from './landmarks.mjs';
 import { buildLayers } from './layers.mjs';
 import { evaluateGeometry } from './native-geometry.mjs';
-import { buildCanopy, buildParcels, buildRibbons, buildShoreline, buildTrees, buildWater } from './map-features.mjs';
+import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTrees, buildWater } from './map-features.mjs';
+import { groundCoverFeatures } from './ground-cover.mjs';
 import { plantingFeatures } from './planting-rows.mjs';
 import { loadDataSf, sources } from './sources.mjs';
 import { sutroTowerMeshes } from './sutro-tower.mjs';
@@ -75,7 +76,7 @@ const layerBuilders = {
   ...regularLayers,
   ...Object.fromEntries(Object.entries({
     'geo:trees': buildTrees, 'geo:parcels': buildParcels, 'geo:canopy': buildCanopy, 'geo:water': buildWater,
-    'geo:shoreline': buildShoreline,
+    'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort],
     render({ dataset }, settings) {
@@ -274,6 +275,11 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
         const features = plantingFeatures(id, species, rows);
         const source = { id: 'id', method: 'interpolated planting rows', reference };
         return { dataset: { id, source, features } };
+      }),
+    host('source:ground-cover', [], [datasetPort], ['dataset', 'cover', 'method', 'reference', 'patches'],
+      (_, { dataset: id, cover, method, reference, patches }) => {
+        const features = groundCoverFeatures(id, cover, patches);
+        return { dataset: { id, source: { id: 'id', method, reference }, features } };
       }),
     host('map:build-layer', [...new Map(Object.values(layerBuilders)
       .flatMap(builder => builder.inputs).map(port => [port.name, input(port.name, port.multi ? 'array' : port.type, true)])).values()],
