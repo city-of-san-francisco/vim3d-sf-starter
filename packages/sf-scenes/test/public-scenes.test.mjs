@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { compileScene } from '@vim3d/core';
+import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
+import { attachTileBuilders } from '@vim3d/tiles/three.js';
+import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
+import { localProjection } from '../src/geometry.mjs';
+import { executeDistrict } from '../src/map-graph.mjs';
 import { loadDataSf } from '../src/sources.mjs';
+import { withoutLiveTiles } from '../src/scene-tiles.mjs';
+import { tileBuilders } from '../src/tile-scenes.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const bbox = [-122.434, 37.777, -122.433, 37.778];
@@ -12,6 +26,7 @@ const polygon = {
     [-122.4337, 37.7773], [-122.4337, 37.7772]]],
 };
 const collection = features => Response.json({ type: 'FeatureCollection', features });
+const renderScript = fileURLToPath(new URL('../src/render.mjs', import.meta.url));
 
 test('DataSF geometry binds a bbox with stable order and normalizes feature IDs', async () => {
   const feature = { type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } };
@@ -46,25 +61,193 @@ test('terrain fetch delegates to upstream and uses origin-relative metres', asyn
   assert.ok(dem.grid.heights.every(height => height === 0));
 });
 
-test('Alamo Square generates building geometry from a runtime-only feature', async () => {
+function streamScene(name, text) {
+  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  assert.equal(compiled.diagnostics, undefined);
+  return compiled.value;
+}
+
+test('static render can compile a streamed scene without its live tile bindings', async () => {
+  const name = 'alamo-square';
   const entries = await sceneEntries();
-  const empty = new Set(['/resource/acdm-wktn.geojson', '/resource/3psu-pn9h.geojson', '/resource/gtr9-ntp6.geojson']);
-  const text = await buildScene('alamo-square', entries.get('alamo-square'), { flat: true, fetchPage: async url => {
-    if (empty.has(url.pathname)) return collection([]);
-    if (url.pathname === '/resource/tkzw-k3nq.json') return Response.json([]);
-    assert.equal(url.pathname, '/resource/ynuv-fyni.geojson');
-    return collection([{ type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } }]);
-  } });
-  const frame = checkScene('alamo-square', text);
-  assert.ok(frame.objects.some(({ path }) => path.includes('synthetic')));
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const path = `${name}.vim3d`;
+  assert.ok(compileScene({ path, text }).diagnostics);
+  const result = compileScene({ path, text: withoutLiveTiles(text) });
+  assert.equal(result.diagnostics, undefined);
+  assert.deepEqual(checkScene(name, withoutLiveTiles(text)).objects, checkScene(name, text).objects);
+});
+
+test('static render recognizes a streamed scene after render options', async t => {
+  const name = 'alamo-square';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const dir = await mkdtemp(join(tmpdir(), 'sf-render-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const scene = join(dir, `${name}.vim3d`);
+  await writeFile(scene, text);
+  const result = spawnSync(process.execPath, [renderScript, '--frames', '0-0', '--camera', 'label.vim3d', scene],
+    { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /render requires --out/);
+});
+
+test('static render forwards help and missing scene arguments to Vim3D', () => {
+  const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+  for (const args of [['--help'], []]) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'render', ...args], { encoding: 'utf8' });
+    const wrapped = spawnSync(process.execPath, [renderScript, ...args], { encoding: 'utf8' });
+    assert.equal(wrapped.status, status);
+    assert.equal(wrapped.stdout, stdout);
+    assert.equal(wrapped.stderr, stderr);
+  }
+});
+
+test('Alamo Square generates building geometry from a runtime-only feature in visible tiles', async t => {
+  const entries = await sceneEntries();
+  const entry = entries.get('alamo-square');
+  const text = await buildScene('alamo-square', entry, { flat: true });
+  assert.match(text, /source:tiles/);
+  assert.doesNotMatch(text, /synthetic/);
+  const scene = streamScene('alamo-square', text);
+  const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
+  assert.equal(binding.sources.auxiliary.idField, 'cnn');
+  const requests = [], hooks = [];
+  const camera = new PerspectiveCamera(40, 1, 1, 400);
+  camera.position.set(0, 70, 1500);
+  camera.lookAt(0, 70, 2200);
+  const root = new Group();
+  const { promise: rendered, resolve: mounted, reject: failed } = Promise.withResolvers();
+  const detach = attachTileBuilders({
+    adapter: { scene: root, refitShadows() {}, addBoundsObject: () => () => {} },
+    getRenderCamera: () => camera,
+    addRenderHook(hook) { hooks.push(hook); return () => {}; },
+    redraw() {
+      let hasBuilding = false;
+      root.traverse(({ name }) => { hasBuilding ||= name.includes('synthetic'); });
+      if (hasBuilding) mounted();
+    },
+  }, scene, { bindings: () => [binding] }, {
+    getViewportHeight: () => 720, onError: failed,
+    fetch(url) {
+      const { pathname, searchParams } = new URL(url);
+      const where = searchParams.get('$where');
+      const coordinates = where.match(/POLYGON \(\(([^)]+)\)\)/)[1].split(',').map(pair => pair.split(' ').map(Number));
+      requests.push({ pathname, coordinates, limit: Number(searchParams.get('$limit')) });
+      const [west, south] = coordinates[0], [east, north] = coordinates[2];
+      if (pathname !== '/resource/ynuv-fyni.geojson'
+        || !(-122.43365 >= west && -122.43365 <= east && 37.77725 >= south && 37.77725 <= north)) return collection([]);
+      return collection([{ type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } }]);
+    },
+  });
+  t.after(detach);
+  for (const hook of hooks) hook.beforeRender();
+  assert.equal(requests.length, 0);
+  camera.position.set(0, 125, 10);
+  camera.lookAt(0, 0, 25);
+  for (const hook of hooks) hook.beforeRender();
+  await Promise.race([rendered, new Promise((_, reject) => {
+    const timer = setTimeout(() => reject(new Error('No streamed Alamo Square building mounted')), 3000);
+    t.after(() => clearTimeout(timer));
+  })]);
+  const [w, s, e, n] = entry.config.bbox;
+  assert.ok(requests.some(({ pathname }) => pathname === '/resource/3psu-pn9h.geojson'));
+  for (const { coordinates: [[west, south], , [east, north]], limit } of requests) {
+    assert.ok(w <= west && west < east && east <= e && s <= south && south < north && north <= n);
+    assert.ok(east - west < e - w && north - south < n - s);
+    assert.ok(limit > 0);
+  }
 });
 
 test('neighborhoods compile fills and outlines from a runtime-only feature', async () => {
   const entries = await sceneEntries();
-  const text = await buildScene('sf-neighborhoods', entries.get('sf-neighborhoods'), { flat: true, fetchPage: async () =>
-    collection([{ type: 'Feature', geometry: polygon, properties: { nhood: 'Synthetic neighborhood' } }]),
+  const text = await buildScene('sf-neighborhoods', entries.get('sf-neighborhoods'), { flat: true });
+  const [binding] = tileBuilders.bindings(streamScene('sf-neighborhoods', text));
+  assert.match(binding.config.url, /j2bu-swwd\.geojson/);
+  const group = binding.build({ features: [{ type: 'Feature', geometry: polygon, properties: { nhood: 'Mission' } }] },
+    { origin: binding.config.origin, props: binding.props });
+  assert.ok(group.getObjectByName('neighborhood-fill'));
+  assert.ok(group.getObjectByName('neighborhood-outline'));
+});
+
+test('neighborhood outlines follow ridge triangles between polygon vertices', async () => {
+  const name = 'sf-neighborhoods';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const [{ build, config: { origin }, props }] = tileBuilders.bindings(streamScene(name, text));
+  const projection = localProjection([origin.lon, origin.lat]);
+  const ring = [[-75, -50], [120, -50], [120, 50], [-75, 50], [-75, -50]]
+    .map(point => projection.wgs84(point));
+  const grid = { origin: [-100, -100], spacing: [100, 200], columns: 3, rows: 2,
+    heights: [0, 100, 0, 0, 100, 0] };
+  const group = build({ features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] },
+    properties: { nhood: 'Mission' } }] }, { origin, props: { settings: { ...props.settings, terrain: { grid } } } });
+  const heights = [], xs = [];
+  group.traverse(object => {
+    if (!object.isLine || object.parent.name !== 'neighborhood-outline') return;
+    const points = object.geometry.getAttribute('position');
+    for (let i = 0; i < points.count; i++) {
+      xs.push(points.getX(i));
+      heights.push(points.getY(i));
+    }
   });
-  const frame = checkScene('sf-neighborhoods', text);
-  assert.ok(frame.objects.some(({ path }) => path.includes('neighborhood-fill')));
-  assert.ok(frame.objects.some(({ path }) => path.includes('neighborhood-outline')));
+  assert.ok(Math.max(...heights) > 100, `Expected the outline above the 100 m ridge, got ${Math.max(...heights)} m`);
+  assert.ok(xs.every(x => Math.abs(x) <= 100.001));
+});
+
+test('a Victorian on a tile edge faces its street in the neighboring cell', { timeout: 3000 }, async t => {
+  const name = 'alamo-square';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const { config, sources, props } = tileBuilders.bindings(streamScene(name, text))
+    .find(({ config }) => config.idField === 'sf16_bldgid');
+  const [west, , east] = config.bounds;
+  const seam = (west + east) / 2;
+  const lot = [[seam - 0.00019, 37.7764], [seam - 0.00004, 37.7764],
+    [seam - 0.00004, 37.77648], [seam - 0.00019, 37.77648]];
+  const building = { type: 'Feature', properties: { sf16_bldgid: 'edge-house', hgt_median_m: 9 },
+    geometry: { type: 'Polygon', coordinates: [[...lot, lot[0]]] } };
+  const street = { type: 'Feature', properties: { cnn: 1 },
+    geometry: { type: 'LineString', coordinates: [[seam + 0.00004, 37.7763], [seam + 0.00004, 37.7767]] } };
+  const reader = feature => ({
+    async *query([w, s, e, n]) {
+      if (feature.geometry.coordinates.flat(feature === building ? 1 : 0)
+        .some(([x, y]) => w <= x && x <= e && s <= y && y <= n)) yield [feature];
+    },
+  });
+  const { promise, resolve, reject } = Promise.withResolvers();
+  const loader = openQueryTiles(config, reader(building), {
+    onChange(entries) {
+      const entry = entries.find(({ data }) => data.features.length);
+      if (entry) resolve(entry.data);
+    },
+    onError: reject,
+  }, [{ name: 'auxiliary', config: sources.auxiliary, reader: reader(street) }]);
+  t.after(() => loader.dispose());
+  loader.updateView({ frustum: [[-1, 0, 0, 1000]], projection: { type: 'orthographic', pixelsPerMetre: 1 },
+    maxScreenSpaceError: 16 });
+  const { features, sources: { auxiliary } } = await promise;
+  const { subgraph, target } = props.settings;
+  const { scenes } = await executeDistrict(subgraph, {}, { target, offline: true, tileFeatures: {
+    'building-footprints': features, 'street-centerlines': auxiliary,
+  } });
+  const { frontage } = scenes.get(target)[0].meshes.find(({ foundation }) => foundation?.frontage).foundation;
+  const projection = localProjection([config.origin.lon, config.origin.lat]);
+  const expected = lot.slice(1, 3).map(point => projection.scene(projection.eastNorth(point)));
+  for (const point of expected) assert.ok(frontage.some(([x, z]) => Math.hypot(x - point[0], z - point[1]) < 0.01),
+    `Expected east frontage toward the street; got ${JSON.stringify(frontage)}`);
+});
+
+test('architectural city compiles apron, double yellow markings and Cycles lighting', async () => {
+  const entries = await sceneEntries();
+  const name = 'city-builder-architectural';
+  const text = await buildScene(name, entries.get(name), { offline: true });
+  const frame = checkScene(name, text);
+  assert.equal(frame.world.environment.kind, 'nishita');
+  assert.equal(frame.world.environment.intensity, 0.115);
+  assert.deepEqual(frame.pathTracing, { maxBounces: 12, diffuseBounces: 6, glossyBounces: 4, transmissionBounces: 8,
+    clampDirect: 0, clampIndirect: 0 });
+  assert.ok(frame.objects.some(({ path }) => path.endsWith('/terrain-apron')));
+  assert.deepEqual(frame.objects.filter(({ path }) => path.includes('/centerline-paint-')).map(({ path }) => path),
+    ['/obj/centerline-paint-1', '/obj/centerline-paint-2']);
 });

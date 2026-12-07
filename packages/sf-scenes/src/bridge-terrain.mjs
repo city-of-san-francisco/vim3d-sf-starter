@@ -9,7 +9,7 @@ export async function executeBridgeTerrain(graph, materials, { config, base, fet
   const { bridgeApproaches: bbox, zoom, spacingM } = config.terrain;
   const [dem, { scenes }] = await Promise.all([
     createDemLoader(fetchTile)({ bbox, origin: config.origin, zoom, spacingM, exaggeration }),
-    executeDistrict(graph, materials, { target: base }),
+    executeDistrict(graph, materials, { target: base, offline: true }),
   ]);
   const grid = { ...dem.grid, heights: dem.grid.heights.map(height => height + dem.datumM * exaggeration) };
   const ground = groundSampler(grid);

@@ -1,5 +1,5 @@
 vim3d 2
-# Citywide thematic map; npm run view loads Analysis Neighborhoods at launch.
+# Citywide thematic map; the viewer streams Analysis Neighborhoods by camera view.
 world sky off
 world sun off
 view bgcolor 0.008 0.014 0.024

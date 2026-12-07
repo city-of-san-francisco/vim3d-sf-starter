@@ -17,7 +17,7 @@ Use `https://data.sf.gov/resource/<id>.geojson` for geometry columns, or `.json`
 | `3psu-pn9h` | Streets | `line,cnn,streetname,classcode`; `active=true` |
 | `gtr9-ntp6` | Parks | `shape,objectid,property_name` |
 | `tkzw-k3nq` | Street trees | `longitude,latitude,treeid,species,dbhrange`; use scalar bbox filters and normalize to GeoJSON Point |
-| `j2bu-swwd` | Analysis Neighborhoods | `the_geom,:id as source_id,nhood`; the starter uses the citywide GeoJSON endpoint |
+| `j2bu-swwd` | Analysis Neighborhoods | `the_geom,:id as source_id,nhood` |
 | `acdm-wktn` | Parcels | `shape,mapblklot,street_name,street_type`; `active=true` |
 | `txuc-3kzm` / `ni2e-vpbg` / `xgse-mjer` | Shoreline / canopy / water | `the_geom` with `objectid`, `:id as canopy_id`, or `objectid`, respectively |
 
@@ -25,7 +25,7 @@ Use `https://data.sf.gov/resource/<id>.geojson` for geometry columns, or `.json`
 
 - Start with the Alamo Square test bbox `[-122.434, 37.777, -122.433, 37.778]` (WGS84, west/south/east/north). Broader extents live in the [district configs](../../../packages/sf-scenes/districts/).
 - For DataSF geometry columns, [`sources.mjs`](../../../packages/sf-scenes/src/sources.mjs) uses `socrataGeoJSON`. The SoQL `intersects` predicate takes a closed longitude/latitude WKT ring and returns whole features, not clipped shapes. Queries use `$order=<id>,:id` with 1,000-row pages and an increasing `$offset`. For street trees, filter scalar longitude and latitude ranges instead, then normalize numeric strings to GeoJSON coordinates.
-- The neighborhood recipe reads district names from `nhood` and simplifies the citywide shapes together before extracting borders. Drawing each polygon perimeter would double up shared neighborhood edges.
+- Generated scenes bind DataSF through `source:tiles` using `src/tile-scenes.mjs` and the shared source catalog. Open them with `pnpm run view` to query visible cells only. Use `nhood` for neighborhood style rules and shared border extraction rather than drawing each polygon's perimeter separately.
 
 ## SF elevation and attribution
 

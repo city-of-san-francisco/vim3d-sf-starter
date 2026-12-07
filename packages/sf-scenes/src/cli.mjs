@@ -1,5 +1,7 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { file } from './files.mjs';
 import { buildScene, checkScene, sceneEntries } from './scene.mjs';
 
@@ -26,4 +28,9 @@ if (values.list) {
     }
     console.log(`${name}: ${values.check ? 'checked' : 'built'}${values.offline ? ' (offline)' : ''}`);
   }
+  if (!values.check) await build({
+    entryPoints: [fileURLToPath(file('src/tile-builders.mjs'))],
+    outfile: fileURLToPath(file('dist/tile-builders.mjs')),
+    bundle: true, format: 'esm', external: ['node:*'],
+  });
 }

@@ -46,12 +46,6 @@ export function terrainGeometry(ground) {
   return { primitive: 'heightfield', grid: ground.descriptor };
 }
 
-export function terrainExaggeration(options) {
-  const exaggeration = Number(options['terrain-exaggeration'] ?? 1);
-  if (!Number.isFinite(exaggeration) || exaggeration < 0) throw new Error('Invalid terrain exaggeration: expected a nonnegative number');
-  return exaggeration;
-}
-
 export function placeTerrainLayers(dem, base = [], live = [], { shoreline = false, exaggeration = 1 } = {}) {
   const { datumM, tiles, bytes } = dem;
   const grid = shoreline

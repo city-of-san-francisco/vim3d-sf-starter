@@ -1,6 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { sep } from 'node:path';
 
 const root = new URL('../', import.meta.url);
 export const file = path => new URL(path, root);
@@ -22,10 +21,4 @@ export async function districts(args, { includeLive = false } = {}) {
     return { name, config };
   }));
   return configs.filter(({ config }) => args.length || includeLive || !config.liveScenes);
-}
-
-export async function liveDistrictForScene(scene) {
-  const path = resolve(scene);
-  return (await districts([], { includeLive: true }))
-    .find(({ config }) => config.liveScenes?.some(scene => path === fileURLToPath(file(scene))));
 }
