@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { compileScene } from '@vim3d/core';
 import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
 import { attachTileBuilders } from '@vim3d/tiles/three.js';
@@ -69,6 +74,21 @@ test('static render can compile a streamed scene without its live tile bindings'
   const result = compileScene({ path, text: withoutLiveTiles(text) });
   assert.equal(result.diagnostics, undefined);
   assert.deepEqual(checkScene(name, withoutLiveTiles(text)).objects, checkScene(name, text).objects);
+});
+
+test('static render recognizes a streamed scene after render options', async t => {
+  const name = 'alamo-square';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const dir = await mkdtemp(join(tmpdir(), 'sf-render-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const scene = join(dir, `${name}.vim3d`);
+  await writeFile(scene, text);
+  const script = fileURLToPath(new URL('../src/render.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, '--frames', '0-0', '--camera', 'label.vim3d', scene],
+    { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /render requires --out/);
 });
 
 test('Alamo Square generates building geometry from a runtime-only feature in visible tiles', async t => {
