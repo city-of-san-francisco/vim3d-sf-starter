@@ -80,7 +80,7 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
         return height === null ? [] : shift(mesh, height);
       }
       if (!geometry?.positions) return mesh;
-      const offset = surfaceOffset(name);
+      const offset = mesh.terrainOffset ?? surfaceOffset(name);
       const projectHeight = projectTerrain ? (x, z) => {
         projectionGrid ??= Object.freeze(ground.descriptor);
         return projectionMap.evaluate({

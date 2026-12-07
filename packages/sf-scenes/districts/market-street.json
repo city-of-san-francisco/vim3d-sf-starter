@@ -1,0 +1,18 @@
+{
+  "name": "San Francisco — Market Street",
+  "graph": true,
+  "bbox": [-122.436, 37.762, -122.392, 37.7965],
+  "origin": [-122.394747579, 37.794479718],
+  "terrain": { "zoom": 13, "spacingM": 24 },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-06-27T17:30:00-07:00" },
+  "heightScale": 1,
+  "groundColor": "#b7b2a6",
+  "groundMaterial": "sidewalk",
+  "landmarks": {
+    "ferry-building": { "lod": 3 },
+    "city-hall": { "lod": 3 }
+  },
+  "cameras": {
+    "district": { "name": "Market-Street", "position": [-460, 260, 420], "target": [40, 18, -40], "fovy": 48, "znear": 2, "zfar": 12000 }
+  }
+}

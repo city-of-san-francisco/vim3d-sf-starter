@@ -1,0 +1,15 @@
+{
+  "name": "San Francisco — Embarcadero Plaza",
+  "graph": true,
+  "bbox": [-122.4005, 37.7905, -122.3915, 37.7980],
+  "origin": [-122.394747579, 37.794479718],
+  "terrain": { "zoom": 15, "spacingM": 12 },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-06-27T17:30:00-07:00" },
+  "heightScale": 1,
+  "groundColor": "#8c928d",
+  "groundMaterial": "sidewalk",
+  "landmarks": { "ferry-building": { "lod": 3 } },
+  "cameras": {
+    "district": { "name": "Embarcadero-Plaza", "position": [-95, 78, 88], "target": [48, 12, -48], "fovy": 50, "znear": 1 }
+  }
+}

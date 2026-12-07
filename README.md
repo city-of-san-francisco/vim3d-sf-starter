@@ -26,9 +26,10 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | --- | --- |
 | `alamo-square`, `alamo-square-street`, `alamo-square-hf0` | Footprints, Victorian façades, street trees, parcels, parks, and local cameras |
 | `sf-neighborhoods` | Analysis Neighborhood fills, styled regions, and shared outlines |
-| `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/trees/water/footprints overlays in the park |
+| `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/roads/trees/water/footprints overlays in the park |
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `ferry-building`, `telegraph-hill` | City Hall, Ferry Building and Coit Tower with live building footprints |
+| `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
