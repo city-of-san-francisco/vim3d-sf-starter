@@ -681,6 +681,7 @@ export function buildCharacter(options = {}) {
   }
 
   // Legs (overlapping knee/hip seams + subtle Y2K baggy trouser cuff) & chunky sneakers/boots
+  const footCenters = [];
   for (const [sign, hipRot, kneeRot, ankleRot] of [
     [1, pose.hipL, pose.kneeL, pose.ankleL],
     [-1, pose.hipR, pose.kneeR, pose.ankleR],
@@ -707,8 +708,10 @@ export function buildCharacter(options = {}) {
     const upperH = dims.footH * 0.66;
     const footOffsetZ = shoeD * 0.2;
 
+    const soleM = mat4Multiply(ankleM, mat4Translate(0, -dims.footH, footOffsetZ));
+    footCenters.push([soleM[12], soleM[13], soleM[14]]);
     const sole = facetedBox(shoeW, soleH, shoeD, { origin: 'bottom', chamfer: 0.2 });
-    addPart('sole', applyMat4(sole, mat4Multiply(ankleM, mat4Translate(0, -dims.footH, footOffsetZ))));
+    addPart('sole', applyMat4(sole, soleM));
 
     const upper = loftRings([
       { y: -dims.footH + soleH, ring: chamferedRectRing(shoeW * 0.48, shoeD * 0.48, 0.24, 0, footOffsetZ) },
@@ -775,16 +778,25 @@ export function buildCharacter(options = {}) {
     });
   }
 
-  // If riding a skateboard, place the board directly on baseY beneath the character
+  // If riding a skateboard, align the deck directly under both feet on baseY
   if (spec.accessory === 'skateboard-ride') {
     const boardBuckets = new Map();
     const addBoard = (slot, mesh) => {
       if (!boardBuckets.has(slot)) boardBuckets.set(slot, []);
       boardBuckets.get(slot).push(mesh);
     };
+    const [fL, fR] = footCenters;
+    const midLocalX = (fL[0] + fR[0]) / 2;
+    const midLocalZ = (fL[2] + fR[2]) / 2;
+    const rad = (yawDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const worldMidX = position[0] + midLocalX * cos + midLocalZ * sin;
+    const worldMidZ = position[1] - midLocalX * sin + midLocalZ * cos;
+    const boardYawLocal = (Math.atan2(fL[0] - fR[0], fL[2] - fR[2]) * 180) / Math.PI;
     const boardWorldM = mat4Multiply(
-      mat4Translate(position[0], baseY, position[1]),
-      mat4RotateY(yawDeg + 20),
+      mat4Translate(worldMidX, baseY, worldMidZ),
+      mat4RotateY(yawDeg + boardYawLocal),
     );
     buildSkateboard(addBoard, boardWorldM, H);
     for (const [slot, list] of boardBuckets.entries()) {

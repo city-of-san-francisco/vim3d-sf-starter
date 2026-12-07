@@ -110,6 +110,13 @@ test('skateboard-ride grounds board wheels at baseY and places rider above deck'
   const boardMinY = Math.min(...boardParts.map(m => m.boundsMeters.min[1]));
   assert.ok(Math.abs(boardMinY - 2.0) < 1e-4);
   assert.ok(sole.boundsMeters.min[1] > 2.05, 'rider soles should sit on top of skateboard deck');
+  const deck = built.meshes.find(m => m.name.endsWith('--board-accessory'));
+  const soleCenterX = (sole.boundsMeters.min[0] + sole.boundsMeters.max[0]) / 2;
+  const soleCenterZ = (sole.boundsMeters.min[2] + sole.boundsMeters.max[2]) / 2;
+  assert.ok(soleCenterX >= deck.boundsMeters.min[0] && soleCenterX <= deck.boundsMeters.max[0],
+    'rider stance center X should sit over skateboard deck');
+  assert.ok(soleCenterZ >= deck.boundsMeters.min[2] && soleCenterZ <= deck.boundsMeters.max[2],
+    'rider stance center Z should sit over skateboard deck');
 });
 
 test('invalid character parameters fail fast with descriptive errors', () => {
