@@ -57,17 +57,23 @@ export const sources = {
     title: 'Parcels – Active and Retired', dataset: 'acdm-wktn', geometry: 'shape',
     id: 'mapblklot', fields: ['street_name', 'street_type'], filter: 'active=true',
   },
+  'analysis-neighborhoods': {
+    title: 'Analysis Neighborhoods', dataset: 'j2bu-swwd', geometry: 'the_geom',
+    id: 'source_id', selectId: ':id as source_id', fields: ['nhood'],
+  },
 };
 
 export const pageSize = 1000;
 
-export function sourceRequest(key, { where } = {}) {
+export function sourceRequest(key, { where, tiles = false } = {}) {
   const source = sources[key];
   if (!source) throw new Error(`Unknown source: ${key}`);
   const { title, dataset, geometry, pointColumns, id, selectId, fields, filter } = source;
   const host = 'https://data.sf.gov';
-  const requestUrl = new URL(`${host}/resource/${dataset}.${pointColumns ? 'json' : 'geojson'}`);
-  requestUrl.searchParams.set('$select', [...(pointColumns ?? [geometry]), selectId ?? id, ...fields].join(','));
+  const tiledPoint = tiles && pointColumns;
+  const requestUrl = new URL(`${host}/resource/${dataset}.${pointColumns && !tiles ? 'json' : 'geojson'}`);
+  const columns = tiledPoint ? ['make_point(latitude,longitude) as location'] : (pointColumns ?? [geometry]);
+  requestUrl.searchParams.set('$select', [...columns, selectId ?? id, ...fields].join(','));
   const conditions = [filter, where].filter(Boolean).map(term => `(${term})`).join(' AND ');
   if (conditions) requestUrl.searchParams.set('$where', conditions);
   requestUrl.searchParams.set('$order', id);

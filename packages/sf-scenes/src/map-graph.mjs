@@ -8,7 +8,6 @@ import { bridgeApproaches } from './bridge-approaches.mjs';
 import { bridgeModel } from './bridges.mjs';
 import { buildingDefinition, buildingHost, buildingType } from './building.mjs';
 import { createDemLoader } from './dem.mjs';
-import { file, readJson } from './files.mjs';
 import { extent, localProjection } from './geometry.mjs';
 import { landmarkModels } from './landmarks.mjs';
 import { buildLayers } from './layers.mjs';
@@ -194,6 +193,7 @@ export function configGraph(name, config) {
 
 export async function districtGraph(name, config) {
   if (!config.graph) return configGraph(name, config);
+  const { file, readJson } = await import('./files.mjs');
   const graph = await readJson(file(`districts/${name}.fbp.json`));
   for (const [name, { district, layer }] of Object.entries(config.layerImports ?? {})) {
     if (![district, layer].every(id => typeof id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
@@ -219,7 +219,7 @@ export async function districtGraph(name, config) {
   return graph;
 }
 
-function executionHost(materials, { offline = false, fetchPage, fetchTile, exaggeration, terraform } = {}) {
+function executionHost(materials, { offline = false, tileFeatures, fetchPage, fetchTile, exaggeration, terraform } = {}) {
   const liveDatasets = new Map();
   function host(type, inputs, outputs, names, impl) {
     return { context, ...parseType(type), inputs, outputs, props: names.map(name => ({ name })), impl };
@@ -231,7 +231,10 @@ function executionHost(materials, { offline = false, fetchPage, fetchTile, exagg
     host('map:layer-geometry', [layerPort], [input('geometry', 'object')], [],
       ({ layer }) => ({ geometry: { kind: 'merge', geometries: layer.meshes.map(mesh => mesh.geometry) } })),
     host('geo:place', [input('geometry', 'object'), input('point', 'object')], [input('geometry', 'object')], ['orient'],
-      (inputs, props) => evaluateGeometry('geo:place', inputs, props)),
+      (inputs, props) => {
+        const { geometry } = evaluateGeometry('geo:place', inputs, props);
+        return { geometry: { ...geometry, lot: inputs.point.lot, attributes: inputs.point.attributes } };
+      }),
     host('geo:merge', [input('items', 'array', true), input('a', 'object', true), input('b', 'object', true)],
       [input('geometry', 'object')], [], inputs => evaluateGeometry('geo:merge', inputs)),
     host('source:dem', [], [input('dem', 'dem-grid')], ['bbox', 'origin', 'zoom', 'spacingM'],
@@ -246,6 +249,7 @@ function executionHost(materials, { offline = false, fetchPage, fetchTile, exagg
     ...['source:datasf', 'source:datasf-live'].map(type =>
       host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions'],
         async (_, { dataset: id, bbox, where, maxPositions }) => {
+          if (tileFeatures) return { dataset: { id, source: sources[id], features: tileFeatures[id] ?? [] } };
           const key = JSON.stringify([id, bbox, where, maxPositions]);
           if (!liveDatasets.has(key)) {
             liveDatasets.set(key, offline ? [] : loadDataSf(id, bbox, { where, maxPositions, fetchPage }));
@@ -309,10 +313,10 @@ function runnableGraph(graph) {
 
 
 
-export async function executeDistrict(graph, materials, { target = 'district', includeLive = true, ...options } = {}) {
+export async function executeDistrict(graph, materials, { target = 'district', includeLive, ...options } = {}) {
   const runnable = runnableGraph(graph);
   const definitions = executionHost(materials, options);
-  const targets = [target, ...(includeLive && !options.offline
+  const targets = [target, ...((includeLive ?? !options.offline)
     ? graph.nodes.filter(node => node.type === 'scene:live').map(node => node.name) : [])];
   const scenes = new Map(await Promise.all(targets.map(async outputNode => {
     const layers = await evaluate(runnable, { definitions, outputNode, outputPort: 'layers' });
@@ -323,7 +327,7 @@ export async function executeDistrict(graph, materials, { target = 'district', i
   return { scenes };
 }
 
-export function executeTerrain(graph, materials, { config, base, ...options }) {
+export function executeTerrain(graph, materials, { config, base, includeLive, ...options }) {
   graph ??= { name: 'terrain', context, nodes: [], edges: [] };
   const { origin, terrain: { bbox = config.bbox, zoom, spacingM, edits = [], shoreline } } = config;
   const runtimeGraph = {
@@ -339,7 +343,7 @@ export function executeTerrain(graph, materials, { config, base, ...options }) {
       edge('data-terrain', 'dem', 'terraform', 'dem'),
       edge('terraform', 'dem', 'terrain-preview', 'dem'),
       ...(base ? [edge(base, 'layers', 'terrain-preview', 'base')] : []),
-      ...graph.nodes.filter(node => !options.offline && node.type === 'scene:live').slice(0, 1)
+      ...graph.nodes.filter(node => (includeLive ?? !options.offline) && node.type === 'scene:live').slice(0, 1)
         .map(node => edge(node.name, 'layers', 'terrain-preview', 'live')),
     ],
   };

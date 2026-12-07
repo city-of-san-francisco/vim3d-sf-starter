@@ -8,14 +8,33 @@ export function venueWorld({ origin: [longitude, latitude], world: { timezone, e
   return { crs: 'EPSG:4326', latitude, longitude, elevationM, timezone, datetime, sky, sun };
 }
 
-export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, ao, viewTransform } = {}) {
-  for (const value of [skyIntensity, sunIntensity, ao?.radius, ao?.strength]) {
+const pathTraceSettings = {
+  bounces: { keys: ['max', 'diffuse', 'glossy', 'transmission', 'volume', 'transparent'], max: 1024, valid: Number.isInteger },
+  clamp: { keys: ['direct', 'indirect'], max: 100000000, valid: Number.isFinite },
+};
+
+function pathTraceCommands(settings) {
+  return Object.entries(settings).flatMap(([group, values]) => {
+    const limits = pathTraceSettings[group];
+    if (!Object.hasOwn(pathTraceSettings, group)) throw new Error(`Invalid pathtrace setting: ${group}`);
+    return Object.entries(values).map(([kind, value]) => {
+      if (!limits.keys.includes(kind) || !limits.valid(value) || value < 0 || value > limits.max) {
+        throw new Error(`Invalid pathtrace ${group} ${kind}: ${value}`);
+      }
+      return `pathtrace ${group} ${kind} ${value}`;
+    });
+  });
+}
+
+export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, environment, ao, viewTransform, pathTracing } = {}) {
+  for (const value of [skyIntensity, sunIntensity, environment?.intensity, ao?.radius, ao?.strength]) {
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
       throw new Error('Scene lighting requires nonnegative finite values');
     }
   }
   if (ao?.radius === 0 || ao?.strength > 1) throw new Error('Scene AO requires positive radius and strength from 0 to 1');
   if (skyLighting !== undefined && typeof skyLighting !== 'boolean') throw new Error('Scene sky lighting must be a boolean');
+  if (environment && !['nishita', 'off'].includes(environment.mode)) throw new Error('Invalid scene environment mode');
   if (viewTransform !== undefined && !['standard', 'agx'].includes(viewTransform)) throw new Error('Invalid scene view transform');
   return [
     `world origin ${world.latitude} ${world.longitude} ${world.elevationM ?? 0}`,
@@ -26,8 +45,11 @@ export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, 
     ...(skyIntensity !== undefined ? [`world sky intensity ${skyIntensity}`] : []),
     ...(skyLighting !== undefined ? [`world sky lighting ${skyLighting ? 'on' : 'off'}`] : []),
     ...(sunIntensity !== undefined ? [`world sun intensity ${sunIntensity}`] : []),
+    ...(environment ? [`world environment ${environment.mode}`] : []),
+    ...(environment?.intensity !== undefined ? [`world environment intensity ${environment.intensity}`] : []),
     ...(ao ? ['ao on', `ao radius ${ao.radius ?? 1}`, `ao strength ${ao.strength ?? 1}`] : []),
     ...(viewTransform !== undefined ? [`view transform ${viewTransform}`] : []),
+    ...(pathTracing ? pathTraceCommands(pathTracing) : []),
   ];
 }
 

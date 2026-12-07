@@ -145,7 +145,8 @@ export function buildingLots(inputs, options) {
   const { lots, stats } = planLots(inputs, options, true);
   const points = lots.map(({ sample, rings, variantIndex, floorCount, floorHeightM }, index) => ({
     ...sample,
-    attributes: { variantIndex, floorPlan: { method: 'footprint', rings }, floorCount, floorHeightM,
+    attributes: { ...options?.attributesByLot?.[sample.lot],
+      variantIndex, floorPlan: { method: 'footprint', rings }, floorCount, floorHeightM,
       seed: itemSeed(options?.seed ?? 0, index), baseElevation: sample.position[1] },
   }));
   return { points, stats, meshes: [], sources: [] };

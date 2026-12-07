@@ -54,7 +54,7 @@ export function facadeLayout(wall, floors, {
   return openings;
 }
 
-function meshBuilder(wall) {
+export function wallMesh(wall) {
   const mesh = { primitive: 'mesh', positions: [], indices: [] };
   const quad = (...points) => {
     const offset = mesh.positions.length / 3;
@@ -80,7 +80,7 @@ export function facadeGeometry(wall, base, top, openings, {
   if (!(trimWidthM > 0) || !Number.isFinite(trimWidthM)) {
     throw new RangeError('Facade trim must be a positive finite length');
   }
-  const siding = meshBuilder(wall), trim = meshBuilder(wall), infill = meshBuilder(wall);
+  const siding = wallMesh(wall), trim = wallMesh(wall), infill = wallMesh(wall);
   const rows = new Map();
   for (const opening of openings) {
     const { u: [l, r], v: [b, t], mode, depth, kind, doubleHung } = opening;
@@ -127,7 +127,7 @@ export function facadeGeometry(wall, base, top, openings, {
   return {
     siding: siding.mesh, trim: trim.mesh, infill: infill.mesh,
     ...(emitBooleanCutters && { cutters: openings.map(({ u: [left, right], v: [bottom, top], depth }) => {
-      const cutter = meshBuilder(wall), front = 0.02, rear = -depth - 0.02;
+      const cutter = wallMesh(wall), front = 0.02, rear = -depth - 0.02;
       cutter.panel(left, right, bottom, top, front);
       cutter.quad([right, bottom, rear], [left, bottom, rear], [left, top, rear], [right, top, rear]);
       cutter.reveals(left, right, bottom, top, rear, front);

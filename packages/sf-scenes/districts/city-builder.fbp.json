@@ -48,7 +48,11 @@
       {"name":"bbox","value":[-122.3741,37.81885,-122.37265,37.82003]},
       {"name":"origin","value":[-122.373375,37.81944]}
     ]},
-    {"name":"architectural-road","type":"map:surface-finish","props":[
+    {"name":"architectural-apron","type":"terrain:apron","props":[
+      {"name":"bbox","value":[-122.3741,37.81885,-122.37265,37.82003]},
+      {"name":"origin","value":[-122.373375,37.81944]}
+    ]},
+    {"name":"architectural-road","type":"map:architectural-road","props":[
       {"name":"bbox","value":[-122.3741,37.81885,-122.37265,37.82003]},
       {"name":"origin","value":[-122.373375,37.81944]}
     ]},
@@ -78,10 +82,13 @@
     {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"streetscape","port":"heightfield"}},
     {"src":{"node":"centerline","port":"feature"},"dst":{"node":"streetscape","port":"curve"}},
     {"src":{"node":"terrain","port":"layer"},"dst":{"node":"architectural-terrain","port":"surface"}},
+    {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"architectural-apron","port":"heightfield"}},
     {"src":{"node":"road","port":"layer"},"dst":{"node":"architectural-road","port":"surface"}},
+    {"src":{"node":"centerline","port":"feature"},"dst":{"node":"architectural-road","port":"centerline"}},
+    {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"architectural-road","port":"heightfield"}},
     {"src":{"node":"architectural-terrain","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}},
+    {"src":{"node":"architectural-apron","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}},
     {"src":{"node":"architectural-road","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}},
-    {"src":{"node":"centerline","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}},
     {"src":{"node":"architecture","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}},
     {"src":{"node":"streetscape","port":"layer"},"dst":{"node":"scene-architectural","port":"layers"}}
   ]

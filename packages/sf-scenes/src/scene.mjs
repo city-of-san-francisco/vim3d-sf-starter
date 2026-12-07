@@ -1,12 +1,14 @@
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { compileScene, evaluateFrame } from '@vim3d/core';
-import { cityNeighborhoodCommands } from './city-neighborhoods.mjs';
+import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
+import { withLiveTiles } from './scene-tiles.mjs';
 import { sourceRequest } from './sources.mjs';
+import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
+import { cityTerrainExtent } from './terrain-preview.mjs';
 import { serializeScene } from './vim3d.mjs';
 import { venueWorld, worldCommands } from './world.mjs';
 
@@ -27,30 +29,49 @@ export async function sceneEntries() {
 
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
-  const { offline, flat, terraform, fetchPage, fetchTile } = options;
+  const { offline, flat, terraform, fetchTile } = options;
   if (name === neighborhoods) {
     const scene = file(`scenes/${name}.vim3d`);
-    const commands = offline ? [] : await cityNeighborhoodCommands(fileURLToPath(scene),
-      { 'no-terrain': flat }, { fetchPage, fetchTile });
-    if (!offline && !commands.length) throw new Error('No neighborhood geometry returned');
-    return [await readFile(scene, 'utf8'), ...commands, ''].join('\n');
+    const origin = [-122.446, 37.755];
+    const style = await readJson(file(`scenes/${name}.style.json`));
+    let terrain;
+    if (!offline && !flat) {
+      try {
+        const { bbox, terrain: { zoom, spacingM } } = cityTerrainExtent;
+        const { grid } = await createDemLoader(fetchTile)({ bbox, origin, zoom, spacingM });
+        terrain = { grid };
+      } catch (error) {
+        if (fetchTile) throw error;
+        console.warn(`${name}: terrain unavailable; generating flat scene (${error.message})`);
+      }
+    }
+    const commands = offline ? [] : neighborhoodTileCommands({ ...cityTerrainExtent, origin, style, terrain });
+    return withLiveTiles(await readFile(scene, 'utf8'), commands);
   }
 
   const { config, graph, target } = entry;
   const materials = await readJson(file('materials/catalog.json'));
   let terrain;
+  let vectorTerrain;
   if (config.terrain && !offline && !flat) {
-    const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
     try {
-      terrain = await execute(graph, materials, {
-        config, base: target, exaggeration: 1, terraform, fetchPage, fetchTile,
-      });
+      if (config.terrain.shoreline) {
+        const { bbox, zoom, spacingM } = config.terrain;
+        const { grid, datumM } = await createDemLoader(fetchTile)({ bbox, origin: config.origin, zoom, spacingM });
+        vectorTerrain = { grid: { ...grid, heights: Array.from(grid.heights, height => Math.max(0.02, height + datumM)) } };
+      } else {
+        const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
+        terrain = await execute(graph, materials, {
+          config, base: target, exaggeration: 1, terraform, fetchTile, offline: true, includeLive: true,
+        });
+        if (!config.terrain.bridgeApproaches) vectorTerrain = { grid: terrain.ground.descriptor };
+      }
     } catch (error) {
-      if (fetchTile || fetchPage) throw error;
+      if (fetchTile) throw error;
       console.warn(`${name}: terrain unavailable; generating flat scene (${error.message})`);
     }
   }
-  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, { target, offline, fetchPage }))
+  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, { target, offline: true, includeLive: !offline }))
     .scenes.values()].flat();
   const meshes = uniqueMeshNames(layers.flatMap(layer => layer.meshes));
   const [w, s, e, n] = mapFrame(config).bounds;
@@ -68,20 +89,23 @@ export async function buildScene(name, entry, options = {}) {
       camera[key] = [x, height + y, z];
     }
   }
-  const world = venueWorld(terrain && !config.terrain.shoreline && !config.terrain.bridgeApproaches
-    ? { ...config, world: { ...config.world, elevationM: terrain.datumM } } : config);
-  const sources = offline ? [] : [...new Set(graph.nodes.filter(node => node.type.startsWith('source:datasf'))
-    .map(node => node.props.find(prop => prop.name === 'dataset')?.value).filter(Boolean))].map(id => {
-      const { title, datasetUrl, publisher, license } = sourceRequest(id);
-      return { title, datasetUrl, publisher, license };
-    });
-  return serializeScene(config, meshes, camera, sources, {
+  const world = venueWorld({
+    ...config, world: { ...config.world, ...config.sceneWorlds?.[target],
+      ...(terrain && !config.terrain.bridgeApproaches && { elevationM: terrain.datumM }) },
+  });
+  const { commands, datasets } = offline ? { commands: [], datasets: [] }
+    : districtTileCommands(graph, target, config.origin, vectorTerrain);
+  const sources = [...datasets].map(id => {
+    const { title, datasetUrl, publisher, license } = sourceRequest(id);
+    return { title, datasetUrl, publisher, license };
+  });
+  return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: worldCommands(world, config.sceneLighting?.[target]),
-  }, materials);
+  }, materials), commands);
 }
 
 export function checkScene(name, text) {
-  const compiled = compileScene({ path: `${name}.vim3d`, text });
+  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
   if (compiled.diagnostics) throw new Error(compiled.diagnostics.map(({ message }) => message).join('\n'));
   const frame = evaluateFrame(compiled.value, 0);
   if (frame.diagnostics) throw new Error(frame.diagnostics.map(({ message }) => message).join('\n'));

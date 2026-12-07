@@ -32,8 +32,12 @@
       "seed": 2007,
       "floorHeightM": 2.65
     },
-    "architectural-terrain": { "color": "#a39e93", "roughness": 0.93 },
-    "architectural-road": { "material": "asphalt", "roughness": 0.91 }
+    "architectural-terrain": { "color": "#3d443f", "roughness": 0.93 },
+    "architectural-apron": { "color": "#3d443f", "roughness": 0.93, "transitionM": 80, "extentM": 800 },
+    "architectural-road": {
+      "color": "#979b9e", "material": "asphalt", "tint": true, "roughness": 0.91,
+      "marking": { "style": "double-solid", "color": "#e4ab28", "widthM": 0.12, "gapM": 0.12, "surfaceOffsetM": 0.08 }
+    }
   },
   "world": {
     "timezone": "America/Los_Angeles",
@@ -44,9 +48,13 @@
   },
   "sceneLighting": {
     "scene-architectural": {
-      "skyIntensity": 0.55,
       "skyLighting": true,
-      "sunIntensity": 1.45,
+      "sunIntensity": 0.65,
+      "environment": { "mode": "nishita", "intensity": 0.115 },
+      "pathTracing": {
+        "bounces": { "max": 12, "diffuse": 6, "glossy": 4, "transmission": 8 },
+        "clamp": { "direct": 0, "indirect": 0 }
+      },
       "viewTransform": "agx",
       "ao": { "radius": 3.2, "strength": 0.9 }
     }
