@@ -15,6 +15,7 @@ import { evaluateGeometry } from './native-geometry.mjs';
 import { buildCanopy, buildParcels, buildRibbons, buildShoreline, buildTrees, buildWater } from './map-features.mjs';
 import { plantingFeatures } from './planting-rows.mjs';
 import { loadDataSf, sources } from './sources.mjs';
+import { sutroTowerMeshes } from './sutro-tower.mjs';
 import { placeTerrainLayers } from './terrain-preview.mjs';
 import { streetSegments } from './victorian.mjs';
 
@@ -47,7 +48,6 @@ const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [
       return { meshes: buildRibbons(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options, materials),
         sources: [dataset.id] };
     }
-    const reserved = new Set((settings.excludeLandmarks ?? []).flatMap(id => landmarkModels[id].buildingIds));
     const layers = [];
     const highlightOptions = [settings.highlightOptions].flat();
     for (const [index, highlight] of (highlights ? [highlights].flat() : []).entries()) {
@@ -55,7 +55,7 @@ const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [
     }
     layers.push({ ...dataset, layer: { ...settings.options, source: dataset.id } });
     return {
-      meshes: makeMeshes(settings, layers, materials, { ground: false, acceptsBuilding: id => !reserved.has(id) }),
+      meshes: makeMeshes(settings, layers, materials, { ground: false, excludeLandmarks: settings.excludeLandmarks }),
       sources: [...new Set(layers.map(entry => entry.layer.source))],
     };
   },
@@ -107,13 +107,19 @@ const layerBuilders = {
       return { meshes: bridgeApproaches(origin, bridge, options), sources: [] };
     },
   },
-  ...Object.fromEntries(Object.entries(landmarkModels).map(([id, model]) => [`landmark:${id}`, {
+  'landmark:sutro-tower': {
+    inputs: [],
+    render() {
+      return { meshes: sutroTowerMeshes(), sources: [] };
+    },
+  },
+  ...Object.fromEntries(Object.keys(landmarkModels).map(id => [`landmark:${id}`, {
     inputs: [datasetPort],
     render({ dataset }, settings, materials) {
       const variants = new Map();
       const meshes = makeMeshes({ ...settings, landmarks: { [id]: { lod: settings.lod } } },
         [{ ...dataset, layer: { ...settings.options, source: dataset.id } }], materials,
-        { ground: false, acceptsBuilding: buildingId => model.buildingIds.includes(buildingId) }, variants);
+        { ground: false, landmarksOnly: true }, variants);
       return { meshes, sources: [dataset.id], variants };
     },
   }])),
