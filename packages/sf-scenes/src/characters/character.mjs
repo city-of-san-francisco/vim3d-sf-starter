@@ -210,18 +210,18 @@ function buildHeadGeometry(addPart, headM, headW, headH, headD, spec) {
     addPart('skin', applyMat4(ear, mat4Multiply(headM, mat4Translate(side * headW * 0.5, headH * 0.48, -headD * 0.02))));
   }
 
-  // Optional wrap-around Y2K shades (eyes/brows/mouth are painted on the ps2-face texture)
+  // Optional wrap-around Y2K shades aligned with the painted eye height (v = 0.505 in ps2-face)
   if (spec.sunglasses) {
     for (const side of [-1, 1]) {
-      const lens = facetedBox(headW * 0.36, headH * 0.14, headD * 0.085, { chamfer: 0.24 });
+      const lens = facetedBox(headW * 0.36, headH * 0.145, headD * 0.085, { chamfer: 0.24 });
       addPart('eye', applyMat4(lens, mat4Multiply(headM, mat4FromTRS({
-        translate: [side * headW * 0.21, headH * 0.575, headD * 0.525], rotate: [0, side * -10, 0],
+        translate: [side * headW * 0.21, headH * 0.505, headD * 0.525], rotate: [0, side * -10, 0],
       }))));
       const arm = facetedBox(headW * 0.048, headH * 0.045, headD * 0.52);
-      addPart('eye', applyMat4(arm, mat4Multiply(headM, mat4Translate(side * headW * 0.48, headH * 0.58, headD * 0.24))));
+      addPart('eye', applyMat4(arm, mat4Multiply(headM, mat4Translate(side * headW * 0.48, headH * 0.51, headD * 0.24))));
     }
     const bridge = facetedBox(headW * 0.14, headH * 0.042, headD * 0.055);
-    addPart('eye', applyMat4(bridge, mat4Multiply(headM, mat4Translate(0, headH * 0.59, headD * 0.535))));
+    addPart('eye', applyMat4(bridge, mat4Multiply(headM, mat4Translate(0, headH * 0.52, headD * 0.535))));
   }
 }
 
