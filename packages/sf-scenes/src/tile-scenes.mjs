@@ -6,13 +6,14 @@ export const tileBuilders = new TileBuilders(registrations);
 const props = node => Object.fromEntries((node.props ?? []).map(({ name, value }) => [name, value]));
 const isData = ({ type }) => type === 'source:datasf' || type === 'source:datasf-live';
 
-function sourceCommands(id, { dataset, bbox, where }, [lon, lat]) {
+function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) {
   const { requestUrl: url, publisher, license } = sourceRequest(dataset, { where, tiles: true });
   const { id: idField, geometry, pointColumns } = sources[dataset];
   return [
     `node /geo/${id}-tiles source:tiles`,
     `set config ${JSON.stringify({ kind: 'socrata', url, bounds: bbox, origin: { lon, lat, elevation: 0 },
       minZoom: 12, maxZoom: 17, idField, geomField: pointColumns ? 'location' : geometry,
+      ...(marginMeters && { marginMeters }),
       attribution: `${publisher} (${license.id})` })}`,
   ];
 }
@@ -69,11 +70,13 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }))],
     };
     const primary = props(data[0]), secondary = data[1] && props(data[1]);
+    const frontageMargin = secondary && subgraph.edges.some(({ src, dst }) =>
+      src.node === data[1].name && dst.port === 'streets' && nodes.get(dst.node).type === 'gen:buildings') ? 35 : undefined;
     data.forEach(node => datasets.add(props(node).dataset));
     const path = `stream-${id}`;
     return [
       ...sourceCommands(path, primary, origin),
-      ...(secondary ? sourceCommands(`${path}-auxiliary`, secondary, origin) : []),
+      ...(secondary ? sourceCommands(`${path}-auxiliary`, secondary, origin, frontageMargin) : []),
       `node /geo/${path} ${districtTileType}`,
       `set settings ${JSON.stringify({ subgraph, target: tileTarget, primary, secondary, terrain })}`,
       `connect /geo/${path}-tiles/source /geo/${path}/source`,

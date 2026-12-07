@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene } from '@vim3d/core';
+import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
 import { attachTileBuilders } from '@vim3d/tiles/three.js';
 import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
+import { localProjection } from '../src/geometry.mjs';
+import { executeDistrict } from '../src/map-graph.mjs';
 import { loadDataSf } from '../src/sources.mjs';
 import { withoutLiveTiles } from '../src/scene-tiles.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
@@ -133,6 +136,49 @@ test('neighborhoods compile fills and outlines from a runtime-only feature', asy
     { origin: binding.config.origin, props: binding.props });
   assert.ok(group.getObjectByName('neighborhood-fill'));
   assert.ok(group.getObjectByName('neighborhood-outline'));
+});
+
+test('a Victorian on a tile edge faces its street in the neighboring cell', { timeout: 3000 }, async t => {
+  const name = 'alamo-square';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const { config, sources, props } = tileBuilders.bindings(streamScene(name, text))
+    .find(({ config }) => config.idField === 'sf16_bldgid');
+  const [west, , east] = config.bounds;
+  const seam = (west + east) / 2;
+  const lot = [[seam - 0.00019, 37.7764], [seam - 0.00004, 37.7764],
+    [seam - 0.00004, 37.77648], [seam - 0.00019, 37.77648]];
+  const building = { type: 'Feature', properties: { sf16_bldgid: 'edge-house', hgt_median_m: 9 },
+    geometry: { type: 'Polygon', coordinates: [[...lot, lot[0]]] } };
+  const street = { type: 'Feature', properties: { cnn: 1 },
+    geometry: { type: 'LineString', coordinates: [[seam + 0.00004, 37.7763], [seam + 0.00004, 37.7767]] } };
+  const reader = feature => ({
+    async *query([w, s, e, n]) {
+      if (feature.geometry.coordinates.flat(feature === building ? 1 : 0)
+        .some(([x, y]) => w <= x && x <= e && s <= y && y <= n)) yield [feature];
+    },
+  });
+  const { promise, resolve, reject } = Promise.withResolvers();
+  const loader = openQueryTiles(config, reader(building), {
+    onChange(entries) {
+      const entry = entries.find(({ data }) => data.features.length);
+      if (entry) resolve(entry.data);
+    },
+    onError: reject,
+  }, [{ name: 'auxiliary', config: sources.auxiliary, reader: reader(street) }]);
+  t.after(() => loader.dispose());
+  loader.updateView({ frustum: [[-1, 0, 0, 1000]], projection: { type: 'orthographic', pixelsPerMetre: 1 },
+    maxScreenSpaceError: 16 });
+  const { features, sources: { auxiliary } } = await promise;
+  const { subgraph, target } = props.settings;
+  const { scenes } = await executeDistrict(subgraph, {}, { target, offline: true, tileFeatures: {
+    'building-footprints': features, 'street-centerlines': auxiliary,
+  } });
+  const { frontage } = scenes.get(target)[0].meshes.find(({ foundation }) => foundation?.frontage).foundation;
+  const projection = localProjection([config.origin.lon, config.origin.lat]);
+  const expected = lot.slice(1, 3).map(point => projection.scene(projection.eastNorth(point)));
+  for (const point of expected) assert.ok(frontage.some(([x, z]) => Math.hypot(x - point[0], z - point[1]) < 0.01),
+    `Expected east frontage toward the street; got ${JSON.stringify(frontage)}`);
 });
 
 test('architectural city compiles apron, double yellow markings and Cycles lighting', async () => {
