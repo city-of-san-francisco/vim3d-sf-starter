@@ -13,12 +13,18 @@ const rectangle = (x, y, properties) => ({
 });
 const names = (scene, text) => checkScene(scene, text).objects.map(({ path }) => path.split('/').at(-1));
 const urls = path => `/resource/${path}`;
+const heights = (text, name) => {
+  const node = text.split(`node /geo/${name} geo:mesh\n`)[1];
+  assert.ok(node, name);
+  return JSON.parse(node.split('\n')[0].slice('set positions '.length)).filter((_, i) => i % 3 === 1);
+};
 
 test('Pennsylvania scopes and falls back on transport queries and builds a static corridor and garden', async () => {
   const scene = 'caltrain-pennsylvania';
   const bbox = [-122.39565, 37.7634, -122.39195, 37.76682];
   const requested = new Set();
-  const text = await buildScene(scene, (await sceneEntries()).get(scene), {
+  const entry = (await sceneEntries()).get(scene);
+  const options = {
     fetchTile: async () => new Response(tile),
     fetchPage: async url => {
       requested.add(url.pathname);
@@ -51,7 +57,8 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
       assert.equal(url.pathname, urls('ynuv-fyni.geojson'));
       return collection([rectangle(-122.39415, 37.76502, { sf16_bldgid: 'test-address' })]);
     },
-  });
+  };
+  const text = await buildScene(scene, entry, options);
   assert.equal(requested.size, 5);
   const objects = names(scene, text);
   for (const name of ['track-5-1-rail-1', 'viaduct-6-1-deck', 'landmark-pennsylvania--facade',
@@ -61,6 +68,14 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
   assert.ok(!objects.some(name => name.startsWith('track-7-')));
   assert.match(text, /world origin 37\.764782378 -122\.394108642 40\.000/);
   assert.doesNotMatch(text, /camera follow|rail-vehicle|train-car/i);
+
+  const flat = await buildScene(scene, entry, { ...options, flat: true });
+  checkScene(scene, flat);
+  const ground = Math.max(...heights(flat, 'district-ground'));
+  for (const name of ['track-5-1-rail-1', 'track-5-1-sleepers', 'railroad-garden-path', 'railroad-garden-bed-1']) {
+    assert.ok(Math.min(...heights(flat, name)) > ground, name);
+  }
+  assert.ok(Math.max(...heights(flat, 'track-5-1-ballast')) > ground);
 });
 
 test('Nob Hill finds landmarks without record IDs and emits only the architectural scene', async () => {
