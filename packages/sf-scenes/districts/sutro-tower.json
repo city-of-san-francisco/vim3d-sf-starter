@@ -1,0 +1,12 @@
+{
+  "name": "San Francisco — Sutro Tower",
+  "graph": true,
+  "bbox": [-122.461, 37.751, -122.443, 37.761],
+  "origin": [-122.4528, 37.7552],
+  "terrain": { "zoom": 15, "spacingM": 8 },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-18T16:00:00-07:00" },
+  "heightScale": 1,
+  "cameras": {
+    "district": { "name": "Sutro-Tower", "position": [420, 295, 540], "target": [0, 122, 0] }
+  }
+}

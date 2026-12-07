@@ -1,6 +1,6 @@
 import { clipRing, clipSegment, extent, scanline } from './geometry.mjs';
 import { buildingStyle } from './building-style.mjs';
-import { landmarkLod, landmarkModels } from './landmarks.mjs';
+import { landmarkLod, landmarkModels, matchesLandmarkFootprint } from './landmarks.mjs';
 import { groundMeshName, layerMeshNamer } from './mesh-names.mjs';
 import { clippedSurfaceMesh, footprintWalls, geometryBounds, openRing, ringArea, surfaceMesh } from './meshes.mjs';
 import { groundTopM, parkTopM, roadTopM } from './surface.mjs';
@@ -18,13 +18,14 @@ function lines({ type, coordinates }) {
   throw new Error(`Expected lines, received ${type}`);
 }
 
-export function buildLayers(config, projection, bounds, layers, materials = {}, landmarkVariants, { ground = true, groundElevationM = groundTopM, acceptsBuilding = () => true } = {}) {
+export function buildLayers(config, projection, bounds, layers, materials = {}, landmarkVariants, { ground = true, groundElevationM = groundTopM, excludeLandmarks = [], landmarksOnly = false } = {}) {
   const meshes = [];
   const landmarks = [];
-  const modelsByBuilding = new Map(Object.entries(config.landmarks ?? {}).flatMap(([id, { lod }]) => {
+  const models = Object.entries(config.landmarks ?? {}).map(([id, { lod }]) => {
     landmarkLod(id, lod);
-    return landmarkModels[id].buildingIds.map(buildingId => [buildingId, { id, lod, ...landmarkModels[id] }]);
-  }));
+    return { id, lod, ...landmarkModels[id] };
+  });
+  const excluded = excludeLandmarks.map(id => landmarkModels[id]);
 
   function mesh(name, geometry, center, centerY, color, feature, material, roofMaterial, tint = false) {
     if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Invalid color for ${name}`);
@@ -70,10 +71,12 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
           const polygonInfo = footprint(polygon);
           if (!polygonInfo) continue;
           const { center, rings } = polygonInfo;
+          const matches = model => matchesLandmarkFootprint(model, id, rings, projection);
+          const model = models.find(matches);
+          if ((landmarksOnly && !model) || excluded.some(matches)) continue;
           const sceneRings = rings.map(ring => ring.map(projection.scene));
           const foundation = { rings: sceneRings, base: groundTopM };
           const founded = (...args) => ({ ...mesh(...args), foundation });
-          const model = modelsByBuilding.get(id);
           if (model) {
             for (const lod of landmarkVariants ? model.lods : [model.lod]) {
               const { parts: modelParts, camera } = model.build({
@@ -187,8 +190,7 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
     for (const { layer, source, features } of layers.filter(entry => entry.layer.kind === kind)) {
       const entries = features.flatMap(({ geometry, properties }, index) => {
         const id = String(properties[source.id]);
-        if (!geometry || (layer.includeIds && !layer.includeIds.includes(id))
-          || (kind === 'buildings' && !acceptsBuilding(id))) return [];
+        if (!geometry || (layer.includeIds && !layer.includeIds.includes(id))) return [];
         return [{ id, geometry, properties, label: properties[source.name], feature: { source: layer.source, index } }];
       });
       build(layer, entries, source);

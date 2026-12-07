@@ -67,6 +67,50 @@ function streamScene(name, text) {
   return compiled.value;
 }
 
+test('Potrero Hill and Coit Tower select landmarks from live footprints by position', async () => {
+  const entries = await sceneEntries();
+  for (const [name, landmark, part, makeOrdinary] of [
+    ['potrero-hill', 'potrero-power-station', 'stack', true],
+    ['telegraph-hill', 'coit-tower', 'shaft', false],
+  ]) {
+    const entry = entries.get(name);
+    const [lon, lat] = entry.config.origin;
+    const text = await buildScene(name, entry, { flat: true });
+    assert.doesNotMatch(text, new RegExp(`name ${landmark}--`));
+    const bindings = tileBuilders.bindings(streamScene(name, text));
+    assert.deepEqual(bindings.map(({ config }) => config.idField).sort(),
+      makeOrdinary ? ['cnn', 'objectid', 'sf16_bldgid'] : ['sf16_bldgid']);
+    const binding = bindings.find(({ config }) => config.idField === 'sf16_bldgid');
+    const footprint = (offset, id) => ({
+      type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 12 },
+      geometry: { type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]
+        .map(([x, y]) => [lon + offset + x * 0.00003, lat + y * 0.00003])] },
+    });
+    const group = await binding.build({ features: [footprint(0, 'fixture-landmark'), footprint(0.00011, 'fixture-neighbor')] },
+      { origin: binding.config.origin, props: binding.props });
+    assert.ok(group.getObjectByName(`${landmark}--${part}`));
+    assert.equal(group.getObjectByName('building-fixture-landmark--facade'), undefined);
+    assert.equal(Boolean(group.getObjectByName('building-fixture-neighbor--facade')), makeOrdinary);
+  }
+});
+
+test('Sutro Tower and the daytime bridge compile with live context and no show nodes', async () => {
+  const entries = await sceneEntries();
+  const fetchTile = async () => new Response(terrariumTile(() => 31));
+  for (const [name, source, objects] of [
+    ['sutro-tower', '3psu-pn9h', ['sutro-tower--truss-1', 'sutro-tower--antenna-3']],
+    ['bay-bridge', 'ynuv-fyni', ['bay-west--deck', 'bay-east--deck']],
+  ]) {
+    const text = await buildScene(name, entries.get(name), { fetchTile });
+    assert.doesNotMatch(text, /bay.lights|@wavegrid\/|^expr /im);
+    const [binding] = tileBuilders.bindings(streamScene(name, text));
+    assert.equal(new URL(binding.config.url).pathname, `/resource/${source}.geojson`);
+    assert.ok(binding.props.settings.terrain.grid.heights.length);
+    const frame = checkScene(name, text);
+    for (const object of objects) assert.ok(frame.objects.some(({ path }) => path === `/obj/${object}`));
+  }
+});
+
 test('static render can compile a streamed scene without its live tile bindings', async () => {
   const name = 'alamo-square';
   const entries = await sceneEntries();

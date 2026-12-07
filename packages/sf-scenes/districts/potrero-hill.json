@@ -1,0 +1,21 @@
+{
+  "name": "San Francisco — Potrero Hill and the Power Station",
+  "bbox": [-122.404, 37.7538, -122.3811, 37.7634],
+  "origin": [-122.381861, 37.7560165],
+  "terrain": { "zoom": 15, "spacingM": 12 },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-18T16:00:00-07:00" },
+  "heightScale": 1,
+  "groundColor": "#c4bcaa",
+  "groundMaterial": "sidewalk",
+  "landmarks": { "potrero-power-station": { "lod": 1 } },
+  "layers": [
+    { "kind": "streets", "source": "street-centerlines", "color": "#606971", "material": "asphalt",
+      "ribbons": true, "widthM": 10, "classWidthsM": { "2": 15, "4": 12 } },
+    { "kind": "parks", "source": "rec-park-properties", "color": "#7d9a69", "material": "grass", "projectTerrain": true },
+    { "kind": "buildings", "source": "building-footprints", "color": "#d2d9df", "fallbackHeightM": 8,
+      "style": { "facades": ["stone-facade", "brick-facade"], "flatRoof": "flat-roof", "tileRoof": "tile-roof", "tileRoofMaxHeightM": 18 } }
+  ],
+  "cameras": {
+    "district": { "name": "Potrero-Hill", "position": [405, 790, 1400], "target": [-835, 15, -95] }
+  }
+}

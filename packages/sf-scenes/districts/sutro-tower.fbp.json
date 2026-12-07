@@ -1,0 +1,28 @@
+{
+  "name": "sutro-tower",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      {"name":"bbox","value":[-122.461,37.751,-122.443,37.761]},
+      {"name":"origin","value":[-122.4528,37.7552]},
+      {"name":"groundColor","value":"#889777"}
+    ] },
+    { "name": "landmark-sutro-tower", "type": "landmark:sutro-tower" },
+    { "name": "data-street-centerlines", "type": "source:datasf", "props": [
+      {"name":"dataset","value":"street-centerlines"},
+      {"name":"bbox","value":[-122.461,37.751,-122.443,37.761]}
+    ] },
+    { "name": "roads", "type": "geo:roads", "props": [
+      {"name":"bbox","value":[-122.461,37.751,-122.443,37.761]},
+      {"name":"origin","value":[-122.4528,37.7552]},
+      {"name":"options","value":{"kind":"streets","color":"#606971","material":"asphalt","ribbons":true,"widthM":8}}
+    ] },
+    { "name": "district", "type": "scene:compose" }
+  ],
+  "edges": [
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"landmark-sutro-tower","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-street-centerlines","port":"dataset"},"dst":{"node":"roads","port":"dataset"}},
+    {"src":{"node":"roads","port":"layer"},"dst":{"node":"district","port":"layers"}}
+  ]
+}

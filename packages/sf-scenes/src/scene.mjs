@@ -66,7 +66,7 @@ export async function buildScene(name, entry, options = {}) {
         terrain = await execute(graph, materials, {
           config, base: target, exaggeration: 1, terraform, fetchTile, offline: true, includeLive: true,
         });
-        if (!config.terrain.bridgeApproaches) vectorTerrain = { grid: terrain.ground.descriptor };
+        vectorTerrain = { grid: terrain.ground.descriptor };
       }
     } catch (error) {
       if (fetchTile) throw error;

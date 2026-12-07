@@ -173,12 +173,24 @@
         }
       ]
     },
+    { "name": "data-building-footprints", "type": "source:datasf", "props": [
+      {"name":"dataset","value":"building-footprints"},
+      {"name":"bbox","value":[-122.39,37.787,-122.354,37.819]}
+    ] },
+    { "name": "buildings", "type": "geo:buildings", "props": [
+      {"name":"bbox","value":[-122.39,37.787,-122.354,37.819]},
+      {"name":"origin","value":[-122.3778765,37.7981193]},
+      {"name":"heightScale","value":1},
+      {"name":"options","value":{"kind":"buildings","color":"#c3c2b5","fallbackHeightM":8}}
+    ] },
     {
       "name": "district",
       "type": "scene:compose"
     }
   ],
   "edges": [
+    {"src":{"node":"data-building-footprints","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"district","port":"layers"}},
     {
       "src": {
         "node": "bridge",
