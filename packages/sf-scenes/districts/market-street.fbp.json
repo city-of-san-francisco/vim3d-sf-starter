@@ -1,0 +1,173 @@
+{
+  "name": "market-street",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "groundColor", "value": "#b7b2a6" },
+        { "name": "groundMaterial", "value": "sidewalk" }
+      ]
+    },
+    {
+      "name": "data-street-centerlines",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "dataset", "value": "street-centerlines" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        {
+          "name": "options",
+          "value": {
+            "kind": "streets",
+            "color": "#555c63",
+            "material": "asphalt",
+            "ribbons": true,
+            "widthM": 10,
+            "classWidthsM": { "2": 22, "4": 14 }
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-rec-park-properties",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "dataset", "value": "rec-park-properties" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] }
+      ]
+    },
+    {
+      "name": "parks",
+      "type": "geo:parks",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        {
+          "name": "options",
+          "value": {
+            "kind": "parks",
+            "color": "#7d9a69",
+            "material": "grass",
+            "projectTerrain": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "geo:buildings",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "excludeLandmarks", "value": ["ferry-building", "city-hall"] },
+        {
+          "name": "options",
+          "value": {
+            "kind": "buildings",
+            "color": "#d2d9df",
+            "fallbackHeightM": 10,
+            "style": {
+              "facades": ["stone-facade", "brick-facade"],
+              "flatRoof": "flat-roof",
+              "tileRoof": "tile-roof",
+              "tileRoofMaxHeightM": 18
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "landmark-ferry-building",
+      "type": "landmark:ferry-building",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 15.2 } }
+      ]
+    },
+    {
+      "name": "landmark-city-hall",
+      "type": "landmark:city-hall",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 26.4 } }
+      ]
+    },
+    {
+      "name": "data-street-trees",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "dataset", "value": "street-trees" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] }
+      ]
+    },
+    {
+      "name": "trees",
+      "type": "geo:trees",
+      "props": [
+        { "name": "district", "value": "market-street" },
+        { "name": "bbox", "value": [-122.436, 37.762, -122.392, 37.7965] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        {
+          "name": "options",
+          "value": {
+            "palmSpecies": true,
+            "colors": ["#446c43", "#4e774a", "#58804f"],
+            "maxFeatures": 400
+          }
+        }
+      ]
+    },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-street-centerlines", "port": "dataset" }, "dst": { "node": "roads", "port": "dataset" } },
+    { "src": { "node": "roads", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-rec-park-properties", "port": "dataset" }, "dst": { "node": "parks", "port": "dataset" } },
+    { "src": { "node": "parks", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-ferry-building", "port": "dataset" } },
+    { "src": { "node": "landmark-ferry-building", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-city-hall", "port": "dataset" } },
+    { "src": { "node": "landmark-city-hall", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-street-trees", "port": "dataset" }, "dst": { "node": "trees", "port": "dataset" } },
+    { "src": { "node": "trees", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}

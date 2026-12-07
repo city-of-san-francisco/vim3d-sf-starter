@@ -128,10 +128,6 @@
           "value": {
             "kind": "parks",
             "source": "rec-park-properties",
-            "includeIds": [
-              "3909",
-              "3940"
-            ],
             "color": "#87a47a",
             "material": "grass"
           }
@@ -158,6 +154,37 @@
             -122.4133,
             37.7811
           ]
+        },
+        {
+          "name": "where",
+          "value": "upper(property_name) in ('JOSEPH L ALIOTO PERFORMING ARTS PIAZZA', 'UN PLAZA')"
+        }
+      ]
+    },
+    {
+      "name": "data-civic-landmarks",
+      "type": "source:datasf",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "dataset",
+          "value": "rec-park-properties"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "where",
+          "value": "upper(property_name) in ('CITY HALL', 'WAR MEMORIAL & OPERA HOUSE', 'SAN FRANCISCO MAIN LIBRARY')"
         }
       ]
     },
@@ -366,22 +393,6 @@
           "value": {
             "kind": "landmarks",
             "source": "rec-park-properties",
-            "includeIds": [
-              "3903",
-              "3905",
-              "3906"
-            ],
-            "buildingIdsByProperty": {
-              "3903": [
-                "201006.0000041"
-              ],
-              "3905": [
-                "201006.0000215"
-              ],
-              "3906": [
-                "201006.0000186"
-              ]
-            },
             "color": "#dabc81"
           }
         }
@@ -552,7 +563,7 @@
     },
     {
       "src": {
-        "node": "data-rec-park-properties",
+        "node": "data-civic-landmarks",
         "port": "dataset"
       },
       "dst": {

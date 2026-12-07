@@ -91,19 +91,60 @@ function treeProfile(x, z, rings, sides) {
   return { primitive: 'mesh', positions, indices };
 }
 
+const palmPattern = /palm|phoenix|washingtonia|syagrus/i;
+
+function palmCrownGeometry(x, z, height) {
+  const positions = [], indices = [];
+  const crownY = groundTopM + height;
+  const fronds = 6;
+  for (let i = 0; i < fronds; i++) {
+    const angle = (2 * Math.PI * i) / fronds;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const px = -sin, pz = cos;
+    const base = positions.length / 3;
+    positions.push(
+      x + cos * 0.2 + px * 0.25, crownY + 0.2, z + sin * 0.2 + pz * 0.25,
+      x + cos * 0.2 - px * 0.25, crownY + 0.2, z + sin * 0.2 - pz * 0.25,
+      x + cos * 1.9 + px * 0.32, crownY + 0.55, z + sin * 1.9 + pz * 0.32,
+      x + cos * 1.9 - px * 0.32, crownY + 0.55, z + sin * 1.9 - pz * 0.32,
+      x + cos * 3.1, crownY - 0.35, z + sin * 3.1,
+    );
+    indices.push(
+      base, base + 2, base + 1,
+      base + 1, base + 2, base + 3,
+      base + 2, base + 4, base + 3,
+      base, base + 1, base + 2,
+      base + 1, base + 3, base + 2,
+      base + 2, base + 3, base + 4,
+    );
+  }
+  return { primitive: 'mesh', positions, indices };
+}
+
 export function buildTrees(dataset, { origin, bounds }, options) {
   const [minX, minZ, maxX, maxZ] = sceneBounds(bounds);
   const colors = options.colors ?? [options.color ?? '#52764a'];
-  const { profile = 'street', trunkColor = '#797163' } = options;
-  if (profile !== 'street' && profile !== 'pollarded') throw new Error(`Unknown tree profile: ${profile}`);
+  const { profile = 'street', trunkColor = '#797163', palmSpecies = false } = options;
+  if (profile !== 'street' && profile !== 'pollarded' && profile !== 'palm') {
+    throw new Error(`Unknown tree profile: ${profile}`);
+  }
   return renderVisibleFeatures(dataset, options, record => {
     if (!['Point', 'MultiPoint'].includes(record.geometry.type)) throw new Error('geo:trees requires point features');
     const points = toScenePoints(geoFeature(record), geoOrigin(origin));
     const stature = 0.8 + (record.seed % 100) / 180;
+    const isPalm = profile === 'palm' || (palmSpecies && palmPattern.test(record.properties?.species ?? ''));
     return points.flatMap(({ position: [x, , z], id }, i) => {
       if (x < minX || x > maxX || z < minZ || z > maxZ) return [];
       const part = { ...record, id: points.length === 1 ? id : `${id}.p${i + 1}` };
       const color = colors[record.seed % colors.length];
+      if (isPalm) {
+        const height = 10.2 + (record.seed % 3) * 1.1;
+        const trunk = treeProfile(x, z, [[0, 0.34], [height * 0.5, 0.28], [height, 0.24]], 7);
+        return [
+          featureMesh('tree-palm-trunk', part, trunk, '#6b5a4b'),
+          featureMesh('tree-palm', part, palmCrownGeometry(x, z, height), '#35603a'),
+        ];
+      }
       if (profile === 'pollarded') {
         const crown = treeProfile(x, z, [[2.65, 0.63], [2.99, 1.05], [3.88, 1.12], [4.5, 0.65]], 8);
         const trunk = treeProfile(x, z, [[0, 0.18], [0.25, 0.14], [2.92, 0.10]], 6);

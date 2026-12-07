@@ -18,6 +18,19 @@ function lines({ type, coordinates }) {
   throw new Error(`Expected lines, received ${type}`);
 }
 
+function pointInRings(rings, [x, y]) {
+  return scanline(rings, y).some(([left, right]) => left <= x && x <= right);
+}
+
+function overlapsLandmark(rings, center, landmark) {
+  const [l, b, r, t] = extent(rings[0]);
+  const [ll, lb, lr, lt] = landmark.bounds;
+  if (r < ll || l > lr || t < lb || b > lt) return false;
+  return pointInRings(landmark.rings, center)
+    || rings[0].some(pt => pointInRings(landmark.rings, pt))
+    || landmark.rings[0].some(pt => pointInRings(rings, pt));
+}
+
 export function buildLayers(config, projection, bounds, layers, materials = {}, landmarkVariants, { ground = true, groundElevationM = groundTopM, excludeLandmarks = [], landmarksOnly = false } = {}) {
   const meshes = [];
   const landmarks = [];
@@ -52,9 +65,10 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
     landmarks(layer, entries) {
       for (const { geometry, label, id } of entries) {
         for (const polygon of polygons(geometry)) {
+          const rings = polygon.map(ring => openRing(ring.map(projection.eastNorth)));
           landmarks.push({
             label, color: layer.color, buildingIds: layer.buildingIdsByProperty?.[id] ?? [],
-            rings: polygon.map(ring => ring.map(projection.eastNorth)),
+            rings, bounds: extent(rings[0]),
           });
         }
       }
@@ -96,9 +110,8 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
             }
             continue;
           }
-          const [x, y] = center;
           const landmark = layer.approximateLandmarks?.[id] ?? landmarks.find(({ buildingIds }) => buildingIds.includes(id))
-            ?? landmarks.find(({ rings }) => scanline(rings, y).some(([left, right]) => left <= x && x <= right));
+            ?? landmarks.find(entry => overlapsLandmark(rings, center, entry));
           const { material, roofMaterial } = buildingStyle({ id, height, style: layer.style, landmark });
           const color = landmark?.color ?? layer.color;
           const tint = Boolean(landmark);

@@ -5,9 +5,9 @@ import { scanline } from './geometry.mjs';
 import { potreroPowerStationAnchor, potreroPowerStationModel } from './potrero-power-station.mjs';
 
 export const landmarkModels = Object.freeze({
-  'city-hall': { buildingIds: ['201006.0000041'], lods: [0, 1, 2, 3], build: cityHallModel },
+  'city-hall': { anchor: [-122.419375, 37.779267], lods: [0, 1, 2, 3], build: cityHallModel },
   'coit-tower': { anchor: [-122.405833, 37.80238], lods: [0, 1, 2, 3], build: coitTowerModel },
-  'ferry-building': { buildingIds: ['201006.0000058'], lods: [0, 1, 2, 3], build: ferryBuildingModel },
+  'ferry-building': { anchor: [-122.393599, 37.795445], lods: [0, 1, 2, 3], build: ferryBuildingModel },
   'potrero-power-station': { anchor: potreroPowerStationAnchor, lods: [1], build: potreroPowerStationModel },
 });
 

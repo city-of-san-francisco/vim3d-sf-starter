@@ -8,6 +8,7 @@ import { bridgeApproaches } from './bridge-approaches.mjs';
 import { bridgeModel } from './bridges.mjs';
 import { buildingDefinition, buildingHost, buildingType } from './building.mjs';
 import { createDemLoader } from './dem.mjs';
+import { embarcaderoPlazaMeshes } from './embarcadero-plaza.mjs';
 import { extent, localProjection } from './geometry.mjs';
 import { landmarkModels } from './landmarks.mjs';
 import { buildLayers } from './layers.mjs';
@@ -111,6 +112,12 @@ const layerBuilders = {
     inputs: [],
     render() {
       return { meshes: sutroTowerMeshes(), sources: [] };
+    },
+  },
+  'gen:embarcadero-plaza': {
+    inputs: [],
+    render(_, { origin }) {
+      return { meshes: embarcaderoPlazaMeshes(origin), sources: [] };
     },
   },
   ...Object.fromEntries(Object.keys(landmarkModels).map(id => [`landmark:${id}`, {

@@ -336,6 +336,65 @@
       ]
     },
     {
+      "name": "data-street-centerlines",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "street-centerlines"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "streets",
+            "color": "#5d656c",
+            "material": "asphalt",
+            "ribbons": true,
+            "widthM": 8,
+            "classWidthsM": {
+              "2": 14,
+              "4": 10
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "district",
       "type": "scene:compose"
     },
@@ -448,6 +507,26 @@
     {
       "src": {
         "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-street-centerlines",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "roads",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "roads",
         "port": "layer"
       },
       "dst": {

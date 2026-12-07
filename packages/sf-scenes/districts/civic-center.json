@@ -42,10 +42,6 @@
     {
       "kind": "parks",
       "source": "rec-park-properties",
-      "includeIds": [
-        "3909",
-        "3940"
-      ],
       "color": "#87a47a",
       "material": "grass"
     },
@@ -68,22 +64,6 @@
     {
       "kind": "landmarks",
       "source": "rec-park-properties",
-      "includeIds": [
-        "3903",
-        "3905",
-        "3906"
-      ],
-      "buildingIdsByProperty": {
-        "3903": [
-          "201006.0000041"
-        ],
-        "3905": [
-          "201006.0000215"
-        ],
-        "3906": [
-          "201006.0000186"
-        ]
-      },
       "color": "#dabc81"
     }
   ]

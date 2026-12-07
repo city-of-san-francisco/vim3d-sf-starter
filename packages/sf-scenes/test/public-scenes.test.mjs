@@ -295,3 +295,85 @@ test('architectural city compiles apron, double yellow markings and Cycles light
   assert.deepEqual(frame.objects.filter(({ path }) => path.includes('/centerline-paint-')).map(({ path }) => path),
     ['/obj/centerline-paint-1', '/obj/centerline-paint-2']);
 });
+
+test('Civic Center, Golden Gate Park, Embarcadero and Market Street stream live with no show rigs or ID lists', async () => {
+  const entries = await sceneEntries();
+  const fetchTile = async () => new Response(terrariumTile(() => 15));
+  const forbidden = /five.frames|art.route|scene-naga|welcome|r-evolution|sculpture-slot|@wavegrid\/|includeIds|buildingIdsByProperty|201006\.0000/i;
+  for (const [name, expectedIds] of [
+    ['civic-center', ['cnn', 'objectid', 'sf16_bldgid', 'sf16_bldgid']],
+    ['golden-gate-park', ['canopy_id', 'cnn', 'objectid', 'objectid', 'sf16_bldgid', 'treeid']],
+    ['embarcadero', ['cnn', 'sf16_bldgid', 'treeid']],
+    ['market-street', ['cnn', 'objectid', 'sf16_bldgid', 'treeid']],
+  ]) {
+    const text = await buildScene(name, entries.get(name), { fetchTile });
+    assert.doesNotMatch(text, forbidden, `${name} should not contain private show nodes or hardcoded ID lists`);
+    const bindings = tileBuilders.bindings(streamScene(name, text));
+    assert.deepEqual(bindings.map(({ config }) => config.idField).sort(), expectedIds, `${name} tile bindings`);
+    assert.ok(bindings[0].props.settings.terrain.grid.heights.length);
+    const frame = checkScene(name, text);
+    assert.ok(frame.objects.length > 0);
+  }
+});
+
+test('Embarcadero builds procedural plaza geometry, spatial Ferry Building landmark, and palm silhouettes', async () => {
+  const entries = await sceneEntries();
+  const entry = entries.get('embarcadero');
+  const text = await buildScene('embarcadero', entry, { flat: true });
+  const frame = checkScene('embarcadero', text);
+  for (const object of ['embarcadero-plaza-concrete-apron', 'harry-bridges-plaza-base', 'embarcadero-bollard-1']) {
+    assert.ok(frame.objects.some(({ path }) => path === `/obj/${object}`), `Missing ${object}`);
+  }
+  const bindings = tileBuilders.bindings(streamScene('embarcadero', text));
+  const buildings = bindings.find(({ config }) => config.idField === 'sf16_bldgid');
+  const [flon, flat] = [-122.393599, 37.795445];
+  const footprint = (lon, lat, id) => ({
+    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 15.2 },
+    geometry: { type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]
+      .map(([x, y]) => [lon + x * 0.00008, lat + y * 0.00008])] },
+  });
+  const built = await buildings.build({
+    features: [footprint(flon, flat, 'synthetic-ferry'), footprint(-122.396, 37.7935, 'synthetic-neighbor')],
+  }, { origin: buildings.config.origin, props: buildings.props });
+  assert.ok(built.getObjectByName('ferry-building--nave-roof'));
+  assert.equal(built.getObjectByName('building-synthetic-ferry--facade'), undefined);
+  assert.ok(built.getObjectByName('building-synthetic-neighbor--facade'));
+
+  const trees = bindings.find(({ config }) => config.idField === 'treeid');
+  const treeGroup = await trees.build({
+    features: [{
+      type: 'Feature',
+      properties: { treeid: 'palm-1', species: 'Phoenix canariensis :: Canary Island Date Palm' },
+      geometry: { type: 'Point', coordinates: [-122.3945, 37.7947] },
+    }],
+  }, { origin: trees.config.origin, props: trees.props });
+  assert.ok(treeGroup.getObjectByName('tree-palm-palm-1'));
+  assert.ok(treeGroup.getObjectByName('tree-palm-trunk-palm-1'));
+});
+
+test('Civic Center highlights buildings that overlap a landmark property perimeter without building ID lists', async () => {
+  const entries = await sceneEntries();
+  const text = await buildScene('civic-center', entries.get('civic-center'), { flat: true });
+  const binding = tileBuilders.bindings(streamScene('civic-center', text))
+    .find(({ config, sources }) => config.idField === 'sf16_bldgid' && sources?.auxiliary);
+  assert.ok(binding, 'civic-center buildings binding with auxiliary landmarks');
+  const box = (lon, lat, dx, dy) => [[
+    [lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy],
+  ]];
+  const built = await binding.build({
+    features: [{
+      type: 'Feature',
+      properties: { sf16_bldgid: 'synthetic-library', hgt_median_m: 22 },
+      geometry: { type: 'Polygon', coordinates: box(-122.4158, 37.7791, 0.0005, 0.0003) },
+    }],
+    sources: {
+      auxiliary: [{
+        type: 'Feature',
+        properties: { objectid: '3906', property_name: 'San Francisco Main Library' },
+        // Small landscaped strip overlapping one corner of the building, not its center
+        geometry: { type: 'Polygon', coordinates: box(-122.4162, 37.7793, 0.00012, 0.00008) },
+      }],
+    },
+  }, { origin: binding.config.origin, props: binding.props });
+  assert.ok(built.getObjectByName('san-francisco-main-library--facade'));
+});

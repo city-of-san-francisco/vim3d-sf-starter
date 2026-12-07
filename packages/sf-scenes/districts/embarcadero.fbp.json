@@ -1,0 +1,138 @@
+{
+  "name": "embarcadero",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "groundColor", "value": "#8c928d" },
+        { "name": "groundMaterial", "value": "sidewalk" }
+      ]
+    },
+    {
+      "name": "plaza",
+      "type": "gen:embarcadero-plaza",
+      "props": [
+        { "name": "origin", "value": [-122.394747579, 37.794479718] }
+      ]
+    },
+    {
+      "name": "data-street-centerlines",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "dataset", "value": "street-centerlines" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        {
+          "name": "options",
+          "value": {
+            "kind": "streets",
+            "color": "#555c63",
+            "material": "asphalt",
+            "ribbons": true,
+            "widthM": 12,
+            "classWidthsM": { "2": 22, "4": 16 }
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "geo:buildings",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "excludeLandmarks", "value": ["ferry-building"] },
+        {
+          "name": "options",
+          "value": {
+            "kind": "buildings",
+            "color": "#cfd5da",
+            "fallbackHeightM": 12,
+            "style": {
+              "facades": ["stone-facade", "brick-facade"],
+              "flatRoof": "flat-roof",
+              "tileRoof": "tile-roof",
+              "tileRoofMaxHeightM": 18
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "landmark-ferry-building",
+      "type": "landmark:ferry-building",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 15.2 } }
+      ]
+    },
+    {
+      "name": "data-street-trees",
+      "type": "source:datasf",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "dataset", "value": "street-trees" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] }
+      ]
+    },
+    {
+      "name": "trees",
+      "type": "geo:trees",
+      "props": [
+        { "name": "district", "value": "embarcadero" },
+        { "name": "bbox", "value": [-122.4005, 37.7905, -122.3915, 37.7980] },
+        { "name": "origin", "value": [-122.394747579, 37.794479718] },
+        {
+          "name": "options",
+          "value": {
+            "palmSpecies": true,
+            "colors": ["#446c43", "#4e774a", "#58804f"],
+            "maxFeatures": 320
+          }
+        }
+      ]
+    },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "plaza", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-street-centerlines", "port": "dataset" }, "dst": { "node": "roads", "port": "dataset" } },
+    { "src": { "node": "roads", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-ferry-building", "port": "dataset" } },
+    { "src": { "node": "landmark-ferry-building", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-street-trees", "port": "dataset" }, "dst": { "node": "trees", "port": "dataset" } },
+    { "src": { "node": "trees", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}
