@@ -111,7 +111,10 @@ export function applyMat4(mesh, m) {
   const indices = flip
     ? mesh.indices.map((_, i, arr) => arr[i - (i % 3) + (i % 3 === 0 ? 0 : i % 3 === 1 ? 2 : 1)])
     : [...mesh.indices];
-  return { primitive: 'mesh', positions, indices };
+  const out = { primitive: 'mesh', positions, indices };
+  if (mesh.uvs) out.uvs = [...mesh.uvs];
+  if (mesh.colors) out.colors = [...mesh.colors];
+  return out;
 }
 
 export function transformMesh(mesh, trs) {
@@ -121,13 +124,73 @@ export function transformMesh(mesh, trs) {
 export function mergeMeshes(meshes) {
   const positions = [];
   const indices = [];
+  const uvs = [];
+  let hasUvs = false;
+  for (const mesh of meshes) {
+    if (!mesh || !mesh.indices.length) continue;
+    if (mesh.uvs) hasUvs = true;
+  }
   for (const mesh of meshes) {
     if (!mesh || !mesh.indices.length) continue;
     const offset = positions.length / 3;
+    const vertCount = mesh.positions.length / 3;
     for (let i = 0; i < mesh.positions.length; i++) positions.push(mesh.positions[i]);
     for (let i = 0; i < mesh.indices.length; i++) indices.push(mesh.indices[i] + offset);
+    if (hasUvs) {
+      if (mesh.uvs && mesh.uvs.length === vertCount * 2) {
+        for (let i = 0; i < mesh.uvs.length; i++) uvs.push(mesh.uvs[i]);
+      } else {
+        for (let i = 0; i < vertCount; i++) uvs.push(0.5, 0.5);
+      }
+    }
   }
-  return { primitive: 'mesh', positions, indices };
+  return hasUvs ? { primitive: 'mesh', positions, indices, uvs } : { primitive: 'mesh', positions, indices };
+}
+
+/**
+ * Bakes period-authentic early-2000s PS2 directional + hemisphere vertex lighting
+ * into `mesh.colors` (linear RGB triples, one per vertex).
+ */
+export function bakeVertexLighting(mesh, { baseY = 0, heightM = 1.75, strength = 1 } = {}) {
+  const { positions, indices } = mesh;
+  const vertCount = positions.length / 3;
+  const nx = new Float32Array(vertCount);
+  const ny = new Float32Array(vertCount);
+  const nz = new Float32Array(vertCount);
+
+  for (let i = 0; i < indices.length; i += 3) {
+    const ia = indices[i], ib = indices[i + 1], ic = indices[i + 2];
+    const ax = positions[ia * 3], ay = positions[ia * 3 + 1], az = positions[ia * 3 + 2];
+    const bx = positions[ib * 3], by = positions[ib * 3 + 1], bz = positions[ib * 3 + 2];
+    const cx = positions[ic * 3], cy = positions[ic * 3 + 1], cz = positions[ic * 3 + 2];
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const fx = e1y * e2z - e1z * e2y;
+    const fy = e1z * e2x - e1x * e2z;
+    const fz = e1x * e2y - e1y * e2x;
+    nx[ia] += fx; ny[ia] += fy; nz[ia] += fz;
+    nx[ib] += fx; ny[ib] += fy; nz[ib] += fz;
+    nx[ic] += fx; ny[ic] += fy; nz[ic] += fz;
+  }
+
+  // Warm late-afternoon GTA key light + cool underside ambient fill
+  const kx = 0.42, ky = 0.74, kz = 0.52;
+  const colors = new Array(vertCount * 3);
+  for (let i = 0; i < vertCount; i++) {
+    const len = Math.hypot(nx[i], ny[i], nz[i]) || 1;
+    const vx = nx[i] / len, vy = ny[i] / len, vz = nz[i] / len;
+    const key = Math.max(0, vx * kx + vy * ky + vz * kz);
+    const hemi = 0.5 + 0.5 * vy;
+    const hNorm = Math.max(0, Math.min(1, (positions[i * 3 + 1] - baseY) / Math.max(0.1, heightM)));
+    const verticalAO = 0.8 + 0.22 * Math.pow(hNorm, 0.55);
+    const rawShade = (0.62 + 0.22 * hemi + 0.16 * key) * verticalAO;
+    const shade = 1 + (rawShade - 1) * strength;
+    const warm = (key - 0.35) * 0.08 * strength;
+    colors[i * 3] = Math.max(0.42, Math.min(1, shade + warm));
+    colors[i * 3 + 1] = Math.max(0.42, Math.min(1, shade + warm * 0.35));
+    colors[i * 3 + 2] = Math.max(0.42, Math.min(1, shade - warm * 0.9));
+  }
+  return { ...mesh, colors };
 }
 
 /**
@@ -165,60 +228,107 @@ export function chamferedRectRing(rx, rz, chamfer = 0.25, offsetX = 0, offsetZ =
 
 /**
  * Lofts a sequence of XZ rings at increasing Y elevations into a watertight,
- * flat-shaded mesh with strictly outward-facing CCW triangles.
+ * flat-shaded mesh with strictly outward-facing CCW triangles and seam-safe cylindrical UVs
+ * (+Z centered at u=0.5, -Z at the u=0/1 seam, v in [0, 1] from bottom to top).
  */
 export function loftRings(sections, { capBottom = true, capTop = true } = {}) {
   if (sections.length < 2) throw new Error('loftRings requires at least 2 sections');
   const sides = sections[0].ring.length;
   const positions = [];
+  const uvs = [];
   const indices = [];
 
-  for (const { y, ring } of sections) {
-    if (ring.length !== sides) throw new Error('All loftRings sections must have the same vertex count');
-    for (const [x, z] of ring) positions.push(x, y, z);
-  }
+  const yMin = sections[0].y;
+  const ySpan = Math.max(1e-6, sections[sections.length - 1].y - yMin);
 
+  // Compute ring centers for cylindrical UV angle mapping (+Z -> u=0.5, -Z -> seam)
+  const ringCenters = sections.map(({ ring }) => [
+    ring.reduce((sum, [x]) => sum + x, 0) / sides,
+    ring.reduce((sum, [, z]) => sum + z, 0) / sides,
+  ]);
+  const ringU = (x, z, cx, cz) => 0.5 + Math.atan2(x - cx, z - cz) / (2 * Math.PI);
+
+  // Emit each side quad with seam-safe UVs so triangles crossing -Z never wrap backwards
   for (let s = 0; s < sections.length - 1; s++) {
-    const rowA = s * sides;
-    const rowB = (s + 1) * sides;
+    const secA = sections[s];
+    const secB = sections[s + 1];
+    if (secA.ring.length !== sides || secB.ring.length !== sides) {
+      throw new Error('All loftRings sections must have the same vertex count');
+    }
+    const vA = (secA.y - yMin) / ySpan;
+    const vB = (secB.y - yMin) / ySpan;
+    const [cxA, czA] = ringCenters[s];
+    const [cxB, czB] = ringCenters[s + 1];
+
     for (let i = 0; i < sides; i++) {
       const next = (i + 1) % sides;
-      const a0 = rowA + i;
-      const a1 = rowA + next;
-      const b0 = rowB + i;
-      const b1 = rowB + next;
+      const [ax0, az0] = secA.ring[i];
+      const [ax1, az1] = secA.ring[next];
+      const [bx0, bz0] = secB.ring[i];
+      const [bx1, bz1] = secB.ring[next];
+
+      let ua0 = ringU(ax0, az0, cxA, czA);
+      let ua1 = ringU(ax1, az1, cxA, czA);
+      let ub0 = ringU(bx0, bz0, cxB, czB);
+      let ub1 = ringU(bx1, bz1, cxB, czB);
+      const uMax = Math.max(ua0, ua1, ub0, ub1);
+      const uMin = Math.min(ua0, ua1, ub0, ub1);
+      if (uMax - uMin > 0.5) {
+        if (ua0 < 0.5) ua0 += 1;
+        if (ua1 < 0.5) ua1 += 1;
+        if (ub0 < 0.5) ub0 += 1;
+        if (ub1 < 0.5) ub1 += 1;
+      }
+
+      const base = positions.length / 3;
+      positions.push(
+        ax0, secA.y, az0,
+        ax1, secA.y, az1,
+        bx0, secB.y, bz0,
+        bx1, secB.y, bz1,
+      );
+      uvs.push(ua0, vA, ua1, vA, ub0, vB, ub1, vB);
       // Increasing angle in XZ goes +X -> +Z, so (a0, b0, a1) faces outward.
-      indices.push(a0, b0, a1, a1, b0, b1);
+      indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
     }
   }
 
   if (capBottom) {
     const { y, ring } = sections[0];
-    const cx = ring.reduce((sum, [x]) => sum + x, 0) / sides;
-    const cz = ring.reduce((sum, [, z]) => sum + z, 0) / sides;
+    const [cx, cz] = ringCenters[0];
     const center = positions.length / 3;
     positions.push(cx, y, cz);
+    uvs.push(0.5, 0.02);
+    const ringStart = positions.length / 3;
+    for (const [x, z] of ring) {
+      positions.push(x, y, z);
+      uvs.push(ringU(x, z, cx, cz), 0.02);
+    }
     for (let i = 0; i < sides; i++) {
       const next = (i + 1) % sides;
-      indices.push(center, i, next);
+      indices.push(center, ringStart + i, ringStart + next);
     }
   }
 
   if (capTop) {
     const last = sections.length - 1;
     const { y, ring } = sections[last];
-    const cx = ring.reduce((sum, [x]) => sum + x, 0) / sides;
-    const cz = ring.reduce((sum, [, z]) => sum + z, 0) / sides;
+    const [cx, cz] = ringCenters[last];
     const center = positions.length / 3;
     positions.push(cx, y, cz);
-    const row = last * sides;
+    uvs.push(0.5, 0.98);
+    const ringStart = positions.length / 3;
+    for (const [x, z] of ring) {
+      positions.push(x, y, z);
+      uvs.push(ringU(x, z, cx, cz), 0.98);
+    }
     for (let i = 0; i < sides; i++) {
       const next = (i + 1) % sides;
-      indices.push(center, row + next, row + i);
+      indices.push(center, ringStart + next, ringStart + i);
     }
   }
 
-  return { primitive: 'mesh', positions, indices };
+  return { primitive: 'mesh', positions, indices, uvs };
 }
 
 /**

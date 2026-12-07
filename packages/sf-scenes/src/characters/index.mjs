@@ -15,6 +15,7 @@ export { buildCharacter, buildCharacterLineup, characterStats, resolveCharacterS
 export { characterLayers } from './nodes.mjs';
 export {
   applyMat4,
+  bakeVertexLighting,
   chamferedRectRing,
   facetedBox,
   facetedDome,
@@ -26,3 +27,13 @@ export {
   transformMesh,
   triangleCount,
 } from './mesh.mjs';
+export {
+  CHARACTER_TEXTURE_BUILDERS,
+  encodePng,
+  generateDenimTexture,
+  generateFaceTexture,
+  generateHairTexture,
+  generateLeatherTexture,
+  generateOuterwearTexture,
+  writeCharacterTextures,
+} from './textures.mjs';

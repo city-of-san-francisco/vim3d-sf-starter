@@ -125,7 +125,7 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
     }
     if (material) {
       const style = materials[material];
-      const repeat = round(EXTRUDE_TILE / style.tileSizeM);
+      const repeat = style.tileSizeM ? round(EXTRUDE_TILE / style.tileSizeM) : 1;
       lines.push(`texture ${asset(style)}`, `texture repeat ${repeat} ${repeat}`);
     }
     if (root) lines.push(`parent /obj/${name} /obj/${root}`);
