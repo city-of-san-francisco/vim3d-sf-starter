@@ -138,6 +138,31 @@ test('neighborhoods compile fills and outlines from a runtime-only feature', asy
   assert.ok(group.getObjectByName('neighborhood-outline'));
 });
 
+test('neighborhood outlines follow ridge triangles between polygon vertices', async () => {
+  const name = 'sf-neighborhoods';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const [{ build, config: { origin }, props }] = tileBuilders.bindings(streamScene(name, text));
+  const projection = localProjection([origin.lon, origin.lat]);
+  const ring = [[-75, -50], [120, -50], [120, 50], [-75, 50], [-75, -50]]
+    .map(point => projection.wgs84(point));
+  const grid = { origin: [-100, -100], spacing: [100, 200], columns: 3, rows: 2,
+    heights: [0, 100, 0, 0, 100, 0] };
+  const group = build({ features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] },
+    properties: { nhood: 'Mission' } }] }, { origin, props: { settings: { ...props.settings, terrain: { grid } } } });
+  const heights = [], xs = [];
+  group.traverse(object => {
+    if (!object.isLine || object.parent.name !== 'neighborhood-outline') return;
+    const points = object.geometry.getAttribute('position');
+    for (let i = 0; i < points.count; i++) {
+      xs.push(points.getX(i));
+      heights.push(points.getY(i));
+    }
+  });
+  assert.ok(Math.max(...heights) > 100, `Expected the outline above the 100 m ridge, got ${Math.max(...heights)} m`);
+  assert.ok(xs.every(x => Math.abs(x) <= 100.001));
+});
+
 test('a Victorian on a tile edge faces its street in the neighboring cell', { timeout: 3000 }, async t => {
   const name = 'alamo-square';
   const entries = await sceneEntries();

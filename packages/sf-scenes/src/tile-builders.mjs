@@ -2,6 +2,7 @@ import { borders, resampleGeoJSON, toSceneCurves, toSceneFills } from '@vim3d/ge
 import { EXTRUDE_TILE, updateProceduralGeometry } from '@vim3d/threejs/esm/geometry.js';
 import { Color, Group, LineBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three';
 import materials from '../materials/catalog.json' with { type: 'json' };
+import { clipSegment } from './geometry.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { executeDistrict } from './map-graph.mjs';
 import { evaluateGeometry } from './native-geometry.mjs';
@@ -61,6 +62,30 @@ function sample(features, settings) {
     : resampleGeoJSON({ type: 'FeatureCollection', features }, { maxPositions: settings.maxPositions }).features;
 }
 
+function* outlinePaths(vertices, ground, offset) {
+  if (!ground) {
+    yield vertices.map(([x, , z]) => [x, offset, z]);
+    return;
+  }
+  const points = vertices.map(([x, , z]) => [x, z]);
+  const [west, south, east, north] = ground.bounds;
+  const onGrid = ([x, z]) => [Math.max(west, Math.min(east, x)), 0, Math.max(south, Math.min(north, z))];
+  let run = [];
+  for (let i = 1; i < points.length; i++) {
+    const segment = clipSegment(points[i - 1], points[i], ground.bounds);
+    const [x, z] = points[i - 1];
+    if (run.length && (!segment || x < west || x > east || z < south || z > north)) {
+      yield ground.drapeCurve(run, { offset });
+      run = [];
+    }
+    if (segment) {
+      if (!run.length) run.push(onGrid(segment[0]));
+      run.push(onGrid(segment[1]));
+    }
+  }
+  if (run.length) yield ground.drapeCurve(run, { offset });
+}
+
 const settingsProp = { name: 'settings', type: 'object', required: true };
 const match = (properties, rule) => Object.entries(rule).every(([key, value]) => properties?.[key] === value);
 const highlight = new Color('#ffffff');
@@ -100,8 +125,9 @@ export default [
         }
       }
       for (const { geometry } of toSceneCurves(borders({ type: 'FeatureCollection', features: visibleFeatures }), origin)) {
-        const vertices = geometry.vertices.map(([x, , z]) => [x, (ground?.sampleHeight(x, z) ?? 0) + 8, z]);
-        meshes.push({ name: 'neighborhood-outline', geometry: { ...geometry, vertices }, color: style.borderColor });
+        for (const vertices of outlinePaths(geometry.vertices, ground, 8)) {
+          meshes.push({ name: 'neighborhood-outline', geometry: { ...geometry, vertices }, color: style.borderColor });
+        }
       }
       const group = meshGroup(meshes);
       meshes.forEach(({ steps }, i) => {
