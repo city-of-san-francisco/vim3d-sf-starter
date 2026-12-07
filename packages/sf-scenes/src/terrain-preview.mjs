@@ -2,6 +2,9 @@ import { createContextRegistry } from '@vim3d/core';
 import { groundSampler } from './ground-sampler.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 import { plinthMesh, seatFoundation, shiftMesh as shift } from './foundation.mjs';
+import { mergedGeometry } from './landmark-shapes.mjs';
+import { ringArea, surfaceMesh } from './meshes.mjs';
+import { rod } from './plaza.mjs';
 import { parkTopM, terrainParkTopM } from './surface.mjs';
 
 const projectionMap = createContextRegistry().get('geo').nodeTypes.find(node => node.type === 'geo:projection-map');
@@ -41,6 +44,81 @@ function projectRibbon(mesh, drawing, ground) {
   }));
 }
 
+function drapeWalls(ring, topM, bottomM, ground) {
+  return ring.flatMap(([x, z], i) => {
+    const [nextX, nextZ] = ring[(i + 1) % ring.length];
+    const edge = ground.drapeCurve([[x, 0, z], [nextX, 0, nextZ]], { offset: topM, onMissing: 'omit' });
+    if (!edge || edge.length < 2) return [];
+    return [{
+      positions: edge.flatMap(([x, y, z]) => [x, y, z, x, y - topM + bottomM, z]),
+      indices: edge.slice(1).flatMap((_, i) => {
+        const a = i * 2, b = a + 2;
+        return [a, b, a + 1, b, b + 1, a + 1];
+      }),
+    }];
+  });
+}
+
+function drapeSlab({ footprint, height }, offset, ground) {
+  const cap = ground.drapeSurface(surfaceMesh([footprint], 0), offset);
+  if (!cap) return null;
+  const bottom = {
+    positions: cap.positions.map((value, i) => i % 3 === 1 ? value - height : value),
+    indices: [...cap.indices].reverse(),
+  };
+  const ring = ringArea(footprint) < 0 ? [...footprint].reverse() : footprint;
+  return mergedGeometry([cap, bottom, ...drapeWalls(ring, offset, offset - height, ground)]);
+}
+
+function drapeLedge({ outer, inner, baseM, topM }, ground) {
+  const cap = ground.drapeSurface(surfaceMesh([outer, inner], topM), topM);
+  if (!cap) return null;
+  const outside = ringArea(outer) < 0 ? [...outer].reverse() : outer;
+  const inside = ringArea(inner) > 0 ? [...inner].reverse() : inner;
+  return mergedGeometry([cap, ...drapeWalls(outside, topM, baseM, ground), ...drapeWalls(inside, topM, baseM, ground)]);
+}
+
+function seatSolidParts(mesh, parts, ground) {
+  const { geometry } = mesh;
+  const positions = [...geometry.positions];
+  let start = 0;
+  for (const { anchor, vertexCount } of parts) {
+    const delta = ground.sampleHeight(...anchor) ?? 0;
+    const end = start + 3 * vertexCount;
+    for (let i = start + 1; i < end; i += 3) positions[i] += delta;
+    start = end;
+  }
+  return { ...mesh, geometry: { ...geometry, positions } };
+}
+
+function seatVertices(geometry, ground) {
+  const { positions } = geometry;
+  return { ...geometry, positions: positions.map((value, i) => i % 3 === 1
+    ? value + (ground.sampleHeight(positions[i - 1], positions[i + 1]) ?? 0) : value) };
+}
+
+function seatGradeParts(geometry, parts, ground) {
+  let vertexStart = 0, indexStart = 0;
+  return mergedGeometry(parts.flatMap(({ vertexCount, indexCount, topM, rail }) => {
+    const part = {
+      primitive: 'mesh',
+      positions: geometry.positions.slice(vertexStart * 3, (vertexStart + vertexCount) * 3),
+      indices: geometry.indices.slice(indexStart, indexStart + indexCount).map(i => i - vertexStart),
+    };
+    vertexStart += vertexCount;
+    indexStart += indexCount;
+    if (rail) {
+      const { a, b, radius } = rail;
+      const points = ground.drapeCurve([a, b], { offset: a[1], onMissing: 'omit' });
+      return points?.slice(1).flatMap((point, i) => point.some((n, j) => n !== points[i][j])
+        ? [rod(points[i], point, radius)] : []) ?? [];
+    }
+    if (topM === undefined) return [seatVertices(part, ground)];
+    const surface = ground.drapeSurface(part, topM);
+    return surface ? [surface] : [];
+  }));
+}
+
 export function terrainGeometry(ground) {
   return { primitive: 'heightfield', grid: ground.descriptor };
 }
@@ -55,10 +133,22 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
   let projectionGrid;
   const layers = (shoreline ? live : [...base, ...live]).map(layer => {
     const meshes = layer.meshes.flatMap(mesh => {
-      const { center, geometry, name, foundation, terrainAnchor, terrainDrawing, projectTerrain } = mesh;
+      const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
+        terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));
+      if (terrainSolidAnchor) return shift(mesh, ground.sampleHeight(...terrainSolidAnchor) ?? 0);
+      if (terrainLedge) {
+        const ledge = drapeLedge(terrainLedge, ground);
+        return ledge ? { ...mesh, geometry: ledge } : [];
+      }
+      if (terrainGradeParts) {
+        const placed = seatGradeParts(geometry, terrainGradeParts, ground);
+        return placed.indices.length ? { ...mesh, geometry: placed } : [];
+      }
+      if (terrainVertexGrade) return { ...mesh, geometry: seatVertices(geometry, ground) };
+      if (terrainSolidParts) return seatSolidParts(mesh, terrainSolidParts, ground);
       if (foundation) {
         let plinth = null;
         if (!foundations.has(foundation)) {
@@ -71,15 +161,19 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
         return plinth ? [placed, { ...plinth, feature: mesh.feature }] : placed;
       }
       if (geometry?.primitive === 'extrude') {
+        if (terrainTopM !== undefined) {
+          const slab = drapeSlab(geometry, terrainTopM, ground);
+          return slab ? { ...mesh, geometry: slab } : [];
+        }
         const base = ground.footprintBase(geometry.footprint);
         return base === null ? mesh : { ...mesh, geometry: { ...geometry, base } };
       }
-      if (/^(canopy-tree-|tree-)/.test(name)) {
+      if (terrainTopM === undefined && /^(canopy-tree-|tree-)/.test(name)) {
         const height = ground.sampleHeight(...center);
         return height === null ? [] : shift(mesh, height);
       }
       if (!geometry?.positions) return mesh;
-      const offset = mesh.terrainOffset ?? surfaceOffset(name);
+      const offset = terrainTopM ?? mesh.terrainOffset ?? surfaceOffset(name);
       const projectHeight = projectTerrain ? (x, z) => {
         projectionGrid ??= Object.freeze(ground.descriptor);
         return projectionMap.evaluate({

@@ -2,9 +2,9 @@
   "name": "San Francisco — Civic Center",
   "graph": true,
   "bbox": [
-    -122.42155,
-    37.7777,
-    -122.4133,
+    -122.424,
+    37.7756,
+    -122.4113,
     37.7811
   ],
   "origin": [
@@ -66,5 +66,35 @@
       "source": "rec-park-properties",
       "color": "#dabc81"
     }
-  ]
+  ],
+  "cameras": {
+    "district": {
+      "name": "Overview",
+      "position": [
+        85,
+        43,
+        24
+      ],
+      "target": [
+        -104,
+        22,
+        -17
+      ],
+      "fovy": 45
+    },
+    "scene-regular": {
+      "name": "Regular-LOD",
+      "position": [
+        275,
+        355,
+        300
+      ],
+      "target": [
+        0,
+        5,
+        15
+      ],
+      "fovy": 47
+    }
+  }
 }

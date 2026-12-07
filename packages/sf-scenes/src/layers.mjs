@@ -1,21 +1,17 @@
-import { clipRing, clipSegment, extent, scanline } from './geometry.mjs';
+import { clipRing, extent, scanline } from './geometry.mjs';
 import { buildingStyle } from './building-style.mjs';
 import { landmarkLod, landmarkModels, matchesLandmarkFootprint } from './landmarks.mjs';
+import { mergedGeometry } from './landmark-shapes.mjs';
 import { groundMeshName, layerMeshNamer } from './mesh-names.mjs';
 import { clippedSurfaceMesh, footprintWalls, geometryBounds, openRing, ringArea, surfaceMesh } from './meshes.mjs';
 import { groundTopM, parkTopM, roadTopM } from './surface.mjs';
+import { streetSurfaces, surfaceFootprint, uncoveredSurface } from './street-surfaces.mjs';
 import { victorianParts } from './victorian.mjs';
 
 function polygons({ type, coordinates }) {
   if (type === 'Polygon') return [coordinates];
   if (type === 'MultiPolygon') return coordinates;
   throw new Error(`Expected polygons, received ${type}`);
-}
-
-function lines({ type, coordinates }) {
-  if (type === 'LineString') return [coordinates];
-  if (type === 'MultiLineString') return coordinates;
-  throw new Error(`Expected lines, received ${type}`);
 }
 
 function pointInRings(rings, [x, y]) {
@@ -149,25 +145,16 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
     },
     streets(layer, entries, source) {
       const meshName = layerMeshNamer(layer);
-      for (const { geometry, label, id, properties, feature } of entries) {
-        const width = layer.classWidthsM?.[properties[source.streetClass]] ?? layer.widthM;
-        if (!Number.isFinite(width) || width <= 0) throw new Error(`Invalid street width: ${width}`);
-        const parts = lines(geometry);
-        for (const [i, line] of parts.entries()) {
-          const points = line.map(projection.eastNorth);
-          for (let j = 1; j < points.length; j++) {
-            const segment = clipSegment(points[j - 1], points[j], bounds);
-            if (!segment) continue;
-            const [[ax, ay], [bx, by]] = segment;
-            const dx = bx - ax, dy = by - ay;
-            const length = Math.hypot(dx, dy);
-            if (length < 0.05) continue;
-            const x = -dy / length * width / 2, y = dx / length * width / 2;
-            const corners = [[ax + x, ay + y], [bx + x, by + y], [bx - x, by - y], [ax - x, ay - y]];
-            const name = meshName({ id, label, part: i + 1, count: parts.length, segment: j });
-            add(name, surfaceMesh([corners.map(projection.scene)], roadTopM),
-              [(ax + bx) / 2, (ay + by) / 2], roadTopM, layer.color, feature, layer.material);
-          }
+      const covered = [];
+      for (const entry of entries) {
+        const { id, label, feature } = entry;
+        for (const { ring, center, ...part } of streetSurfaces(entry, source, layer, projection, bounds)) {
+          const polygons = layer.resolveOverlaps ? uncoveredSurface(ring, covered) : [[ring]];
+          if (layer.resolveOverlaps) covered.push(surfaceFootprint(ring));
+          if (!polygons.length) continue;
+          const pieces = polygons.map(polygon => surfaceMesh(polygon, roadTopM));
+          add(meshName({ id, label, ...part }), pieces.length === 1 ? pieces[0] : mergedGeometry(pieces),
+            center, roadTopM, layer.color, feature, layer.material);
         }
       }
     },

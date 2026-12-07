@@ -2,6 +2,7 @@ import { toSceneFills, toScenePoints, toSceneRibbons } from '@vim3d/geojson';
 import { extent, localProjection } from './geometry.mjs';
 import { clipSurfaceMesh, geometryBounds } from './meshes.mjs';
 import { layerMeshNamer } from './mesh-names.mjs';
+import { treeWellMeshes } from './plaza.mjs';
 import { groundTopM, parkTopM, roadTopM, terrainParkTopM } from './surface.mjs';
 
 const geoOrigin = ([lon, lat]) => ({ lat, lon, elevation: 0 });
@@ -74,11 +75,11 @@ function treeGeometry(x, z, radius, height) {
   return { primitive: 'mesh', positions, indices };
 }
 
-function treeProfile(x, z, rings, sides) {
+function treeProfile(x, z, rings, sides, baseM = groundTopM) {
   const positions = [], indices = [];
   for (const [height, radius] of rings) for (let i = 0; i < sides; i++) {
     const angle = 2 * Math.PI * i / sides;
-    positions.push(x + radius * Math.cos(angle), groundTopM + height, z + radius * Math.sin(angle));
+    positions.push(x + radius * Math.cos(angle), baseM + height, z + radius * Math.sin(angle));
   }
   const top = (rings.length - 1) * sides;
   for (let base = 0; base < top; base += sides) for (let i = 0; i < sides; i++) {
@@ -124,7 +125,7 @@ function palmCrownGeometry(x, z, height) {
 export function buildTrees(dataset, { origin, bounds }, options) {
   const [minX, minZ, maxX, maxZ] = sceneBounds(bounds);
   const colors = options.colors ?? [options.color ?? '#52764a'];
-  const { profile = 'street', trunkColor = '#797163', palmSpecies = false } = options;
+  const { profile = 'street', trunkColor = '#797163', palmSpecies = false, baseM = groundTopM } = options;
   if (profile !== 'street' && profile !== 'pollarded' && profile !== 'palm') {
     throw new Error(`Unknown tree profile: ${profile}`);
   }
@@ -146,13 +147,21 @@ export function buildTrees(dataset, { origin, bounds }, options) {
         ];
       }
       if (profile === 'pollarded') {
-        const crown = treeProfile(x, z, [[2.65, 0.63], [2.99, 1.05], [3.88, 1.12], [4.5, 0.65]], 8);
-        const trunk = treeProfile(x, z, [[0, 0.18], [0.25, 0.14], [2.92, 0.10]], 6);
+        const crown = treeProfile(x, z, [[2.65, 0.63], [2.99, 1.05], [3.88, 1.12], [4.5, 0.65]], 8, baseM);
+        const trunk = treeProfile(x, z, [[0, 0.18], [0.25, 0.14], [2.92, 0.10]], 6, baseM);
         return [featureMesh('tree', part, crown, color), featureMesh('tree-trunk', part, trunk, trunkColor)];
       }
       return [featureMesh('tree', part, treeGeometry(x, z, stature * 2.1, stature * 6.4), color)];
     });
   });
+}
+
+export function buildTreeWells(dataset, { origin, bounds }, options) {
+  const [minX, minZ, maxX, maxZ] = sceneBounds(bounds);
+  const points = renderVisibleFeatures(dataset, options, record =>
+    toScenePoints(geoFeature(record), geoOrigin(origin)).flatMap(({ position: [x, , z] }) =>
+      x >= minX && z >= minZ && x <= maxX && z <= maxZ ? [[x, z]] : []));
+  return treeWellMeshes(points, options);
 }
 
 function buildPolygonCover(dataset, { origin, bounds }, options, { type, prefix, color, elevation }) {

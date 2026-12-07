@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from 'three';
+import { ShapeUtils, Vector2, Vector3 } from 'three';
 import { surfaceMesh } from './meshes.mjs';
 
 export const circle = (radius, segments = 32) => Array.from({ length: segments }, (_, i) => {
@@ -23,6 +23,9 @@ export function facadeSolid(frame, outline, front, back = front, holes = []) {
   const rings = [outline, ...holes];
   const vectors = ring => ring.map(([x, y]) => new Vector2(x, y));
   const triangles = ShapeUtils.triangulateShape(vectors(outline), holes.map(vectors));
+  const origin = new Vector3(...frame(0, 0, 0));
+  const axis = (u, y, depth) => new Vector3(...frame(u, y, depth)).sub(origin);
+  const mirrored = axis(1, 0, 0).cross(axis(0, 1, 0)).dot(axis(0, 0, 1)) * (Math.sign(front - back) || 1) < 0;
   const points = rings.flat();
   const count = points.length;
   const positions = points.flatMap(([u, y]) => frame(u, y, front));
@@ -31,13 +34,18 @@ export function facadeSolid(frame, outline, front, back = front, holes = []) {
     positions.push(...points.flatMap(([u, y]) => frame(u, y, back)));
     indices.push(...triangles.flatMap(([a, b, c]) => [c + count, b + count, a + count]));
     let start = 0;
-    for (const ring of rings) {
+    for (const [ringIndex, ring] of rings.entries()) {
+      const reverse = ShapeUtils.isClockWise(vectors(ring)) !== (ringIndex !== 0);
       for (let i = 0; i < ring.length; i++) {
-        const a = start + i, b = start + (i + 1) % ring.length;
+        let a = start + i, b = start + (i + 1) % ring.length;
+        if (reverse) [a, b] = [b, a];
         indices.push(b, a, a + count, b, a + count, b + count);
       }
       start += ring.length;
     }
+  }
+  if (mirrored) for (let i = 0; i < indices.length; i += 3) {
+    [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   }
   return { primitive: 'mesh', positions, indices };
 }

@@ -28,7 +28,8 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `sf-neighborhoods` | Analysis Neighborhood fills, styled regions, and shared outlines |
 | `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/roads/trees/water/footprints overlays in the park |
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
-| `civic-center`, `ferry-building`, `telegraph-hill` | City Hall, Ferry Building and Coit Tower with live building footprints |
+| `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
+| `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
