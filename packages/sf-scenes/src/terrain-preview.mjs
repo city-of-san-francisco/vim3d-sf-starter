@@ -2,9 +2,8 @@ import { createContextRegistry } from '@vim3d/core';
 import { groundSampler } from './ground-sampler.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 import { plinthMesh, seatFoundation, shiftMesh as shift } from './foundation.mjs';
-import { parkTopM } from './surface.mjs';
+import { parkTopM, terrainParkTopM } from './surface.mjs';
 
-const terrainParkTopM = 0.2;
 const projectionMap = createContextRegistry().get('geo').nodeTypes.find(node => node.type === 'geo:projection-map');
 
 export const cityTerrainExtent = {
