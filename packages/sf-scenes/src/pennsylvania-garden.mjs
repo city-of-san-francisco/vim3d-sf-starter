@@ -1,6 +1,6 @@
 import { circle, ellipsoid, prism, translateRing } from './landmark-shapes.mjs';
 import { surfaceMesh } from './meshes.mjs';
-import { groundTopM } from './surface.mjs';
+import { roadTopM } from './surface.mjs';
 import { box, stationLine } from './transport-geometry.mjs';
 
 export const gardenBounds = [-122.39424, 37.76444, -122.39354, 37.76543];
@@ -16,11 +16,11 @@ export function railroadGarden(ground) {
     const { center, normal } = path.pose(s);
     return center.map((value, i) => value + d * normal[i]);
   };
-  const height = ([x, z]) => ground ? (ground.sampleHeight(x, z) ?? 0) : groundTopM;
+  const height = ([x, z]) => ground ? (ground.sampleHeight(x, z) ?? 0) : roadTopM;
   function strip(name, from, to, left, right, elevation, color) {
     const stops = Array.from({ length: 21 }, (_, i) => from + (to - from) * i / 20);
     const ring = [...stops.map(s => offset(s, left)), ...stops.reverse().map(s => offset(s, right))];
-    const flat = surfaceMesh([ring], ground ? elevation : groundTopM + elevation);
+    const flat = surfaceMesh([ring], ground ? elevation : roadTopM + elevation);
     const geometry = ground ? ground.drapeSurface(flat, elevation) : flat;
     return geometry ? [{ name, color, geometry }] : [];
   }

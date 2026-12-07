@@ -52,7 +52,10 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
       assert.match(where, /intersects\(\w+, 'POLYGON \(\(-122\.39565 37\.7634/);
       if (url.pathname === urls('3psu-pn9h.geojson')) {
         assert.match(where, /layer = 'STREETS'/);
-        return collection([]);
+        return collection([{
+          type: 'Feature', properties: { cnn: 'test-crossing', streetname: 'Test Crossing' },
+          geometry: { type: 'LineString', coordinates: [[-122.3943, 37.76518], [-122.3929, 37.76518]] },
+        }]);
       }
       assert.equal(url.pathname, urls('ynuv-fyni.geojson'));
       return collection([rectangle(-122.39415, 37.76502, { sf16_bldgid: 'test-address' })]);
@@ -71,11 +74,11 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
 
   const flat = await buildScene(scene, entry, { ...options, flat: true });
   checkScene(scene, flat);
-  const ground = Math.max(...heights(flat, 'district-ground'));
+  const street = Math.max(...heights(flat, 'street-test-crossing--seg-1'));
   for (const name of ['track-5-1-rail-1', 'track-5-1-sleepers', 'railroad-garden-path', 'railroad-garden-bed-1']) {
-    assert.ok(Math.min(...heights(flat, name)) > ground, name);
+    assert.ok(Math.min(...heights(flat, name)) > street, name);
   }
-  assert.ok(Math.max(...heights(flat, 'track-5-1-ballast')) > ground);
+  assert.ok(Math.max(...heights(flat, 'track-5-1-ballast')) > street);
 });
 
 test('Nob Hill finds landmarks without record IDs and emits only the architectural scene', async () => {
