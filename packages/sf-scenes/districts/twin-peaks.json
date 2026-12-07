@@ -1,0 +1,23 @@
+{
+  "name": "San Francisco — Twin Peaks",
+  "bbox": [-122.456, 37.750, -122.439, 37.761],
+  "origin": [-122.4475, 37.7555],
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-18T16:00:00-07:00" },
+  "heightScale": 1,
+  "groundColor": "#85946b",
+  "layers": [],
+  "cameras": {
+    "district": { "name": "Twin-Peaks-Oblique", "position": [500, 820, 1050], "target": [0, -35, 0], "znear": 10, "zfar": 4000, "fovy": 47 }
+  },
+  "terrain": {
+    "zoom": 14,
+    "spacingM": 10,
+    "edits": [
+      { "op": "raise", "x": -315, "z": -145, "radius": 145, "strength": 78, "falloff": "smooth" },
+      { "op": "raise", "x": -425, "z": -130, "radius": 130, "strength": 74, "falloff": "smooth" },
+      { "op": "lower", "x": -205, "z": 200, "radius": 125, "strength": 70, "falloff": "smooth" },
+      { "op": "flatten", "x": 260, "z": -155, "radius": 85, "strength": 1, "falloff": "flat" },
+      { "op": "level", "x": 115, "z": 135, "radius": 74, "targetHeight": 33, "falloff": "flat", "shape": "square" }
+    ]
+  }
+}

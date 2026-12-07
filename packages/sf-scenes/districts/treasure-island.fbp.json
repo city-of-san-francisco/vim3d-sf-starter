@@ -1,0 +1,67 @@
+{
+  "name": "treasure-island",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "bay-water", "type": "geo:ground", "props": [
+      {"name":"bbox","value":[-122.60,37.58,-122.13,38.06]},
+      {"name":"origin","value":[-122.3696,37.8179]},
+      {"name":"groundColor","value":"#416b83"},
+      {"name":"options","value":{"elevationM":0}}
+    ] },
+    { "name": "bridge", "type": "gen:bridge", "props": [
+      {"name":"bbox","value":[-122.44,37.766,-122.30,37.865]},
+      {"name":"origin","value":[-122.3696,37.8179]}
+    ] },
+    { "name": "island-abutments", "type": "gen:bridge-approaches", "props": [
+      {"name":"bbox","value":[-122.44,37.766,-122.30,37.865]},
+      {"name":"origin","value":[-122.3696,37.8179]},
+      {"name":"options","value":{"landings":[{"section":"bay-west","endpoint":"end","lengthM":24},{"section":"bay-east","endpoint":"start","lengthM":24}],"color":"#77818a"}}
+    ] },
+    { "name": "data-shoreline", "type": "source:datasf-live", "props": [
+      {"name":"dataset","value":"shoreline-and-islands"},
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]}
+    ] },
+    { "name": "shoreline", "type": "geo:shoreline", "props": [
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]},
+      {"name":"origin","value":[-122.3696,37.8179]},
+      {"name":"options","value":{"partBounds":[-122.381,37.806,-122.357,37.834],"colors":["#849575"]}}
+    ] },
+    { "name": "data-buildings", "type": "source:datasf-live", "props": [
+      {"name":"dataset","value":"building-footprints"},
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]}
+    ] },
+    { "name": "buildings", "type": "gen:buildings", "props": [
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]},
+      {"name":"origin","value":[-122.3696,37.8179]},
+      {"name":"style","value":"simple"},
+      {"name":"heightScale","value":1},
+      {"name":"options","value":{"color":"#ded6c2","fallbackHeightM":7}}
+    ] },
+    { "name": "data-roads", "type": "source:datasf-live", "props": [
+      {"name":"dataset","value":"street-centerlines"},
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]},
+      {"name":"where","value":"streetname not like 'I-80%'"}
+    ] },
+    { "name": "roads", "type": "geo:roads", "props": [
+      {"name":"bbox","value":[-122.381,37.806,-122.357,37.834]},
+      {"name":"origin","value":[-122.3696,37.8179]},
+      {"name":"options","value":{"ribbons":true,"widthM":6,"classWidthsM":{"3":10,"4":8},"color":"#505c60"}}
+    ] },
+    { "name": "district", "type": "scene:compose" },
+    { "name": "scene-close", "type": "scene:compose" },
+    { "name": "live-map", "type": "scene:live" }
+  ],
+  "edges": [
+    {"src":{"node":"bay-water","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"bridge","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"bridge","port":"layer"},"dst":{"node":"island-abutments","port":"bridge"}},
+    {"src":{"node":"island-abutments","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-close","port":"base"}},
+    {"src":{"node":"data-shoreline","port":"dataset"},"dst":{"node":"shoreline","port":"dataset"}},
+    {"src":{"node":"shoreline","port":"layer"},"dst":{"node":"live-map","port":"layers"}},
+    {"src":{"node":"data-buildings","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"live-map","port":"layers"}},
+    {"src":{"node":"data-roads","port":"dataset"},"dst":{"node":"roads","port":"dataset"}},
+    {"src":{"node":"roads","port":"layer"},"dst":{"node":"live-map","port":"layers"}}
+  ]
+}

@@ -1,0 +1,459 @@
+{
+  "name": "golden-gate-park",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "groundColor",
+          "value": "#a5ada0"
+        }
+      ]
+    },
+    {
+      "name": "data-rec-park-properties",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "rec-park-properties"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "where",
+          "value": "upper(property_name) like 'GOLDEN GATE PARK - SECTION %'"
+        },
+        {
+          "name": "maxPositions",
+          "value": 4000
+        }
+      ]
+    },
+    {
+      "name": "parks",
+      "type": "geo:parks",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "parks",
+            "color": "#65874e",
+            "projectTerrain": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-urban-tree-canopy",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "urban-tree-canopy"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "where",
+          "value": "t_sqft >= 1400"
+        },
+        {
+          "name": "maxPositions",
+          "value": 24000
+        }
+      ]
+    },
+    {
+      "name": "canopy",
+      "type": "geo:canopy",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "colors": [
+              "#2a5839",
+              "#325e42",
+              "#3c6846",
+              "#4d7449"
+            ],
+            "treeScatter": {
+              "bbox": [
+                -122.482,
+                37.7696,
+                -122.475,
+                37.7735
+              ],
+              "spacingM": 15
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-water-bodies",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "water-bodies"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "maxPositions",
+          "value": 4000
+        }
+      ]
+    },
+    {
+      "name": "lakes",
+      "type": "geo:water",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data-street-trees",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "street-trees"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trees",
+      "type": "geo:trees",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "colors": [
+              "#386943",
+              "#46764a",
+              "#527d45"
+            ],
+            "maxFeatures": 360
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "building-footprints"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.476,
+            37.767,
+            -122.453,
+            37.774
+          ]
+        },
+        {
+          "name": "maxPositions",
+          "value": 18000
+        }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "gen:buildings",
+      "props": [
+        {
+          "name": "district",
+          "value": "golden-gate-park"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.511,
+            37.7646,
+            -122.4525,
+            37.7751
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4779915,
+            37.7714253
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "color": "#c9c3b4",
+            "fallbackHeightM": 8
+          }
+        },
+        {
+          "name": "style",
+          "value": "simple"
+        },
+        {
+          "name": "heightScale",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "district",
+      "type": "scene:compose"
+    },
+    {
+      "name": "live-map",
+      "type": "scene:live"
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-rec-park-properties",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "parks",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "parks",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-urban-tree-canopy",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "canopy",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "canopy",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-water-bodies",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "lakes",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "lakes",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-street-trees",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "trees",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "trees",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-building-footprints",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "buildings",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    }
+  ]
+}

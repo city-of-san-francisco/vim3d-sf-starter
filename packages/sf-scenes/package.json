@@ -1,0 +1,23 @@
+{
+  "name": "@sf-starter/scenes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/cli.mjs --offline",
+    "check": "node src/cli.mjs --offline --check",
+    "test": "node --test",
+    "scene": "node src/cli.mjs",
+    "render": "vim3d-cli render"
+  },
+  "dependencies": {
+    "@fbp/evaluator": "2.2.0",
+    "@fbp/spec": "2.2.0",
+    "@vim3d/cli": "0.14.1",
+    "@vim3d/core": "0.16.1",
+    "@vim3d/geojson": "0.10.0",
+    "@vim3d/threejs": "0.17.0",
+    "@vim3d/tiles": "0.5.1",
+    "three": "0.187.0"
+  }
+}

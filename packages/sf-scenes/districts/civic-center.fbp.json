@@ -1,0 +1,594 @@
+{
+  "name": "civic-center",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "groundColor",
+          "value": "#c8c1af"
+        },
+        {
+          "name": "groundMaterial",
+          "value": "sidewalk"
+        }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "streets",
+            "source": "street-centerlines",
+            "color": "#656f76",
+            "material": "asphalt",
+            "widthM": 10,
+            "classWidthsM": {
+              "2": 18,
+              "4": 13
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-street-centerlines",
+      "type": "source:datasf",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "dataset",
+          "value": "street-centerlines"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        }
+      ]
+    },
+    {
+      "name": "parks",
+      "type": "geo:parks",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "parks",
+            "source": "rec-park-properties",
+            "includeIds": [
+              "3909",
+              "3940"
+            ],
+            "color": "#87a47a",
+            "material": "grass"
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-rec-park-properties",
+      "type": "source:datasf",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "dataset",
+          "value": "rec-park-properties"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data-plaza-plane-trees",
+      "type": "source:planting-rows",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "plaza-plane-trees"
+        },
+        {
+          "name": "species",
+          "value": "Platanus × acerifolia"
+        },
+        {
+          "name": "reference",
+          "value": "https://www.openstreetmap.org/#map=19/37.77948/-122.41762"
+        },
+        {
+          "name": "rows",
+          "value": [
+            {
+              "start": [
+                -122.418043,
+                37.7792541
+              ],
+              "end": [
+                -122.417134,
+                37.7793694
+              ],
+              "slots": 34
+            },
+            {
+              "start": [
+                -122.418049,
+                37.7792839
+              ],
+              "end": [
+                -122.41714,
+                37.7793992
+              ],
+              "slots": 34
+            },
+            {
+              "start": [
+                -122.418053,
+                37.779311
+              ],
+              "end": [
+                -122.417144,
+                37.7794263
+              ],
+              "slots": 34
+            },
+            {
+              "start": [
+                -122.418102,
+                37.7795386
+              ],
+              "end": [
+                -122.417193,
+                37.7796539
+              ],
+              "slots": 34,
+              "omit": [
+                3,
+                4,
+                13,
+                28,
+                29
+              ]
+            },
+            {
+              "start": [
+                -122.418108,
+                37.7795684
+              ],
+              "end": [
+                -122.417199,
+                37.7796837
+              ],
+              "slots": 34,
+              "omit": [
+                28,
+                29
+              ]
+            },
+            {
+              "start": [
+                -122.418112,
+                37.7795955
+              ],
+              "end": [
+                -122.417203,
+                37.7797108
+              ],
+              "slots": 34,
+              "omit": [
+                5,
+                6,
+                7,
+                8,
+                26,
+                28,
+                29
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plaza-trees",
+      "type": "geo:trees",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "profile": "pollarded",
+            "colors": [
+              "#567c46",
+              "#61864b",
+              "#6a8e53"
+            ],
+            "trunkColor": "#797163"
+          }
+        }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "geo:buildings",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "buildings",
+            "source": "building-footprints",
+            "color": "#d2d9df",
+            "fallbackHeightM": 8,
+            "style": {
+              "facades": [
+                "stone-facade",
+                "brick-facade"
+              ],
+              "flatRoof": "flat-roof",
+              "tileRoof": "tile-roof",
+              "landmarkFacade": "stone-facade",
+              "tileRoofMaxHeightM": 18
+            }
+          }
+        },
+        {
+          "name": "heightScale",
+          "value": 1
+        },
+        {
+          "name": "excludeLandmarks",
+          "value": [
+            "city-hall"
+          ]
+        },
+        {
+          "name": "highlightOptions",
+          "value": {
+            "kind": "landmarks",
+            "source": "rec-park-properties",
+            "includeIds": [
+              "3903",
+              "3905",
+              "3906"
+            ],
+            "buildingIdsByProperty": {
+              "3903": [
+                "201006.0000041"
+              ],
+              "3905": [
+                "201006.0000215"
+              ],
+              "3906": [
+                "201006.0000186"
+              ]
+            },
+            "color": "#dabc81"
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "dataset",
+          "value": "building-footprints"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        }
+      ]
+    },
+    {
+      "name": "landmark-city-hall",
+      "type": "landmark:city-hall",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.42155,
+            37.7777,
+            -122.4133,
+            37.7811
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "kind": "buildings",
+            "source": "building-footprints",
+            "color": "#d2d9df",
+            "fallbackHeightM": 8,
+            "style": {
+              "facades": [
+                "stone-facade",
+                "brick-facade"
+              ],
+              "flatRoof": "flat-roof",
+              "tileRoof": "tile-roof",
+              "landmarkFacade": "stone-facade",
+              "tileRoofMaxHeightM": 18
+            }
+          }
+        },
+        {
+          "name": "heightScale",
+          "value": 1
+        },
+        {
+          "name": "lod",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "district",
+      "type": "scene:compose",
+      "props": []
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-street-centerlines",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "roads",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "roads",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-rec-park-properties",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "parks",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "parks",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-plaza-plane-trees",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "plaza-trees",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "plaza-trees",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-building-footprints",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "buildings",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "data-rec-park-properties",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "buildings",
+        "port": "highlights"
+      }
+    },
+    {
+      "src": {
+        "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-building-footprints",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "landmark-city-hall",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "landmark-city-hall",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    }
+  ]
+}

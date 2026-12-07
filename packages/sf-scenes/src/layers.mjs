@@ -1,0 +1,198 @@
+import { clipRing, clipSegment, extent, scanline } from './geometry.mjs';
+import { buildingStyle } from './building-style.mjs';
+import { landmarkLod, landmarkModels } from './landmarks.mjs';
+import { groundMeshName, layerMeshNamer } from './mesh-names.mjs';
+import { clippedSurfaceMesh, footprintWalls, geometryBounds, openRing, ringArea, surfaceMesh } from './meshes.mjs';
+import { groundTopM, parkTopM, roadTopM } from './surface.mjs';
+import { victorianParts } from './victorian.mjs';
+
+function polygons({ type, coordinates }) {
+  if (type === 'Polygon') return [coordinates];
+  if (type === 'MultiPolygon') return coordinates;
+  throw new Error(`Expected polygons, received ${type}`);
+}
+
+function lines({ type, coordinates }) {
+  if (type === 'LineString') return [coordinates];
+  if (type === 'MultiLineString') return coordinates;
+  throw new Error(`Expected lines, received ${type}`);
+}
+
+export function buildLayers(config, projection, bounds, layers, materials = {}, landmarkVariants, { ground = true, groundElevationM = groundTopM, acceptsBuilding = () => true } = {}) {
+  const meshes = [];
+  const landmarks = [];
+  const modelsByBuilding = new Map(Object.entries(config.landmarks ?? {}).flatMap(([id, { lod }]) => {
+    landmarkLod(id, lod);
+    return landmarkModels[id].buildingIds.map(buildingId => [buildingId, { id, lod, ...landmarkModels[id] }]);
+  }));
+
+  function mesh(name, geometry, center, centerY, color, feature, material, roofMaterial, tint = false) {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(`Invalid color for ${name}`);
+    for (const key of [material, roofMaterial]) {
+      if (key && !Object.hasOwn(materials, key)) throw new Error(`Unknown material: ${key}`);
+    }
+    const mesh = { name, geometry, color, material, roofMaterial, tint, feature };
+    if (center) return { ...mesh, center: projection.scene(center), centerY };
+    const boundsMeters = geometryBounds(geometry);
+    const [x, y, z] = boundsMeters.min.map((min, i) => (min + boundsMeters.max[i]) / 2);
+    return { ...mesh, center: [x, z], centerY: y, boundsMeters };
+  }
+  const add = (...args) => meshes.push(mesh(...args));
+
+  function footprint(polygon) {
+    const rings = polygon.map(ring => openRing(ring.map(projection.eastNorth)));
+    const clippedOuter = clipRing(rings[0], bounds);
+    if (Math.abs(ringArea(clippedOuter)) <= 1e-9) return;
+    const [left, bottom, right, top] = extent(rings[0]);
+    return { rings, clippedOuter, center: [(left + right) / 2, (bottom + top) / 2] };
+  }
+
+  const builders = {
+    landmarks(layer, entries) {
+      for (const { geometry, label, id } of entries) {
+        for (const polygon of polygons(geometry)) {
+          landmarks.push({
+            label, color: layer.color, buildingIds: layer.buildingIdsByProperty?.[id] ?? [],
+            rings: polygon.map(ring => ring.map(projection.eastNorth)),
+          });
+        }
+      }
+    },
+    buildings(layer, entries, source) {
+      const meshName = layerMeshNamer(layer);
+      let detailed = 0;
+      for (const { geometry, properties, id, feature } of entries) {
+        const measured = Number(properties[source.height]);
+        const height = (Number.isFinite(measured) && measured > 0 ? measured : layer.fallbackHeightM)
+          * config.heightScale;
+        const parts = polygons(geometry);
+        for (const [i, polygon] of parts.entries()) {
+          const polygonInfo = footprint(polygon);
+          if (!polygonInfo) continue;
+          const { center, rings } = polygonInfo;
+          const sceneRings = rings.map(ring => ring.map(projection.scene));
+          const foundation = { rings: sceneRings, base: groundTopM };
+          const founded = (...args) => ({ ...mesh(...args), foundation });
+          const model = modelsByBuilding.get(id);
+          if (model) {
+            for (const lod of landmarkVariants ? model.lods : [model.lod]) {
+              const { parts: modelParts, camera } = model.build({
+                lod, rings: sceneRings, height, base: groundTopM, heightScale: config.heightScale, projection,
+              });
+              const models = modelParts.map(({ suffix, geometry, color, material, roofMaterial, emission }) => ({
+                ...founded(meshName({ id, landmark: model.id, part: i + 1, count: parts.length, suffix }),
+                  geometry, undefined, undefined, color, feature, material, roofMaterial, true),
+                ...(emission && { emission }),
+              }));
+              if (lod === model.lod) meshes.push(...models);
+              if (landmarkVariants) {
+                const key = `${model.id}/${lod}`;
+                if (!landmarkVariants.has(key)) landmarkVariants.set(key, { camera, meshes: [] });
+                landmarkVariants.get(key).meshes.push(...models);
+              }
+            }
+            continue;
+          }
+          const [x, y] = center;
+          const landmark = layer.approximateLandmarks?.[id] ?? landmarks.find(({ buildingIds }) => buildingIds.includes(id))
+            ?? landmarks.find(({ rings }) => scanline(rings, y).some(([left, right]) => left <= x && x <= right));
+          const { material, roofMaterial } = buildingStyle({ id, height, style: layer.style, landmark });
+          const color = landmark?.color ?? layer.color;
+          const tint = Boolean(landmark);
+          const name = suffix => meshName({ id, landmark: landmark?.label, part: i + 1, count: parts.length, suffix });
+          if (layer.proceduralStyle === 'victorian' && !landmark && sceneRings.length === 1
+            && detailed < (layer.victorian?.maxDetails ?? Infinity)) {
+            const parts = victorianParts({ id, ring: sceneRings[0], height, base: groundTopM,
+              streets: layer.streetSegments ?? [], options: layer.victorian ?? {} });
+            if (parts.length) {
+              // Seated at the sidewalk along its street front; a plinth fills the drop behind it on a slope.
+              const { frontage, plinthFootprint } = parts.find(part => part.frontage);
+              const seated = { ...foundation, frontage, plinth: { name: name('foundation'),
+                color: layer.victorian?.plinthColor ?? '#8e8a83', tint: false, footprint: plinthFootprint } };
+              for (const { suffix, geometry, color } of parts) {
+                meshes.push({ ...mesh(name(suffix), geometry, undefined, undefined, color, feature), foundation: seated });
+              }
+              detailed++;
+              continue;
+            }
+          }
+          const centerY = groundTopM + height / 2;
+          if (sceneRings.length === 1) {
+            meshes.push(founded(name('facade'), { primitive: 'extrude', footprint: sceneRings[0], height, base: groundTopM },
+              center, centerY, color, feature, material, roofMaterial, tint));
+          } else {
+            meshes.push(
+              founded(name('facade'), footprintWalls(sceneRings, groundTopM, height), center, centerY,
+                color, feature, material, undefined, tint),
+              founded(name('roof-1'), surfaceMesh(sceneRings, groundTopM + height), center, groundTopM + height,
+                color, feature, roofMaterial, undefined, tint),
+            );
+          }
+        }
+      }
+    },
+    streets(layer, entries, source) {
+      const meshName = layerMeshNamer(layer);
+      for (const { geometry, label, id, properties, feature } of entries) {
+        const width = layer.classWidthsM?.[properties[source.streetClass]] ?? layer.widthM;
+        if (!Number.isFinite(width) || width <= 0) throw new Error(`Invalid street width: ${width}`);
+        const parts = lines(geometry);
+        for (const [i, line] of parts.entries()) {
+          const points = line.map(projection.eastNorth);
+          for (let j = 1; j < points.length; j++) {
+            const segment = clipSegment(points[j - 1], points[j], bounds);
+            if (!segment) continue;
+            const [[ax, ay], [bx, by]] = segment;
+            const dx = bx - ax, dy = by - ay;
+            const length = Math.hypot(dx, dy);
+            if (length < 0.05) continue;
+            const x = -dy / length * width / 2, y = dx / length * width / 2;
+            const corners = [[ax + x, ay + y], [bx + x, by + y], [bx - x, by - y], [ax - x, ay - y]];
+            const name = meshName({ id, label, part: i + 1, count: parts.length, segment: j });
+            add(name, surfaceMesh([corners.map(projection.scene)], roadTopM),
+              [(ax + bx) / 2, (ay + by) / 2], roadTopM, layer.color, feature, layer.material);
+          }
+        }
+      }
+    },
+    parks(layer, entries) {
+      const meshName = layerMeshNamer(layer);
+      const sceneBounds = extent([[bounds[0], bounds[1]], [bounds[2], bounds[3]]].map(projection.scene));
+      for (const { geometry, label, id, feature } of entries) {
+        const parts = polygons(geometry);
+        for (const [i, polygon] of parts.entries()) {
+          const polygonInfo = footprint(polygon);
+          if (!polygonInfo) continue;
+          const { rings, clippedOuter } = polygonInfo;
+          const geometry = clippedSurfaceMesh(rings.map(ring => ring.map(projection.scene)), parkTopM, sceneBounds);
+          if (!geometry) continue;
+          const [left, bottom, right, top] = extent(clippedOuter);
+          const center = [(left + right) / 2, (bottom + top) / 2];
+          const name = meshName({ id, label, part: i + 1, count: parts.length });
+          meshes.push({ ...mesh(name, geometry, center, parkTopM, layer.color, feature, layer.material),
+            ...(layer.projectTerrain && { projectTerrain: true }) });
+        }
+      }
+    },
+  };
+
+  const [west, south, east, north] = bounds;
+  const corners = [[west, south], [east, south], [east, north], [west, north]];
+  if (ground) add(groundMeshName, surfaceMesh([corners.map(projection.scene)], groundElevationM),
+    [(west + east) / 2, (south + north) / 2], groundElevationM, config.groundColor, undefined, config.groundMaterial);
+  for (const { layer } of layers) {
+    if (!Object.hasOwn(builders, layer.kind)) throw new Error(`Unknown layer: ${layer.kind}`);
+  }
+  for (const [kind, build] of Object.entries(builders)) {
+    for (const { layer, source, features } of layers.filter(entry => entry.layer.kind === kind)) {
+      const entries = features.flatMap(({ geometry, properties }, index) => {
+        const id = String(properties[source.id]);
+        if (!geometry || (layer.includeIds && !layer.includeIds.includes(id))
+          || (kind === 'buildings' && !acceptsBuilding(id))) return [];
+        return [{ id, geometry, properties, label: properties[source.name], feature: { source: layer.source, index } }];
+      });
+      build(layer, entries, source);
+    }
+  }
+  return meshes;
+}

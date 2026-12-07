@@ -1,0 +1,31 @@
+{
+  "name": "ferry-building",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      {"name":"district","value":"ferry-building"},
+      {"name":"bbox","value":[-122.39435,37.79465,-122.39248,37.79645]},
+      {"name":"origin","value":[-122.393418,37.795552]},
+      {"name":"groundColor","value":"#9a978f"}
+    ] },
+    { "name": "data-building-footprints", "type": "source:datasf", "props": [
+      {"name":"district","value":"ferry-building"},
+      {"name":"dataset","value":"building-footprints"},
+      {"name":"bbox","value":[-122.39435,37.79465,-122.39248,37.79645]}
+    ] },
+    { "name": "landmark-ferry-building", "type": "landmark:ferry-building", "props": [
+      {"name":"district","value":"ferry-building"},
+      {"name":"bbox","value":[-122.39435,37.79465,-122.39248,37.79645]},
+      {"name":"origin","value":[-122.393418,37.795552]},
+      {"name":"heightScale","value":1},
+      {"name":"lod","value":3},
+      {"name":"options","value":{"kind":"buildings","fallbackHeightM":15.2}}
+    ] },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-building-footprints","port":"dataset"},"dst":{"node":"landmark-ferry-building","port":"dataset"}},
+    {"src":{"node":"landmark-ferry-building","port":"layer"},"dst":{"node":"district","port":"layers"}}
+  ]
+}

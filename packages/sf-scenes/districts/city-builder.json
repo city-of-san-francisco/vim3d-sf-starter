@@ -1,0 +1,76 @@
+{
+  "name": "San Francisco — Procedural City Builder demo",
+  "graph": true,
+  "bbox": [
+    -122.3741,
+    37.81885,
+    -122.37265,
+    37.82003
+  ],
+  "origin": [
+    -122.373375,
+    37.81944
+  ],
+  "heightScale": 1,
+  "layerOptions": {
+    "terrain": {
+      "seed": 2007,
+      "octaves": 3,
+      "frequency": 0.015,
+      "amplitude": 28,
+      "lacunarity": 2,
+      "gain": 0.38
+    },
+    "lots": {
+      "floors": [3, 6],
+      "towerChance": 0.1,
+      "towerFloors": [8, 12],
+      "floorHeightM": 2.65,
+      "terrainBase": "footprint"
+    },
+    "architecture": {
+      "seed": 2007,
+      "floorHeightM": 2.65
+    },
+    "architectural-terrain": { "color": "#a39e93", "roughness": 0.93 },
+    "architectural-road": { "material": "asphalt", "roughness": 0.91 }
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-09-18T16:00:00-07:00"
+  },
+  "sceneWorlds": {
+    "scene-architectural": { "datetime": "2026-09-18T15:48:00-07:00" }
+  },
+  "sceneLighting": {
+    "scene-architectural": {
+      "skyIntensity": 0.55,
+      "skyLighting": true,
+      "sunIntensity": 1.45,
+      "viewTransform": "agx",
+      "ao": { "radius": 3.2, "strength": 0.9 }
+    }
+  },
+  "cameras": {
+    "scene-architectural": {
+      "name": "Street",
+      "position": [-1, 3.3, -56],
+      "target": [37, 3.3, -54.2],
+      "fovy": 36,
+      "znear": 0.1
+    },
+    "district": {
+      "position": [
+        48,
+        152,
+        151
+      ],
+      "target": [
+        0,
+        2,
+        -3
+      ],
+      "znear": 1
+    }
+  }
+}

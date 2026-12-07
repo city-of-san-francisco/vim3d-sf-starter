@@ -1,0 +1,15 @@
+{
+  "name": "San Francisco — Treasure Island and Yerba Buena Island",
+  "graph": true,
+  "liveOverlay": true,
+  "layerImports": { "bridge": { "district": "bay-bridge", "layer": "bridge" } },
+  "bbox": [-122.44,37.766,-122.30,37.865],
+  "origin": [-122.3696,37.8179],
+  "terrain": { "bbox": [-122.381,37.806,-122.357,37.834], "zoom": 15, "spacingM": 16, "shoreline": true },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-18T16:00:00-07:00" },
+  "heightScale": 1,
+  "cameras": {
+    "district": { "position": [1640,2470,2840], "target": [-405,12,220], "znear": 10 },
+    "scene-close": { "name": "Treasure-Island", "position": [-1550,1240,-1730], "target": [-220,4,-690], "znear": 5 }
+  }
+}

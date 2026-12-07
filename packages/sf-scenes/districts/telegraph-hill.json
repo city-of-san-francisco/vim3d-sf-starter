@@ -1,0 +1,16 @@
+{
+  "name": "San Francisco — Coit Tower",
+  "graph": true,
+  "bbox": [-122.40602, 37.80222, -122.40565, 37.80268],
+  "origin": [-122.405833, 37.80238],
+  "terrain": { "zoom": 15, "spacingM": 4 },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "elevationM": 84,
+    "datetime": "2026-12-01T13:00:00-08:00"
+  },
+  "heightScale": 1,
+  "cameras": {
+    "district": { "name": "Coit-Tower", "position": [-92, 38, 104], "target": [0, 31, -6] }
+  }
+}

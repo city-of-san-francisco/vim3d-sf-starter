@@ -1,0 +1,13 @@
+{
+  "name": "San Francisco — Alamo Square and Fulton Street",
+  "graph": true,
+  "bbox": [-122.4373,37.7748,-122.4292,37.781],
+  "origin": [-122.43360907432108,37.77764400918381],
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-18T16:00:00-07:00" },
+  "heightScale": 1,
+  "maxInstantiatedNodes": 5500,
+  "cameras": {
+    "scene-street": { "name": "Hayes-Street", "position": [166, 4.8, 211], "target": [183, 7.1, 194] },
+    "scene-hf0": { "name": "Archbishops-Mansion", "position": [-38, 22, 41], "target": [-1, 10, -7] }
+  }
+}

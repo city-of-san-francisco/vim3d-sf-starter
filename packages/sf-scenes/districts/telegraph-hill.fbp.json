@@ -1,0 +1,31 @@
+{
+  "name": "telegraph-hill",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      {"name":"district","value":"telegraph-hill"},
+      {"name":"bbox","value":[-122.40602,37.80222,-122.40565,37.80268]},
+      {"name":"origin","value":[-122.405833,37.80238]},
+      {"name":"groundColor","value":"#a8a28e"}
+    ] },
+    { "name": "data-building-footprints", "type": "source:datasf", "props": [
+      {"name":"district","value":"telegraph-hill"},
+      {"name":"dataset","value":"building-footprints"},
+      {"name":"bbox","value":[-122.40602,37.80222,-122.40565,37.80268]}
+    ] },
+    { "name": "landmark-coit-tower", "type": "landmark:coit-tower", "props": [
+      {"name":"district","value":"telegraph-hill"},
+      {"name":"bbox","value":[-122.40602,37.80222,-122.40565,37.80268]},
+      {"name":"origin","value":[-122.405833,37.80238]},
+      {"name":"heightScale","value":1},
+      {"name":"lod","value":3},
+      {"name":"options","value":{"kind":"buildings","fallbackHeightM":6}}
+    ] },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-building-footprints","port":"dataset"},"dst":{"node":"landmark-coit-tower","port":"dataset"}},
+    {"src":{"node":"landmark-coit-tower","port":"layer"},"dst":{"node":"district","port":"layers"}}
+  ]
+}

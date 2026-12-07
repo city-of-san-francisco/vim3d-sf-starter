@@ -1,0 +1,22 @@
+{
+  "maxPositions": 5000,
+  "default": { "color": "#2d455f" },
+  "borderColor": "#7892ae",
+  "rules": [
+    { "match": { "nhood": "Potrero Hill" }, "color": "#2786e5" },
+    { "match": { "nhood": "Mission" }, "color": "#289b91" },
+    { "match": { "nhood": "Castro/Upper Market" }, "color": "#9c68d0" },
+    { "match": { "nhood": "Sunset/Parkside" }, "color": "#c18a43" },
+    { "match": { "nhood": "Marina" }, "color": "#e45198" }
+  ],
+  "sequence": {
+    "stepSeconds": 1.1,
+    "order": [
+      { "nhood": "Potrero Hill" },
+      { "nhood": "Mission" },
+      { "nhood": "Castro/Upper Market" },
+      { "nhood": "Sunset/Parkside" },
+      { "nhood": "Marina" }
+    ]
+  }
+}

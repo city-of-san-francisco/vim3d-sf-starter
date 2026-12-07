@@ -1,0 +1,193 @@
+{
+  "name": "bay-bridge",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "bridge",
+      "type": "gen:bridge",
+      "props": [
+        {
+          "name": "origin",
+          "value": [
+            -122.3778765,
+            37.7981193
+          ]
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.39,
+            37.787,
+            -122.354,
+            37.819
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "structureColor": "#818b96",
+            "deckColor": "#566673",
+            "cableWidthM": 3.4,
+            "hangerWidthM": 1.35,
+            "hangerSpacingM": 23,
+            "sections": [
+              {
+                "id": "bay-west",
+                "start": [
+                  -122.3882252,
+                  37.7884034
+                ],
+                "end": [
+                  -122.3675251,
+                  37.8078342
+                ],
+                "deck": {
+                  "heightM": 72,
+                  "widthM": 24,
+                  "depthM": 12
+                },
+                "supports": [
+                  {
+                    "cableM": 74
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 704,
+                    "sagM": 73,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 89,
+                    "tower": {
+                      "heightM": 88,
+                      "depthM": 61,
+                      "widthM": 36
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 704,
+                    "sagM": 73,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 74
+                  }
+                ]
+              },
+              {
+                "id": "bay-east",
+                "start": [
+                  -122.3601625,
+                  37.814315
+                ],
+                "end": [
+                  -122.3549626,
+                  37.8172975
+                ],
+                "deck": {
+                  "heightM": 63,
+                  "widthM": 48,
+                  "depthM": 6
+                },
+                "supports": [
+                  {
+                    "cableM": 64.7
+                  },
+                  {
+                    "spanM": 180,
+                    "sagM": 20,
+                    "cableM": 157,
+                    "offsetM": 0,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 15,
+                      "widthM": 17
+                    }
+                  },
+                  {
+                    "spanM": 385,
+                    "sagM": 23,
+                    "cableM": 64.7
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "district",
+      "type": "scene:compose"
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "bridge",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    }
+  ]
+}

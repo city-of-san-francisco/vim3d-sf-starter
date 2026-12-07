@@ -1,0 +1,353 @@
+import { evaluate } from '@fbp/evaluator';
+import { GRAPH_INPUT, GRAPH_OUTPUT, GRAPH_PROP, SUBNET, definitionType, hashOf, parseType, subnetToDefinition } from '@fbp/spec';
+import { applyTerrainEdits } from '@vim3d/core';
+import { architectureLayers } from './arch/nodes.mjs';
+import { bridgeApproaches } from './bridge-approaches.mjs';
+import { bridgeModel } from './bridges.mjs';
+import { buildingDefinition, buildingHost, buildingType } from './building.mjs';
+import { createDemLoader } from './dem.mjs';
+import { file, readJson } from './files.mjs';
+import { extent, localProjection } from './geometry.mjs';
+import { landmarkModels } from './landmarks.mjs';
+import { buildLayers } from './layers.mjs';
+import { evaluateGeometry } from './native-geometry.mjs';
+import { buildCanopy, buildParcels, buildRibbons, buildShoreline, buildTrees, buildWater } from './map-features.mjs';
+import { plantingFeatures } from './planting-rows.mjs';
+import { loadDataSf, sources } from './sources.mjs';
+import { placeTerrainLayers } from './terrain-preview.mjs';
+import { streetSegments } from './victorian.mjs';
+
+const context = 'sf-map';
+const props = values => Object.entries(values).filter(([, value]) => value !== undefined)
+  .map(([name, value]) => ({ name, value }));
+const node = (name, type, values = {}) => ({ name, type, props: props(values) });
+const edge = (from, output, to, input) => ({ src: { node: from, port: output }, dst: { node: to, port: input } });
+const input = (name, type, optional) => ({ name, type, ...(optional && { optional }) });
+const layerPort = input('layer', 'map-layer');
+const datasetPort = input('dataset', 'geojson');
+
+export function mapFrame({ origin, bbox: [west, south, east, north] }) {
+  const projection = localProjection(origin);
+  const bounds = extent([[west, south], [west, north], [east, south], [east, north]].map(projection.eastNorth));
+  return { projection, bounds };
+}
+
+function makeMeshes(settings, layers, materials, options, variants) {
+  const { projection, bounds } = mapFrame(settings);
+  return buildLayers(settings, projection, bounds, layers, materials, variants, options);
+}
+
+const layerTypes = { streets: 'geo:roads', parks: 'geo:parks', buildings: 'geo:buildings' };
+const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [type, {
+  inputs: [datasetPort, ...(type === 'geo:buildings' ? [{ ...input('highlights', 'geojson', true), multi: true }] : [])],
+  render({ dataset, highlights }, settings, materials) {
+    if (!dataset) throw new Error(`${type} requires a dataset input`);
+    if (type === 'geo:roads' && settings.options?.ribbons) {
+      return { meshes: buildRibbons(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options, materials),
+        sources: [dataset.id] };
+    }
+    const reserved = new Set((settings.excludeLandmarks ?? []).flatMap(id => landmarkModels[id].buildingIds));
+    const layers = [];
+    const highlightOptions = [settings.highlightOptions].flat();
+    for (const [index, highlight] of (highlights ? [highlights].flat() : []).entries()) {
+      layers.push({ ...highlight, layer: { ...highlightOptions[index], source: highlight.id } });
+    }
+    layers.push({ ...dataset, layer: { ...settings.options, source: dataset.id } });
+    return {
+      meshes: makeMeshes(settings, layers, materials, { ground: false, acceptsBuilding: id => !reserved.has(id) }),
+      sources: [...new Set(layers.map(entry => entry.layer.source))],
+    };
+  },
+}]));
+
+const layerBuilders = {
+  ...architectureLayers,
+  'geo:ground': {
+    inputs: [],
+    render(_, settings, materials) {
+      return { meshes: makeMeshes(settings, [], materials, { groundElevationM: settings.options?.elevationM }), sources: [] };
+    },
+  },
+  ...regularLayers,
+  ...Object.fromEntries(Object.entries({
+    'geo:trees': buildTrees, 'geo:parcels': buildParcels, 'geo:canopy': buildCanopy, 'geo:water': buildWater,
+    'geo:shoreline': buildShoreline,
+  }).map(([type, build]) => [type, {
+    inputs: [datasetPort],
+    render({ dataset }, settings) {
+      if (!dataset) throw new Error(`${type} requires a dataset input`);
+      return { meshes: build(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options ?? {}),
+        sources: [dataset.id] };
+    },
+  }])),
+  'gen:buildings': {
+    inputs: [datasetPort, input('streets', 'geojson', true)],
+    render({ dataset, streets }, settings, materials) {
+      const { style = 'simple', options } = settings;
+      if (style !== 'simple' && style !== 'victorian') throw new Error(`Unknown building generator style: ${style}`);
+      const segments = style === 'victorian' && streets ? streetSegments(streets.features, mapFrame(settings).projection) : [];
+      const layer = { ...options, kind: 'buildings', proceduralStyle: style, streetSegments: segments };
+      const result = regularLayers['geo:buildings'].render({ dataset }, { ...settings, options: layer }, materials);
+      if (style === 'victorian' && streets) result.sources.push(streets.id);
+      return result;
+    },
+  },
+  'gen:bridge': {
+    inputs: [],
+    render(_, { origin, options }) {
+      return { ...bridgeModel(origin, options), sources: [] };
+    },
+  },
+  'gen:bridge-approaches': {
+    inputs: [input('bridge', 'map-layer')],
+    render({ bridge }, { origin, options }) {
+      return { meshes: bridgeApproaches(origin, bridge, options), sources: [] };
+    },
+  },
+  ...Object.fromEntries(Object.entries(landmarkModels).map(([id, model]) => [`landmark:${id}`, {
+    inputs: [datasetPort],
+    render({ dataset }, settings, materials) {
+      const variants = new Map();
+      const meshes = makeMeshes({ ...settings, landmarks: { [id]: { lod: settings.lod } } },
+        [{ ...dataset, layer: { ...settings.options, source: dataset.id } }], materials,
+        { ground: false, acceptsBuilding: buildingId => model.buildingIds.includes(buildingId) }, variants);
+      return { meshes, sources: [dataset.id], variants };
+    },
+  }])),
+};
+
+
+const builderFor = type => Object.hasOwn(layerBuilders, type) ? layerBuilders[type] : undefined;
+
+function definitionFor(type, settings, defaults = true, instanceId = '') {
+  settings = { ...settings, instanceId };
+  const { inputs: ports, outputs = [] } = builderFor(type);
+  const nodes = [
+    ...ports.map(port => node(`in-${port.name}`, GRAPH_INPUT,
+      { portName: port.name, dataType: port.type, optional: port.optional, multi: port.multi })),
+    ...Object.entries(settings).map(([name, value]) => node(`prop-${name}`, GRAPH_PROP, {
+      propName: name, dataType: typeof value === 'object' ? (Array.isArray(value) ? 'array' : 'object') : typeof value,
+      default: defaults ? value : undefined,
+    })),
+    node('build', 'map:build-layer', { type, ...Object.fromEntries(Object.keys(settings)
+      .map(name => [name === 'instanceId' ? 'id' : name, { ref: `./prop-${name}` }])) }),
+    node('out-layer', GRAPH_OUTPUT, { portName: layerPort.name, dataType: layerPort.type }),
+    ...outputs.map(port => node(`out-${port.name}`, GRAPH_OUTPUT, { portName: port.name, dataType: port.type })),
+  ];
+  return subnetToDefinition({
+    name: 'layer', type: SUBNET, nodes, edges: [
+      ...ports.map(port => edge(`in-${port.name}`, 'value', 'build', port.name)),
+      edge('build', 'layer', 'out-layer', 'value'),
+      ...outputs.map(port => edge('build', port.name, `out-${port.name}`, 'value')),
+    ],
+  }, { context, ...parseType(type) });
+}
+
+export const definitionHash = definition => hashOf({ nodes: [], edges: [], definitions: [definition] });
+
+export function configGraph(name, config) {
+  const nodes = [];
+  const edges = [];
+  const datasets = new Set();
+  const add = (name, type, values) => nodes.push(node(name, type, values));
+  const wire = (...args) => edges.push(edge(...args));
+  const frame = { district: name, bbox: config.bbox, origin: config.origin };
+  function dataset(options) {
+    const dataset = options.source;
+    const id = `data-${dataset}`;
+    if (!datasets.has(dataset)) add(id, 'source:datasf', { district: name, dataset, bbox: config.bbox });
+    datasets.add(dataset);
+    return id;
+  }
+  const highlights = config.layers.filter(layer => layer.kind === 'landmarks');
+  add('ground', 'geo:ground', { ...frame, groundColor: config.groundColor, groundMaterial: config.groundMaterial });
+  wire('ground', 'layer', 'district', 'layers');
+  for (const [index, options] of config.layers.entries()) {
+    if (options.kind === 'landmarks') continue;
+    const type = layerTypes[options.kind];
+    if (!type) throw new Error(`Unknown layer: ${options.kind}`);
+    const building = options.kind === 'buildings';
+    const id = config.layers.filter(layer => layer.kind === options.kind).length === 1
+      ? parseType(type).name : `${parseType(type).name}-${index}`;
+    const settings = { ...frame, options, ...(building && {
+      heightScale: config.heightScale, excludeLandmarks: Object.keys(config.landmarks ?? {}),
+      ...(highlights.length && { highlightOptions: highlights }),
+    }) };
+    add(id, type, settings);
+    wire(dataset(options), 'dataset', id, 'dataset');
+    if (building) for (const highlight of highlights) wire(dataset(highlight), 'dataset', id, 'highlights');
+    wire(id, 'layer', 'district', 'layers');
+    if (building) for (const [landmark, { lod }] of Object.entries(config.landmarks ?? {})) {
+      const landmarkId = `landmark-${landmark}${id === 'buildings' ? '' : `-${index}`}`;
+      add(landmarkId, `landmark:${landmark}`, { ...frame, options, heightScale: config.heightScale, lod });
+      wire(dataset(options), 'dataset', landmarkId, 'dataset');
+      wire(landmarkId, 'layer', 'district', 'layers');
+    }
+  }
+  add('district', 'scene:compose', {});
+  return { name, context, nodes, edges };
+}
+
+export async function districtGraph(name, config) {
+  if (!config.graph) return configGraph(name, config);
+  const graph = await readJson(file(`districts/${name}.fbp.json`));
+  for (const [name, { district, layer }] of Object.entries(config.layerImports ?? {})) {
+    if (![district, layer].every(id => typeof id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+      throw new Error(`Invalid district layer import for ${name}`);
+    }
+    const source = await readJson(file(`districts/${district}.fbp.json`));
+    const imported = source.nodes.find(node => node.name === layer);
+    const local = graph.nodes.find(node => node.name === name);
+    if (!local || imported?.type !== local.type || !(builderFor(local.type) || local.type === buildingType)) {
+      throw new Error(`Invalid district layer import ${district}/${layer} for ${name}`);
+    }
+    const settings = Object.fromEntries([...imported.props ?? [], ...local.props ?? []].map(({ name, value }) => [name, value]));
+    local.props = props(settings);
+  }
+  for (const [name, options] of Object.entries(config.layerOptions ?? {})) {
+    const layer = graph.nodes.find(node => node.name === name);
+    if (!layer || !builderFor(layer.type) || !options || typeof options !== 'object' || Array.isArray(options)) {
+      throw new Error(`Invalid district layer options for ${name}`);
+    }
+    const settings = Object.fromEntries((layer.props ?? []).map(({ name, value }) => [name, value]));
+    layer.props = props({ ...settings, options: { ...settings.options, ...options } });
+  }
+  return graph;
+}
+
+function executionHost(materials, { offline = false, fetchPage, fetchTile, exaggeration, terraform } = {}) {
+  const liveDatasets = new Map();
+  function host(type, inputs, outputs, names, impl) {
+    return { context, ...parseType(type), inputs, outputs, props: names.map(name => ({ name })), impl };
+  }
+  const loadDem = createDemLoader(fetchTile);
+  return [
+    buildingHost,
+    host('terrain:drawing', [], [input('drawing', 'object')], ['drawing'], (_, { drawing }) => ({ drawing })),
+    host('map:layer-geometry', [layerPort], [input('geometry', 'object')], [],
+      ({ layer }) => ({ geometry: { kind: 'merge', geometries: layer.meshes.map(mesh => mesh.geometry) } })),
+    host('geo:place', [input('geometry', 'object'), input('point', 'object')], [input('geometry', 'object')], ['orient'],
+      (inputs, props) => evaluateGeometry('geo:place', inputs, props)),
+    host('geo:merge', [input('items', 'array', true), input('a', 'object', true), input('b', 'object', true)],
+      [input('geometry', 'object')], [], inputs => evaluateGeometry('geo:merge', inputs)),
+    host('source:dem', [], [input('dem', 'dem-grid')], ['bbox', 'origin', 'zoom', 'spacingM'],
+      async (_, settings) => ({ dem: await loadDem({ ...settings, exaggeration }) })),
+    host('terrain:terraform', [input('dem', 'dem-grid')], [input('dem', 'dem-grid')], ['edits'],
+      ({ dem }, { edits }) => ({ dem: terraform
+        ? { ...dem, grid: applyTerrainEdits({ ...dem.grid, heights: Array.from(dem.grid.heights) }, edits) }
+        : dem })),
+    host('scene:terrain', [input('dem', 'dem-grid'), input('base', 'map-layers', true), input('live', 'map-layers', true)],
+      [input('preview', 'terrain-preview')], ['shoreline'],
+      ({ dem, base, live }, { shoreline }) => ({ preview: placeTerrainLayers(dem, base, live, { shoreline, exaggeration }) })),
+    ...['source:datasf', 'source:datasf-live'].map(type =>
+      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions'],
+        async (_, { dataset: id, bbox, where, maxPositions }) => {
+          const key = JSON.stringify([id, bbox, where, maxPositions]);
+          if (!liveDatasets.has(key)) {
+            liveDatasets.set(key, offline ? [] : loadDataSf(id, bbox, { where, maxPositions, fetchPage }));
+          }
+          return { dataset: { id, source: sources[id], features: await liveDatasets.get(key) } };
+        })),
+    host('source:planting-rows', [], [datasetPort], ['dataset', 'species', 'reference', 'rows'],
+      (_, { dataset: id, species, reference, rows }) => {
+        const features = plantingFeatures(id, species, rows);
+        const source = { id: 'id', method: 'interpolated planting rows', reference };
+        return { dataset: { id, source, features } };
+      }),
+    host('map:build-layer', [...new Map(Object.values(layerBuilders)
+      .flatMap(builder => builder.inputs).map(port => [port.name, input(port.name, port.multi ? 'array' : port.type, true)])).values()],
+    [layerPort, ...new Map(Object.values(layerBuilders).flatMap(builder => builder.outputs ?? [])
+      .map(port => [port.name, port])).values()],
+    ['id', 'type', 'district', 'bbox', 'origin', 'heightScale', 'lod', 'style', 'options', 'highlightOptions',
+      'excludeLandmarks', 'groundColor', 'groundMaterial', 'curve', 'distance', 'miterLimit'],
+    (inputs, { id, type, ...settings }) => {
+      const defined = Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
+      const builder = builderFor(type);
+      const result = builder.render(inputs, defined, materials, id);
+      for (const [key, variant] of result.variants ?? []) {
+        variant.definition = definitionFor(type, { ...defined, lod: Number(key.split('/')[1]) });
+      }
+      const outputs = (builder.outputs ?? []).map(({ name }) => [name, result[name] ?? null]);
+      const moduleSettings = builder.moduleSettings?.(inputs, defined) ?? defined;
+      return { ...Object.fromEntries(outputs),
+        layer: { ...result, id: id || undefined, definition: definitionFor(type, moduleSettings) } };
+    }),
+    ...['scene:compose', 'scene:live'].map(type =>
+      host(type, [input('base', 'map-layers', true), { ...layerPort, name: 'layers', multi: true }],
+        [input('layers', 'map-layers')], [], ({ base, layers }) => ({ layers: [...(base ?? []), ...(layers ?? [])] }))),
+  ];
+}
+
+function runnableGraph(graph) {
+  const layers = graph.nodes.filter(node => builderFor(node.type) || node.type === buildingType);
+  const graphDefinitions = [...(graph.definitions ?? [])];
+  if (!graphDefinitions.some(def => def.context === context && definitionType(def) === buildingType)) {
+    graphDefinitions.push(buildingDefinition);
+  }
+  const types = new Set(graphDefinitions.map(definitionType));
+  const instances = new Map();
+  for (const layer of layers) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(layer.name)) throw new Error(`Invalid layer name: ${layer.name}`);
+    if (types.has(layer.type)) continue;
+    const settings = layers.filter(candidate => candidate.type === layer.type)
+      .flatMap(candidate => candidate.props ?? []);
+    graphDefinitions.push(definitionFor(layer.type,
+      Object.fromEntries(settings.map(({ name, value }) => [name, value])), false));
+    types.add(layer.type);
+  }
+  const generated = new Set(graphDefinitions.filter(def => def.props?.some(prop => prop.name === 'instanceId')).map(definitionType));
+  for (const layer of layers) if (generated.has(layer.type)) {
+    const settings = (layer.props ?? []).filter(prop => prop.name !== 'instanceId');
+    instances.set(layer.name, { ...layer, props: [...settings, { name: 'instanceId', value: layer.name }] });
+  }
+  return { ...graph, nodes: graph.nodes.map(node => instances.get(node.name) ?? node), definitions: graphDefinitions };
+}
+
+
+
+export async function executeDistrict(graph, materials, { target = 'district', includeLive = true, ...options } = {}) {
+  const runnable = runnableGraph(graph);
+  const definitions = executionHost(materials, options);
+  const targets = [target, ...(includeLive && !options.offline
+    ? graph.nodes.filter(node => node.type === 'scene:live').map(node => node.name) : [])];
+  const scenes = new Map(await Promise.all(targets.map(async outputNode => {
+    const layers = await evaluate(runnable, { definitions, outputNode, outputPort: 'layers' });
+    return [outputNode, layers.map(layer => ({
+      ...layer, id: layer.id ?? definitionType(layer.definition).replace(':', '-'),
+    }))];
+  })));
+  return { scenes };
+}
+
+export function executeTerrain(graph, materials, { config, base, ...options }) {
+  graph ??= { name: 'terrain', context, nodes: [], edges: [] };
+  const { origin, terrain: { bbox = config.bbox, zoom, spacingM, edits = [], shoreline } } = config;
+  const runtimeGraph = {
+    ...graph,
+    nodes: [
+      ...graph.nodes,
+      node('data-terrain', 'source:dem', { bbox, origin, zoom, spacingM }),
+      node('terraform', 'terrain:terraform', { edits }),
+      node('terrain-preview', 'scene:terrain', { shoreline }),
+    ],
+    edges: [
+      ...graph.edges,
+      edge('data-terrain', 'dem', 'terraform', 'dem'),
+      edge('terraform', 'dem', 'terrain-preview', 'dem'),
+      ...(base ? [edge(base, 'layers', 'terrain-preview', 'base')] : []),
+      ...graph.nodes.filter(node => !options.offline && node.type === 'scene:live').slice(0, 1)
+        .map(node => edge(node.name, 'layers', 'terrain-preview', 'live')),
+    ],
+  };
+  return evaluate(runnableGraph(runtimeGraph), {
+    definitions: executionHost(materials, options),
+    outputNode: 'terrain-preview', outputPort: 'preview',
+  });
+}
+
+export async function executeLayer(definition, inputs, materials, settings = {}, output = 'layer') {
+  return evaluate(definition.graph, {
+    definitions: executionHost(materials, { offline: true }),
+    outputNode: `out-${output}`, outputPort: 'value', inputs, props: settings,
+  });
+}

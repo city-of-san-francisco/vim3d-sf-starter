@@ -1,0 +1,19 @@
+{
+  "name": "vim3d-sf-starter",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "packageManager": "pnpm@10.34.5",
+  "engines": { "node": ">=22" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/city-of-san-francisco/vim3d-sf-starter"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "check": "pnpm -r check",
+    "test": "pnpm -r test",
+    "scene": "pnpm --filter @sf-starter/scenes scene",
+    "render": "pnpm --filter @sf-starter/scenes render"
+  }
+}

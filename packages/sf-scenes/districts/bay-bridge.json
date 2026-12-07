@@ -1,0 +1,44 @@
+{
+  "name": "San Francisco — Oakland Bay Bridge",
+  "graph": true,
+  "bbox": [
+    -122.39,
+    37.787,
+    -122.354,
+    37.819
+  ],
+  "origin": [
+    -122.3778765,
+    37.7981193
+  ],
+  "terrain": {
+    "bridgeApproaches": [
+      -122.398,
+      37.778,
+      -122.349,
+      37.824
+    ],
+    "zoom": 14,
+    "spacingM": 20
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "elevationM": 0,
+    "datetime": "2026-12-01T10:30:00-08:00"
+  },
+  "heightScale": 1,
+  "cameras": {
+    "district": {
+      "position": [
+        4030,
+        1220,
+        1570
+      ],
+      "target": [
+        650,
+        55,
+        -650
+      ]
+    }
+  }
+}

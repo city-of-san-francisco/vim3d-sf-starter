@@ -1,0 +1,35 @@
+{
+  "name": "San Francisco — Terrain projection demo",
+  "graph": true,
+  "liveOverlay": true,
+  "bbox": [
+    -122.3739,
+    37.81902,
+    -122.37285,
+    37.81986
+  ],
+  "origin": [
+    -122.373375,
+    37.81944
+  ],
+  "heightScale": 1,
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-09-18T16:00:00-07:00"
+  },
+  "cameras": {
+    "district": {
+      "position": [
+        78,
+        98,
+        108
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "znear": 1
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "architecture-terrain",
+  "context": "sf-map",
+  "nodes": [
+    {"name":"terrain","type":"terrain:surface","props":[{"name":"bbox","value":[-122.3739,37.81902,-122.37285,37.81986]},{"name":"origin","value":[-122.373375,37.81944]},{"name":"options","value":{"grid":{"columns":5,"rows":5,"origin":[-52,-52],"spacing":[26,26],"heights":[0,1,8,13,7,1,2,9,14,8,2,3,10,15,9,2,3,10,15,9,1,2,9,14,8]}}}]},
+    {"name":"district","type":"scene:compose"},
+    {"name":"data-buildings","type":"source:datasf-live","props":[{"name":"dataset","value":"building-footprints"},{"name":"bbox","value":[-122.3739,37.81902,-122.37285,37.81986]},{"name":"maxPositions","value":5000}]},
+    {"name":"footprints","type":"gen:buildings","props":[{"name":"bbox","value":[-122.3739,37.81902,-122.37285,37.81986]},{"name":"origin","value":[-122.373375,37.81944]},{"name":"style","value":"simple"},{"name":"heightScale","value":1},{"name":"options","value":{"color":"#d4b894","fallbackHeightM":7}}]},
+    {"name":"buildings","type":"terrain:place-buildings"},
+    {"name":"grade","type":"terrain:projection-map","props":[{"name":"options","value":{"offset":0.08,"color":"#88d5e2"}}]},
+    {"name":"road","type":"terrain:projection-map","props":[{"name":"options","value":{"offset":0.13,"color":"#ffd08a","drawing":{"kind":"ribbon","id":"drawn-road","sections":[[[-39.23,-33.65],[-40.77,-36.35]],[[-25.71,-41.48],[-26.29,-44.52]],[[-9.46,-39.52],[-8.54,-42.48]],[[5.02,-31.8],[6.98,-34.2]],[[11.49,-22.66],[14.51,-23.34]],[[8.98,-16.17],[11.02,-13.83]],[[-3.56,-10.45],[-2.44,-7.55]],[[-16.83,-6.31],[-15.17,-3.69]],[[-23.54,3.18],[-20.46,2.82]],[[-14.74,13.36],[-13.26,10.64]],[[1.77,17.53],[2.23,14.47]],[[18.62,18.5],[19.38,15.5]],[[28.79,23.97],[31.21,22.03]],[[29.58,31.38],[32.42,32.62]],[[22.31,37.61],[23.69,40.39]],[[8.57,41.51],[9.43,44.49]]]}}}]},
+    {"name":"live-map","type":"scene:live"}
+  ],
+  "edges": [
+    {"src":{"node":"terrain","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-buildings","port":"dataset"},"dst":{"node":"footprints","port":"dataset"}},
+    {"src":{"node":"footprints","port":"layer"},"dst":{"node":"buildings","port":"footprints"}},
+    {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"buildings","port":"heightfield"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"live-map","port":"layers"}},
+    {"src":{"node":"footprints","port":"layer"},"dst":{"node":"grade","port":"footprints"}},
+    {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"grade","port":"heightfield"}},
+    {"src":{"node":"grade","port":"layer"},"dst":{"node":"live-map","port":"layers"}},
+    {"src":{"node":"terrain","port":"heightfield"},"dst":{"node":"road","port":"heightfield"}},
+    {"src":{"node":"road","port":"layer"},"dst":{"node":"live-map","port":"layers"}}
+  ]
+}

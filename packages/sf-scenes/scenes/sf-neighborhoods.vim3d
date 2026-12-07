@@ -1,0 +1,14 @@
+vim3d 2
+# Citywide thematic map; npm run view loads Analysis Neighborhoods at launch.
+world sky off
+world sun off
+view bgcolor 0.008 0.014 0.024
+
+s Cam0
+name Neighborhoods
+position 900 21200 -1700
+up 0 0 -1
+camera lookat 900 0 -1700
+znear 100
+zfar 60000
+view camera Neighborhoods

@@ -1,0 +1,90 @@
+{
+  "name": "San Francisco — Civic Center",
+  "graph": true,
+  "bbox": [
+    -122.42155,
+    37.7777,
+    -122.4133,
+    37.7811
+  ],
+  "origin": [
+    -122.417547,
+    37.779488
+  ],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 8
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-12-01T13:00:00-08:00"
+  },
+  "heightScale": 1,
+  "landmarks": {
+    "city-hall": {
+      "lod": 3
+    }
+  },
+  "groundColor": "#c8c1af",
+  "groundMaterial": "sidewalk",
+  "layers": [
+    {
+      "kind": "streets",
+      "source": "street-centerlines",
+      "color": "#656f76",
+      "material": "asphalt",
+      "widthM": 10,
+      "classWidthsM": {
+        "2": 18,
+        "4": 13
+      }
+    },
+    {
+      "kind": "parks",
+      "source": "rec-park-properties",
+      "includeIds": [
+        "3909",
+        "3940"
+      ],
+      "color": "#87a47a",
+      "material": "grass"
+    },
+    {
+      "kind": "buildings",
+      "source": "building-footprints",
+      "color": "#d2d9df",
+      "fallbackHeightM": 8,
+      "style": {
+        "facades": [
+          "stone-facade",
+          "brick-facade"
+        ],
+        "flatRoof": "flat-roof",
+        "tileRoof": "tile-roof",
+        "landmarkFacade": "stone-facade",
+        "tileRoofMaxHeightM": 18
+      }
+    },
+    {
+      "kind": "landmarks",
+      "source": "rec-park-properties",
+      "includeIds": [
+        "3903",
+        "3905",
+        "3906"
+      ],
+      "buildingIdsByProperty": {
+        "3903": [
+          "201006.0000041"
+        ],
+        "3905": [
+          "201006.0000215"
+        ],
+        "3906": [
+          "201006.0000186"
+        ]
+      },
+      "color": "#dabc81"
+    }
+  ]
+}

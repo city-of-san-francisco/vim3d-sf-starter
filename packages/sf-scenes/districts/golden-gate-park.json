@@ -1,0 +1,74 @@
+{
+  "name": "San Francisco — Golden Gate Park",
+  "graph": true,
+  "liveOverlay": true,
+  "bbox": [
+    -122.511,
+    37.7646,
+    -122.4525,
+    37.7751
+  ],
+  "origin": [
+    -122.4779915,
+    37.7714253
+  ],
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-09-18T16:00:00-07:00"
+  },
+  "heightScale": 1,
+  "terrain": {
+    "zoom": 13,
+    "spacingM": 24,
+    "edits": [
+      {
+        "op": "level",
+        "x": 841,
+        "z": 236,
+        "radius": 48,
+        "targetHeight": 12,
+        "falloff": "flat",
+        "shape": "square"
+      },
+      {
+        "op": "raise",
+        "x": 479,
+        "z": 310,
+        "radius": 135,
+        "strength": 28,
+        "falloff": "smooth"
+      }
+    ]
+  },
+  "terrainCamera": {
+    "name": "SimCity",
+    "position": [
+      2450,
+      3325,
+      4090
+    ],
+    "target": [
+      -100,
+      -225,
+      140
+    ],
+    "znear": 100,
+    "zfar": 15000,
+    "fovy": 31
+  },
+  "cameras": {
+    "district": {
+      "position": [
+        975,
+        1900,
+        650
+      ],
+      "target": [
+        975,
+        0,
+        0
+      ],
+      "znear": 12
+    }
+  }
+}

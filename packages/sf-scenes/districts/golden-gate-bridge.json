@@ -1,0 +1,10 @@
+{
+  "name": "San Francisco — Golden Gate Bridge",
+  "graph": true,
+  "bbox": [-122.481, 37.810, -122.476, 37.830],
+  "origin": [-122.478572, 37.819751],
+  "terrain": { "bridgeApproaches": [-122.493, 37.804, -122.465, 37.839], "zoom": 14, "spacingM": 20 },
+  "world": { "timezone": "America/Los_Angeles", "elevationM": 0, "datetime": "2026-12-01T10:30:00-08:00" },
+  "heightScale": 1,
+  "cameras": { "district": { "position": [1775, 530, 365], "target": [-10, 72, 40] } }
+}

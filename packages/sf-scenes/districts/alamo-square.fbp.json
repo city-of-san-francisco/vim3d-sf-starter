@@ -1,0 +1,94 @@
+{
+  "name": "alamo-square",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"groundColor","value":"#c4bcaa"},
+      {"name":"groundMaterial","value":"sidewalk"}
+    ] },
+    { "name": "data-active-parcels", "type": "source:datasf", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"dataset","value":"active-parcels"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"currentPortal","value":true}
+    ] },
+    { "name": "parcels", "type": "geo:parcels", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"options","value":{"colors":["#c2bba8","#cbc2ac","#bcb7a5","#c8bfad"]}}
+    ] },
+    { "name": "data-street-centerlines", "type": "source:datasf", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"dataset","value":"street-centerlines"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"currentPortal","value":true}
+    ] },
+    { "name": "roads", "type": "geo:roads", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"options","value":{"kind":"streets","color":"#606971","material":"asphalt","ribbons":true,"widthM":10,"classWidthsM":{"2":15,"4":12}}}
+    ] },
+    { "name": "data-rec-park-properties", "type": "source:datasf", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"dataset","value":"rec-park-properties"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"currentPortal","value":true}
+    ] },
+    { "name": "parks", "type": "geo:parks", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"options","value":{"kind":"parks","color":"#7d9a69","material":"grass"}}
+    ] },
+    { "name": "data-building-footprints", "type": "source:datasf", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"dataset","value":"building-footprints"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"currentPortal","value":true}
+    ] },
+    { "name": "buildings", "type": "gen:buildings", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"options","value":{"kind":"buildings","color":"#d5c9b8","fallbackHeightM":8,"victorian":{"maxDetails":200,"maxHeightM":14,"minHeightM":5,"maxAreaM2":320},"approximateLandmarks":{"201006.0005985":{"label":"HF0 Archbishop's Mansion approximate","color":"#b66f56"}}}},
+      {"name":"style","value":"victorian"},
+      {"name":"heightScale","value":1}
+    ] },
+    { "name": "data-street-trees", "type": "source:datasf", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"dataset","value":"street-trees"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"currentPortal","value":true}
+    ] },
+    { "name": "trees", "type": "geo:trees", "props": [
+      {"name":"district","value":"alamo-square"},
+      {"name":"bbox","value":[-122.4373,37.7748,-122.4292,37.781]},
+      {"name":"origin","value":[-122.43360907432108,37.77764400918381]},
+      {"name":"options","value":{"color":"#52764a","maxFeatures":150}}
+    ] },
+    { "name": "district", "type": "scene:compose", "props": [] },
+    { "name": "scene-street", "type": "scene:compose", "props": [] },
+    { "name": "scene-hf0", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-active-parcels","port":"dataset"},"dst":{"node":"parcels","port":"dataset"}},
+    {"src":{"node":"parcels","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-street-centerlines","port":"dataset"},"dst":{"node":"roads","port":"dataset"}},
+    {"src":{"node":"roads","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-rec-park-properties","port":"dataset"},"dst":{"node":"parks","port":"dataset"}},
+    {"src":{"node":"parks","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-building-footprints","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
+    {"src":{"node":"data-street-centerlines","port":"dataset"},"dst":{"node":"buildings","port":"streets"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"data-street-trees","port":"dataset"},"dst":{"node":"trees","port":"dataset"}},
+    {"src":{"node":"trees","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-street","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-hf0","port":"base"}}
+  ]
+}

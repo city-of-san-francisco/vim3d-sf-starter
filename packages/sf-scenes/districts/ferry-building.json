@@ -1,0 +1,15 @@
+{
+  "name": "San Francisco — Ferry Building",
+  "graph": true,
+  "bbox": [-122.39435, 37.79465, -122.39248, 37.79645],
+  "origin": [-122.393418, 37.795552],
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "elevationM": 3.4,
+    "datetime": "2026-12-01T13:00:00-08:00"
+  },
+  "heightScale": 1,
+  "cameras": {
+    "district": { "name": "Ferry-Building", "position": [-135, 42, 98], "target": [0, 14, 0] }
+  }
+}

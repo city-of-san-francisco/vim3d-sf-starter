@@ -1,0 +1,127 @@
+import { resampleGeoJSON } from '@vim3d/geojson';
+import { socrataGeoJSON } from '@vim3d/tiles';
+
+export const license = {
+  id: 'PDDL',
+  name: 'Open Data Commons Public Domain Dedication and License 1.0',
+  url: 'https://opendatacommons.org/licenses/pddl/1-0/',
+};
+
+export const sources = {
+  'shoreline-and-islands': {
+    title: 'SF Shoreline and Islands', dataset: 'txuc-3kzm', geometry: 'the_geom',
+    id: 'objectid', fields: [],
+  },
+  'building-footprints': {
+    title: 'Building Footprints', dataset: 'ynuv-fyni', geometry: 'shape',
+    id: 'sf16_bldgid', fields: ['hgt_median_m'], height: 'hgt_median_m',
+  },
+  'street-centerlines': {
+    title: 'Streets – Active and Retired', dataset: '3psu-pn9h', geometry: 'line',
+    id: 'cnn', fields: ['streetname', 'classcode'], name: 'streetname',
+    streetClass: 'classcode', filter: 'active=true',
+  },
+  'rec-park-properties': {
+    title: 'Recreation and Parks Properties', dataset: 'gtr9-ntp6', geometry: 'shape',
+    id: 'objectid', fields: ['property_name'], name: 'property_name',
+  },
+  'sidewalk-widths': {
+    title: 'Sidewalk Widths (2014)', dataset: '4g86-grxu', geometry: 'shape',
+    id: 'objectid', fields: ['cnn', 'side', 'sidewalk_f'],
+  },
+  'right-of-way': {
+    title: 'Right of Way Polygons', dataset: 'h8n7-e4ns', geometry: 'the_geom',
+    id: 'fid_1', fields: ['cnn'],
+  },
+  'curbs-and-islands': {
+    title: 'Curbs and Islands', dataset: 'emxt-b6yg', geometry: 'the_geom',
+    id: 'objectid', fields: ['layer'],
+  },
+  'transit-lanes': {
+    title: 'Transit Only Lanes', dataset: 'tzh6-6j82', geometry: 'shape',
+    id: 'objectid', fields: ['st_name', 'from_st', 'to_st', 'direction', 'status'],
+  },
+  'street-trees': {
+    title: 'San Francisco Street Tree Inventory', dataset: 'tkzw-k3nq', pointColumns: ['longitude', 'latitude'],
+    id: 'treeid', fields: ['species', 'dbhrange'],
+  },
+  'urban-tree-canopy': {
+    title: 'Urban Tree Canopy', dataset: 'ni2e-vpbg', geometry: 'the_geom',
+    id: 'canopy_id', selectId: ':id as canopy_id', fields: ['t_sqft'],
+  },
+  'water-bodies': {
+    title: 'Water Bodies', dataset: 'xgse-mjer', geometry: 'the_geom',
+    id: 'objectid', fields: ['body_name'], name: 'body_name',
+  },
+  'active-parcels': {
+    title: 'Parcels – Active and Retired', dataset: 'acdm-wktn', geometry: 'shape',
+    id: 'mapblklot', fields: ['street_name', 'street_type'], filter: 'active=true',
+  },
+};
+
+export const pageSize = 1000;
+
+export function sourceRequest(key, { where } = {}) {
+  const source = sources[key];
+  if (!source) throw new Error(`Unknown source: ${key}`);
+  const { title, dataset, geometry, pointColumns, id, selectId, fields, filter } = source;
+  const host = 'https://data.sf.gov';
+  const requestUrl = new URL(`${host}/resource/${dataset}.${pointColumns ? 'json' : 'geojson'}`);
+  requestUrl.searchParams.set('$select', [...(pointColumns ?? [geometry]), selectId ?? id, ...fields].join(','));
+  const conditions = [filter, where].filter(Boolean).map(term => `(${term})`).join(' AND ');
+  if (conditions) requestUrl.searchParams.set('$where', conditions);
+  requestUrl.searchParams.set('$order', id);
+  return {
+    title,
+    publisher: 'City and County of San Francisco (DataSF)',
+    datasetUrl: `${host}/d/${dataset}`,
+    licenseMetadataUrl: `${host}/api/views/${dataset}.json`,
+    requestUrl: requestUrl.href,
+    license,
+  };
+}
+
+export function sourceFeatures(key, page) {
+  const pointColumns = sources[key].pointColumns;
+  if (!pointColumns && page.type === 'FeatureCollection' && Array.isArray(page.features)) return page.features;
+  if (!pointColumns || !Array.isArray(page)) throw new Error(`Invalid GeoJSON or point rows for ${key}`);
+  return page.map(properties => {
+    const coordinates = pointColumns.map(column => properties[column] == null ? NaN : Number(properties[column]));
+    if (!coordinates.every(Number.isFinite)) throw new Error(`Invalid point coordinates for ${key}`);
+    return { type: 'Feature', geometry: { type: 'Point', coordinates }, properties };
+  });
+}
+
+export async function loadDataSf(key, bbox, {
+  where, maxPositions, maxFeatures = 20000, fetchPage = globalThis.fetch,
+  signal = AbortSignal.timeout(20000),
+} = {}) {
+  const [west, south, east, north] = bbox;
+  if (!bbox.every(Number.isFinite) || !(west >= -180 && east <= 180 && south >= -90 && north <= 90
+    && west < east && south < north)) throw new Error('Expected a nonempty WGS84 bounding box');
+  if (!Number.isSafeInteger(maxFeatures) || maxFeatures < 1) throw new Error('Invalid feature budget');
+  const request = sourceRequest(key, { where });
+  const { geometry, id, pointColumns } = sources[key];
+  const url = new URL(request.requestUrl);
+  const features = [];
+  if (pointColumns) {
+    const spatial = `longitude between ${west} and ${east} AND latitude between ${south} and ${north}`;
+    url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
+    url.searchParams.set('$order', `${id},:id`);
+    while (features.length < maxFeatures) {
+      const limit = Math.min(pageSize, maxFeatures - features.length);
+      url.searchParams.set('$limit', String(limit));
+      url.searchParams.set('$offset', String(features.length));
+      const response = await fetchPage(new URL(url), { signal });
+      if (!response.ok) throw new Error(`DataSF ${key}: HTTP ${response.status}`);
+      const batch = sourceFeatures(key, await response.json());
+      features.push(...batch.slice(0, limit));
+      if (batch.length < limit) break;
+    }
+  } else {
+    const reader = socrataGeoJSON(url, { geomField: geometry, idField: id, pageSize, maxFeatures });
+    for await (const batch of reader.query(bbox, { signal, fetch: fetchPage })) features.push(...batch);
+  }
+  return maxPositions === undefined ? features
+    : resampleGeoJSON({ type: 'FeatureCollection', features }, { maxPositions }).features;
+}

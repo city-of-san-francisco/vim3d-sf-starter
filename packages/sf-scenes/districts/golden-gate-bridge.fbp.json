@@ -1,0 +1,37 @@
+{
+  "name": "golden-gate-bridge",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "bridge", "type": "gen:bridge", "props": [
+      { "name": "origin", "value": [-122.478572, 37.819751] },
+      { "name": "bbox", "value": [-122.481, 37.810, -122.476, 37.830] },
+      { "name": "options", "value": {
+        "structureColor": "#f04a00",
+        "deckColor": "#783b2d",
+        "cableWidthM": 2.4,
+        "hangerWidthM": 0.9,
+        "hangerSpacingM": 26,
+        "sections": [
+          {
+            "id": "golden-gate",
+            "start": [-122.4775413, 37.8109322],
+            "end": [-122.4796021, 37.8285694],
+            "deck": { "heightM": 67, "widthM": 27, "depthM": 7 },
+            "supports": [
+              { "cableM": 69 },
+              { "spanM": 343, "sagM": 36, "cableM": 225,
+                "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
+              { "spanM": 1280, "sagM": 145, "cableM": 225,
+                "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
+              { "spanM": 343, "sagM": 36, "cableM": 69 }
+            ]
+          }
+        ]
+      } }
+    ] },
+    { "name": "district", "type": "scene:compose" }
+  ],
+  "edges": [
+    { "src": { "node": "bridge", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}
