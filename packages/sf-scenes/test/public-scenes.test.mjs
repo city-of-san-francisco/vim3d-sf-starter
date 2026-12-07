@@ -350,3 +350,30 @@ test('Embarcadero builds procedural plaza geometry, spatial Ferry Building landm
   assert.ok(treeGroup.getObjectByName('tree-palm-palm-1'));
   assert.ok(treeGroup.getObjectByName('tree-palm-trunk-palm-1'));
 });
+
+test('Civic Center highlights buildings that overlap a landmark property perimeter without building ID lists', async () => {
+  const entries = await sceneEntries();
+  const text = await buildScene('civic-center', entries.get('civic-center'), { flat: true });
+  const binding = tileBuilders.bindings(streamScene('civic-center', text))
+    .find(({ config, sources }) => config.idField === 'sf16_bldgid' && sources?.auxiliary);
+  assert.ok(binding, 'civic-center buildings binding with auxiliary landmarks');
+  const box = (lon, lat, dx, dy) => [[
+    [lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy],
+  ]];
+  const built = await binding.build({
+    features: [{
+      type: 'Feature',
+      properties: { sf16_bldgid: 'synthetic-library', hgt_median_m: 22 },
+      geometry: { type: 'Polygon', coordinates: box(-122.4158, 37.7791, 0.0005, 0.0003) },
+    }],
+    sources: {
+      auxiliary: [{
+        type: 'Feature',
+        properties: { objectid: '3906', property_name: 'San Francisco Main Library' },
+        // Small landscaped strip overlapping one corner of the building, not its center
+        geometry: { type: 'Polygon', coordinates: box(-122.4162, 37.7793, 0.00012, 0.00008) },
+      }],
+    },
+  }, { origin: binding.config.origin, props: binding.props });
+  assert.ok(built.getObjectByName('san-francisco-main-library--facade'));
+});
