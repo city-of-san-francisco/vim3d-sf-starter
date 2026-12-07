@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { cityNeighborhoodCommands } from './city-neighborhoods.mjs';
+import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districts, file, readJson } from './files.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
@@ -13,7 +14,7 @@ import { venueWorld, worldCommands } from './world.mjs';
 const neighborhoods = 'sf-neighborhoods';
 
 export async function sceneEntries() {
-  const entries = new Map([[neighborhoods, {}]]);
+  const entries = new Map([[neighborhoods, {}], ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
     const graph = await districtGraph(name, config);
     for (const { name: target, type } of graph.nodes) {
@@ -27,6 +28,7 @@ export async function sceneEntries() {
 
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
+  if (entry.landmark) return buildLandmarkScene(name, options);
   const { offline, flat, terraform, fetchPage, fetchTile } = options;
   if (name === neighborhoods) {
     const scene = file(`scenes/${name}.vim3d`);

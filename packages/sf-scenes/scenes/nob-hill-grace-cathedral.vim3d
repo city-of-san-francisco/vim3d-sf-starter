@@ -1,0 +1,40 @@
+vim3d 2
+world origin 37.79217 -122.41217 0
+world timezone America/Los_Angeles
+world sky on
+world sun on
+world sky lighting on
+ao off
+view transform agx
+world datetime 2026-08-18T16:20:00-07:00
+world sky intensity 0.78
+world sun intensity 0.8
+world haze density 0.0005
+world haze height 85
+world haze color 0.38 0.46 0.54
+
+s Cam0
+name overview
+position 44 141 227
+camera lookat 32 13 0
+up 0 1 0
+fovy 40
+znear 0.3
+zfar 1200
+add camera
+name park-facade
+position -4 2.8 35
+camera lookat -84 22 31
+up 0 1 0
+fovy 43
+znear 0.2
+zfar 920
+add camera
+name rose-window
+position -48 26 27
+camera lookat -67 25 29
+up 0 1 0
+fovy 48
+znear 0.15
+zfar 900
+view camera overview

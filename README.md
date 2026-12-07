@@ -32,6 +32,8 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 | `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/trees/water/footprints overlays in the park |
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `ferry-building`, `telegraph-hill` | City Hall, Ferry Building and Coit Tower with local building footprints |
+| `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
+| `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
 | `bay-bridge`, `golden-gate-bridge` | Procedural bridge geometry with daytime views |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, road projection and reusable architectural generators |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
@@ -39,7 +41,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 ## Repository structure
 
 - [District configs and FBP recipes](packages/sf-scenes/districts/) describe the data bounds, graph and views.
-- [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style.
+- [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style and the two landmark camera and lighting setups.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
 - [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md) and [SF scenes](.agents/skills/sf-scenes/SKILL.md).
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
