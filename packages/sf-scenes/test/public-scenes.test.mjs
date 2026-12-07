@@ -362,7 +362,11 @@ test('Civic Center keeps plaza, Fulton Mall and UN Plaza detail out of the regul
     'fulton-pioneer-monument-bronze', 'un-plaza-brick-promenade', 'un-plaza-simon-bolivar-bronze', 'tree-well-stone-rims']) {
     assert.ok(high.includes(name), `civic-center is missing ${name}`);
   }
-  assert.deepEqual(await objects('civic-center-regular'), ['Regular-LOD', 'district-ground']);
+  const regular = await objects('civic-center-regular');
+  assert.ok(regular.includes('district-ground'));
+  assert.ok(regular.some(name => name.startsWith('ground-cover-civic-lawn.p')), 'regular keeps the coarse cover outlines');
+  assert.ok(!regular.some(name => /^(plaza|helen-diller|fulton|un-plaza|tree-well)-/.test(name)));
+  assert.ok(!high.some(name => name.startsWith('ground-cover-')), 'plaza surfaces replace the coarse cover outlines');
 });
 
 test('Civic Center streams sidewalks, green bikeways, islands and Path of Gold lamps from DataSF', async () => {
@@ -429,14 +433,14 @@ test('Civic Center highlights buildings that overlap a landmark property perimet
 
 test('Civic Center lays authored ground cover over the public data and sprouts trees from it', async () => {
   const entries = await sceneEntries();
-  const frame = checkScene('civic-center', await buildScene('civic-center', entries.get('civic-center'), { flat: true, offline: true }));
+  const frame = checkScene('civic-center-regular', await buildScene('civic-center-regular', entries.get('civic-center-regular'), { flat: true, offline: true }));
   const names = frame.objects.map(({ path }) => path.replace('/obj/', ''));
   for (const [cover, patches] of [['paving', 2], ['brick-paving', 2], ['lawn', 4], ['sand', 2], ['playground', 2]]) {
     assert.equal(names.filter(name => name.startsWith(`ground-cover-civic-${cover}.p`)).length, patches, cover);
   }
   assert.ok(names.filter(name => name.startsWith('canopy-tree-')).length > 20);
   const materials = JSON.parse(await readFile(new URL('../materials/catalog.json', import.meta.url), 'utf8'));
-  const { scenes } = await executeDistrict(entries.get('civic-center').graph, materials, { offline: true });
+  const { scenes } = await executeDistrict(entries.get('civic-center').graph, materials, { offline: true, target: 'scene-regular' });
   const covers = [...scenes.values()].flat().flatMap(layer => layer.meshes).filter(mesh => mesh.name.startsWith('ground-cover-'));
   const one = cover => covers.find(mesh => mesh.name.startsWith(`ground-cover-civic-${cover}.p`));
   assert.equal(one('sand').color, '#dcc188');
