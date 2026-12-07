@@ -29,6 +29,11 @@ export const sources = {
     title: 'Sidewalk Widths (2014)', dataset: '4g86-grxu', geometry: 'shape',
     id: 'objectid', fields: ['cnn', 'side', 'sidewalk_f'],
   },
+  'green-bikeways': {
+    title: 'MTA Bike Network Linear Features', dataset: 'ygmz-vaxd', geometry: 'shape',
+    id: 'objectid', fields: ['streetname', 'cnn', 'double', 'dir'],
+    filter: "surface_tr like '%GREEN PAINT%'",
+  },
   'right-of-way': {
     title: 'Right of Way Polygons', dataset: 'h8n7-e4ns', geometry: 'the_geom',
     id: 'fid_1', fields: ['cnn'],

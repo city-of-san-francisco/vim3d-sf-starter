@@ -302,7 +302,8 @@ test('Civic Center, Golden Gate Park, Embarcadero and Market Street stream live 
   const fetchTile = async () => new Response(terrariumTile(() => 15));
   const forbidden = /five.frames|art.route|scene-naga|welcome|r-evolution|sculpture-slot|@wavegrid\/|includeIds|buildingIdsByProperty|201006\.0000/i;
   for (const [name, expectedIds] of [
-    ['civic-center', ['cnn', 'objectid', 'sf16_bldgid', 'sf16_bldgid']],
+    ['civic-center', ['cnn', 'cnn', 'objectid', 'objectid', 'objectid', 'objectid', 'sf16_bldgid', 'sf16_bldgid', 'treeid']],
+    ['civic-center-regular', ['cnn', 'cnn', 'objectid', 'objectid', 'objectid', 'objectid', 'sf16_bldgid', 'sf16_bldgid', 'treeid']],
     ['golden-gate-park', ['canopy_id', 'cnn', 'objectid', 'objectid', 'sf16_bldgid', 'treeid']],
     ['embarcadero', ['cnn', 'sf16_bldgid', 'treeid']],
     ['market-street', ['cnn', 'objectid', 'sf16_bldgid', 'treeid']],
@@ -350,6 +351,53 @@ test('Embarcadero builds procedural plaza geometry, spatial Ferry Building landm
   }, { origin: trees.config.origin, props: trees.props });
   assert.ok(treeGroup.getObjectByName('tree-palm-palm-1'));
   assert.ok(treeGroup.getObjectByName('tree-palm-trunk-palm-1'));
+});
+
+test('Civic Center keeps plaza, Fulton Mall and UN Plaza detail out of the regular LOD tier', async () => {
+  const entries = await sceneEntries();
+  const objects = async name => checkScene(name, await buildScene(name, entries.get(name), { flat: true, offline: true }))
+    .objects.map(({ path }) => path.replace('/obj/', ''));
+  const high = await objects('civic-center');
+  for (const name of ['plaza-paved-court', 'plaza-seats', 'helen-diller-north-deck', 'fulton-mall-stone-walk',
+    'fulton-pioneer-monument-bronze', 'un-plaza-brick-promenade', 'un-plaza-simon-bolivar-bronze', 'tree-well-stone-rims']) {
+    assert.ok(high.includes(name), `civic-center is missing ${name}`);
+  }
+  assert.deepEqual(await objects('civic-center-regular'), ['Regular-LOD', 'district-ground']);
+});
+
+test('Civic Center streams sidewalks, green bikeways, islands and Path of Gold lamps from DataSF', async () => {
+  const entries = await sceneEntries();
+  const text = await buildScene('civic-center-regular', entries.get('civic-center-regular'), { flat: true });
+  const bindings = tileBuilders.bindings(streamScene('civic-center-regular', text));
+  const find = (resource, pattern) => {
+    const binding = bindings.find(({ config }) => config.url.includes(`/${resource}.geojson`) && (!pattern || pattern.test(new URL(config.url).searchParams.get('$where'))));
+    assert.ok(binding, `${resource} binding`);
+    return binding;
+  };
+  const build = (binding, features, sources) => binding.build({ features, sources },
+    { origin: binding.config.origin, props: binding.props });
+  const line = (properties, coordinates) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } });
+  const market = [[-122.4185, 37.7775], [-122.4140, 37.7811]];
+  const polk = [[-122.4192, 37.7770], [-122.4198, 37.7805]];
+
+  const lamps = await build(find('3psu-pn9h', /MARKET ST/), [line({ cnn: '1', streetname: 'MARKET ST', classcode: '2' }, market)]);
+  assert.ok(lamps.getObjectByName('path-of-gold-posts'));
+  assert.ok(lamps.getObjectByName('path-of-gold-lanterns'));
+
+  const bikeways = await build(find('ygmz-vaxd', /GREEN PAINT/), [
+    line({ objectid: '1', cnn: '2', streetname: 'POLK ST', dir: 'N', double: '0' }, polk),
+  ]);
+  assert.ok(bikeways.getObjectByName('green-bikeway-paint'));
+
+  const sidewalks = find('4g86-grxu');
+  assert.ok(sidewalks.sources?.auxiliary, 'sidewalks stream their street centerlines');
+  const paving = await build(sidewalks, [line({ objectid: '1', cnn: '2', side: 'BOTH', sidewalk_f: '15' }, polk)],
+    { auxiliary: [line({ cnn: '2', streetname: 'POLK ST', classcode: '4' }, polk)] });
+  assert.ok(paving.getObjectByName('context-sidewalk-paving'));
+
+  const ring = [[-122.4170, 37.7790], [-122.4168, 37.7790], [-122.4168, 37.7792], [-122.4170, 37.7790]];
+  const islands = await build(find('emxt-b6yg', /ISLANDS/), [line({ objectid: '7' }, ring)]);
+  assert.ok(islands.getObjectByName('traffic-island-7-1'));
 });
 
 test('Civic Center highlights buildings that overlap a landmark property perimeter without building ID lists', async () => {

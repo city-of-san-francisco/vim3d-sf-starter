@@ -13,7 +13,12 @@ import { extent, localProjection } from './geometry.mjs';
 import { landmarkModels } from './landmarks.mjs';
 import { buildLayers } from './layers.mjs';
 import { evaluateGeometry } from './native-geometry.mjs';
-import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTrees, buildWater } from './map-features.mjs';
+import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTreeWells, buildTrees, buildWater } from './map-features.mjs';
+import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
+import { civicMonuments } from './civic-monuments.mjs';
+import { buildMarketStreetlights } from './market-streetlights.mjs';
+import { buildPlayground } from './playground.mjs';
+import { plazaFurniture, plazaSteps, plazaSurfaces } from './plaza.mjs';
 import { groundCoverFeatures } from './ground-cover.mjs';
 import { plantingFeatures } from './planting-rows.mjs';
 import { loadDataSf, sources } from './sources.mjs';
@@ -67,6 +72,13 @@ const layerBuilders = {
   ...architectureLayers,
   ...characterLayers,
   ...vehicleLayers,
+  ...Object.fromEntries(Object.entries({
+    'geo:plaza-surfaces': plazaSurfaces, 'geo:plaza-steps': plazaSteps, 'geo:plaza-furniture': plazaFurniture,
+    'geo:plaza-playground': buildPlayground, 'geo:civic-monuments': civicMonuments,
+  }).map(([type, build]) => [type, {
+    inputs: [],
+    render: (_, { origin, options }) => ({ meshes: build(origin, options), sources: [] }),
+  }])),
   'geo:ground': {
     inputs: [],
     render(_, settings, materials) {
@@ -76,13 +88,15 @@ const layerBuilders = {
   ...regularLayers,
   ...Object.fromEntries(Object.entries({
     'geo:trees': buildTrees, 'geo:parcels': buildParcels, 'geo:canopy': buildCanopy, 'geo:water': buildWater,
-    'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover,
+    'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover, 'geo:tree-wells': buildTreeWells,
+    'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
+    'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
   }).map(([type, build]) => [type, {
-    inputs: [datasetPort],
-    render({ dataset }, settings) {
+    inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
+    render({ dataset, streets }, settings) {
       if (!dataset) throw new Error(`${type} requires a dataset input`);
-      return { meshes: build(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options ?? {}),
-        sources: [dataset.id] };
+      return { meshes: build(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options ?? {}, streets),
+        sources: [dataset.id, ...(streets ? [streets.id] : [])] };
     },
   }])),
   'gen:buildings': {
@@ -221,6 +235,19 @@ export async function districtGraph(name, config) {
     }
     const settings = Object.fromEntries([...imported.props ?? [], ...local.props ?? []].map(({ name, value }) => [name, value]));
     local.props = props(settings);
+  }
+  const nodes = new Map(graph.nodes.map(node => [node.name, node]));
+  for (const layer of graph.nodes) {
+    const settings = Object.fromEntries((layer.props ?? []).map(({ name, value }) => [name, value]));
+    if (!settings.options?.roadLayer) continue;
+    const { roadLayer, ...options } = settings.options;
+    const roads = nodes.get(roadLayer);
+    const widths = roads?.props?.find(prop => prop.name === 'options')?.value;
+    if (roads?.type !== 'geo:roads' || !Number.isFinite(widths?.widthM)) {
+      throw new Error(`Invalid road width source for ${layer.name}: ${roadLayer}`);
+    }
+    const { widthM, classWidthsM, streetWidthsM } = widths;
+    layer.props = props({ ...settings, options: { ...options, roadWidths: { widthM, classWidthsM, streetWidthsM } } });
   }
   for (const [name, options] of Object.entries(config.layerOptions ?? {})) {
     const layer = graph.nodes.find(node => node.name === name);
