@@ -5,6 +5,7 @@ import { districts, file, readJson } from './files.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
+import { withLiveTiles } from './scene-tiles.mjs';
 import { sourceRequest } from './sources.mjs';
 import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
 import { cityTerrainExtent } from './terrain-preview.mjs';
@@ -45,7 +46,7 @@ export async function buildScene(name, entry, options = {}) {
       }
     }
     const commands = offline ? [] : neighborhoodTileCommands({ ...cityTerrainExtent, origin, style, terrain });
-    return [await readFile(scene, 'utf8'), ...commands, ''].join('\n');
+    return withLiveTiles(await readFile(scene, 'utf8'), commands);
   }
 
   const { config, graph, target } = entry;
@@ -98,9 +99,9 @@ export async function buildScene(name, entry, options = {}) {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
   });
-  return serializeScene(config, meshes, camera, sources, {
-    assetRoot: '.', commands: [...worldCommands(world, config.sceneLighting?.[target]), ...commands],
-  }, materials);
+  return withLiveTiles(serializeScene(config, meshes, camera, sources, {
+    assetRoot: '.', commands: worldCommands(world, config.sceneLighting?.[target]),
+  }, materials), commands);
 }
 
 export function checkScene(name, text) {

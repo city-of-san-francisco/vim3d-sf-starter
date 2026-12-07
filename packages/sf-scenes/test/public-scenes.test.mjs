@@ -6,6 +6,7 @@ import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
 import { loadDataSf } from '../src/sources.mjs';
+import { withoutLiveTiles } from '../src/scene-tiles.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
@@ -55,6 +56,17 @@ function streamScene(name, text) {
   assert.equal(compiled.diagnostics, undefined);
   return compiled.value;
 }
+
+test('static render can compile a streamed scene without its live tile bindings', async () => {
+  const name = 'alamo-square';
+  const entries = await sceneEntries();
+  const text = await buildScene(name, entries.get(name), { flat: true });
+  const path = `${name}.vim3d`;
+  assert.ok(compileScene({ path, text }).diagnostics);
+  const result = compileScene({ path, text: withoutLiveTiles(text) });
+  assert.equal(result.diagnostics, undefined);
+  assert.deepEqual(checkScene(name, withoutLiveTiles(text)).objects, checkScene(name, text).objects);
+});
 
 test('Alamo Square generates building geometry from a runtime-only feature in visible tiles', async t => {
   const entries = await sceneEntries();

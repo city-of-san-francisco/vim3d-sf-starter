@@ -9,7 +9,7 @@
     "test": "node --test",
     "scene": "node src/cli.mjs",
     "view": "node src/view.mjs",
-    "render": "vim3d-cli render"
+    "render": "node src/render.mjs"
   },
   "dependencies": {
     "@fbp/evaluator": "2.2.0",
