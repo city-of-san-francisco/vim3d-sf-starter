@@ -295,6 +295,7 @@ export const ARCHETYPES = {
     backpack: 'daypack',
     accessory: 'coffee-cup',
     sunglasses: false,
+    stubble: true,
   },
   'mission-skater': {
     build: 'slim',
@@ -305,7 +306,8 @@ export const ARCHETYPES = {
     hat: 'cap-backwards',
     backpack: 'none',
     accessory: 'skateboard-carry',
-    sunglasses: true,
+    sunglasses: false,
+    stubble: false,
   },
   'embarcadero-commuter': {
     build: 'tall',
@@ -317,6 +319,7 @@ export const ARCHETYPES = {
     backpack: 'messenger',
     accessory: 'coffee-cup',
     sunglasses: true,
+    stubble: false,
   },
   'dolores-wanderer': {
     build: 'compact',
@@ -327,7 +330,8 @@ export const ARCHETYPES = {
     hat: 'bucket',
     backpack: 'daypack',
     accessory: 'none',
-    sunglasses: true,
+    sunglasses: false,
+    stubble: false,
   },
   'sunset-denim': {
     build: 'broad',
@@ -339,6 +343,7 @@ export const ARCHETYPES = {
     backpack: 'none',
     accessory: 'tote',
     sunglasses: false,
+    stubble: true,
   },
   'plaza-cyclist': {
     build: 'average',
@@ -350,6 +355,7 @@ export const ARCHETYPES = {
     backpack: 'courier',
     accessory: 'none',
     sunglasses: true,
+    stubble: true,
   },
 };
 

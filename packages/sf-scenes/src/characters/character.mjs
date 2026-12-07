@@ -12,6 +12,7 @@ import {
 } from './catalog.mjs';
 import {
   applyMat4,
+  bakeVertexLighting,
   chamferedRectRing,
   facetedBox,
   facetedDome,
@@ -31,21 +32,32 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const MATERIAL_FINISH = {
-  skin: { roughness: 0.9 },
-  hair: { roughness: 0.92 },
-  hat: { roughness: 0.94 },
-  outerwear: { roughness: 0.91 },
-  shirt: { roughness: 0.93 },
-  pants: { roughness: 0.95 },
-  shoes: { roughness: 0.86 },
+  face: { roughness: 0.88 },
+  skin: { roughness: 0.88 },
+  hair: { roughness: 0.86 },
+  hat: { roughness: 0.92 },
+  outerwear: { roughness: 0.9 },
+  shirt: { roughness: 0.92 },
+  pants: { roughness: 0.93 },
+  shoes: { roughness: 0.84 },
   sole: { roughness: 0.92 },
   accent: { roughness: 0.86 },
-  pack: { roughness: 0.92 },
+  pack: { roughness: 0.9 },
   accessory: { roughness: 0.84 },
   accessoryAccent: { roughness: 0.88 },
   metal: { roughness: 0.52, metalness: 0.55 },
-  eye: { roughness: 0.45, metalness: 0.15 },
+  eye: { roughness: 0.35, metalness: 0.25 },
   grip: { roughness: 0.96 },
+};
+
+const SLOT_MATERIALS = {
+  outerwear: 'ps2-outerwear',
+  shirt: 'ps2-outerwear',
+  pants: 'ps2-denim',
+  hair: 'ps2-hair',
+  hat: 'ps2-leather',
+  pack: 'ps2-leather',
+  shoes: 'ps2-leather',
 };
 
 function assertChoice(value, allowed, label) {
@@ -105,6 +117,7 @@ export function resolveCharacterSpec(options = {}) {
   const backpack = options.backpack ?? preset.backpack;
   const accessory = options.accessory ?? preset.accessory;
   const sunglasses = options.sunglasses ?? preset.sunglasses ?? false;
+  const stubble = options.stubble ?? preset.stubble ?? false;
   const poseName = options.pose ?? preset.pose;
 
   assertChoice(outerwear, OUTERWEAR_STYLES, 'outerwear');
@@ -135,6 +148,7 @@ export function resolveCharacterSpec(options = {}) {
     backpack,
     accessory,
     sunglasses,
+    stubble,
     poseName,
     pose,
     position,
@@ -147,56 +161,67 @@ function jointMatrix(parent, offset, rot) {
   return mat4Multiply(parent, mat4FromTRS({ translate: offset, rotate: rot }));
 }
 
-function buildHeadGeometry(addPart, headM, headW, headH, headD, spec) {
-  // Angular early-2000s PS2 facial geometry: sharp jawline, defined cheekbones, subtle brow ridge
-  const headMesh = loftRings([
-    { y: 0, ring: chamferedRectRing(headW * 0.28, headD * 0.34, 0.36, 0, headD * 0.08) },
-    { y: headH * 0.2, ring: chamferedRectRing(headW * 0.43, headD * 0.46, 0.28, 0, headD * 0.05) },
-    { y: headH * 0.56, ring: chamferedRectRing(headW * 0.5, headD * 0.5, 0.24, 0, headD * 0.02) },
-    { y: headH * 0.72, ring: chamferedRectRing(headW * 0.49, headD * 0.52, 0.24, 0, headD * 0.04) },
-    { y: headH * 0.9, ring: chamferedRectRing(headW * 0.44, headD * 0.46, 0.3) },
-    { y: headH, ring: chamferedRectRing(headW * 0.26, headD * 0.28, 0.36) },
-  ]);
-  addPart('skin', applyMat4(headMesh, headM));
+function angularFaceRing(rx, rz, { jawPinch = 0, cheekOut = 0, browPush = 0, offsetZ = 0 } = {}) {
+  // 10-vertex symmetric angular PS2 head ring (+X -> +Z -> -X -> -Z)
+  const frontZ = rz + browPush + offsetZ;
+  const cheekX = rx * (0.86 + cheekOut);
+  const cheekZ = rz * 0.78 + offsetZ;
+  const sideX = rx * (1 - jawPinch * 0.25);
+  const backZ = -rz * 0.94 + offsetZ;
+  return [
+    [sideX, offsetZ + rz * 0.12],
+    [cheekX, cheekZ],
+    [rx * (0.34 - jawPinch * 0.12), frontZ * 0.97],
+    [0, frontZ],
+    [-rx * (0.34 - jawPinch * 0.12), frontZ * 0.97],
+    [-cheekX, cheekZ],
+    [-sideX, offsetZ + rz * 0.12],
+    [-rx * 0.78, backZ * 0.82],
+    [0, backZ],
+    [rx * 0.78, backZ * 0.82],
+  ];
+}
 
-  // Angular nose bridge on +Z
+function buildHeadGeometry(addPart, headM, headW, headH, headD, spec) {
+  // Sculpted angular early-2000s PS2 head (chin, sharp jaw, cheekbones, eye socket recess, brow ridge)
+  const rw = headW * 0.5;
+  const rd = headD * 0.5;
+  const headMesh = loftRings([
+    { y: 0, ring: angularFaceRing(rw * 0.54, rd * 0.64, { jawPinch: 0.45, offsetZ: rd * 0.22 }) },
+    { y: headH * 0.18, ring: angularFaceRing(rw * 0.84, rd * 0.88, { jawPinch: 0.2, offsetZ: rd * 0.12 }) },
+    { y: headH * 0.44, ring: angularFaceRing(rw * 0.98, rd * 0.98, { cheekOut: 0.08, offsetZ: rd * 0.05 }) },
+    { y: headH * 0.58, ring: angularFaceRing(rw * 0.96, rd * 0.96, { browPush: -rd * 0.04, offsetZ: rd * 0.02 }) },
+    { y: headH * 0.72, ring: angularFaceRing(rw * 0.96, rd * 1.0, { browPush: rd * 0.08, offsetZ: rd * 0.04 }) },
+    { y: headH * 0.9, ring: angularFaceRing(rw * 0.86, rd * 0.92, { offsetZ: -rd * 0.02 }) },
+    { y: headH, ring: angularFaceRing(rw * 0.48, rd * 0.52, { offsetZ: -rd * 0.04 }) },
+  ]);
+  addPart('face', applyMat4(headMesh, headM));
+
+  // Crisp low-poly nose ridge protruding on +Z
   const nose = loftRings([
-    { y: headH * 0.36, ring: chamferedRectRing(headW * 0.075, headD * 0.11, 0.22, 0, headD * 0.54) },
-    { y: headH * 0.56, ring: chamferedRectRing(headW * 0.05, headD * 0.05, 0.22, 0, headD * 0.49) },
+    { y: headH * 0.37, ring: chamferedRectRing(headW * 0.072, headD * 0.115, 0.24, 0, headD * 0.53) },
+    { y: headH * 0.56, ring: chamferedRectRing(headW * 0.045, headD * 0.052, 0.24, 0, headD * 0.49) },
   ]);
   addPart('skin', applyMat4(nose, headM));
-
-  // Subtle angular mouth plane
-  const mouth = facetedBox(headW * 0.24, headH * 0.032, headD * 0.04);
-  addPart('hair', applyMat4(mouth, mat4Multiply(headM, mat4Translate(0, headH * 0.22, headD * 0.48))));
 
   // Ears
   for (const side of [-1, 1]) {
     const ear = facetedBox(headW * 0.09, headH * 0.21, headD * 0.14, { chamfer: 0.22 });
-    addPart('skin', applyMat4(ear, mat4Multiply(headM, mat4Translate(side * headW * 0.5, headH * 0.48, -headD * 0.04))));
+    addPart('skin', applyMat4(ear, mat4Multiply(headM, mat4Translate(side * headW * 0.5, headH * 0.48, -headD * 0.02))));
   }
 
-  // Eyes or wrap-around Y2K shades
+  // Optional wrap-around Y2K shades (eyes/brows/mouth are painted on the ps2-face texture)
   if (spec.sunglasses) {
     for (const side of [-1, 1]) {
-      const lens = facetedBox(headW * 0.36, headH * 0.145, headD * 0.09, { chamfer: 0.24 });
+      const lens = facetedBox(headW * 0.36, headH * 0.14, headD * 0.085, { chamfer: 0.24 });
       addPart('eye', applyMat4(lens, mat4Multiply(headM, mat4FromTRS({
-        translate: [side * headW * 0.21, headH * 0.57, headD * 0.52], rotate: [0, side * -8, 0],
+        translate: [side * headW * 0.21, headH * 0.575, headD * 0.525], rotate: [0, side * -10, 0],
       }))));
-      const arm = facetedBox(headW * 0.05, headH * 0.048, headD * 0.54);
+      const arm = facetedBox(headW * 0.048, headH * 0.045, headD * 0.52);
       addPart('eye', applyMat4(arm, mat4Multiply(headM, mat4Translate(side * headW * 0.48, headH * 0.58, headD * 0.24))));
     }
-    const bridge = facetedBox(headW * 0.15, headH * 0.045, headD * 0.06);
-    addPart('eye', applyMat4(bridge, mat4Multiply(headM, mat4Translate(0, headH * 0.59, headD * 0.53))));
-  } else {
-    for (const side of [-1, 1]) {
-      const eye = facetedBox(headW * 0.115, headH * 0.072, headD * 0.05);
-      addPart('eye', applyMat4(eye, mat4Multiply(headM, mat4Translate(side * headW * 0.19, headH * 0.56, headD * 0.5))));
-      const brow = facetedBox(headW * 0.17, headH * 0.038, headD * 0.06);
-      addPart('hair', applyMat4(brow, mat4Multiply(headM, mat4FromTRS({
-        translate: [side * headW * 0.19, headH * 0.64, headD * 0.51], rotate: [0, 0, side * -5],
-      }))));
-    }
+    const bridge = facetedBox(headW * 0.14, headH * 0.042, headD * 0.055);
+    addPart('eye', applyMat4(bridge, mat4Multiply(headM, mat4Translate(0, headH * 0.59, headD * 0.535))));
   }
 }
 
@@ -336,10 +361,11 @@ function buildTorsoAndOuterwear(addPart, torsoM, pelvisM, dims, spec) {
 
   if (spec.outerwear === 'hoodie') {
     const body = loftRings([
-      { y: -torsoH * 0.14, ring: chamferedRectRing(waistHalfW * 1.15, torsoD * 0.57, 0.26) },
-      { y: torsoH * 0.18, ring: chamferedRectRing(waistHalfW * 1.12, torsoD * 0.56, 0.25) },
-      { y: torsoH * 0.86, ring: chamferedRectRing(shoulderHalfW * 1.04, torsoD * 0.58, 0.25) },
-      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.86, torsoD * 0.48, 0.28) },
+      { y: -torsoH * 0.14, ring: chamferedRectRing(waistHalfW * 1.18, torsoD * 0.58, 0.28) },
+      { y: torsoH * 0.2, ring: chamferedRectRing(waistHalfW * 1.13, torsoD * 0.56, 0.28) },
+      { y: torsoH * 0.82, ring: chamferedRectRing(shoulderHalfW * 1.02, torsoD * 0.56, 0.3) },
+      { y: torsoH * 0.95, ring: chamferedRectRing(shoulderHalfW * 0.82, torsoD * 0.48, 0.34) },
+      { y: torsoH * 1.03, ring: chamferedRectRing(shoulderHalfW * 0.54, torsoD * 0.38, 0.36) },
     ]);
     addPart('outerwear', applyMat4(body, torsoM));
     // Kangaroo pocket
@@ -359,20 +385,21 @@ function buildTorsoAndOuterwear(addPart, torsoM, pelvisM, dims, spec) {
   } else if (spec.outerwear === 'jacket' || spec.outerwear === 'coat') {
     const isCoat = spec.outerwear === 'coat';
     const hemY = isCoat ? -torsoH * 0.52 : -torsoH * 0.1;
-    const hemFlare = isCoat ? 1.16 : 1.0;
+    const hemFlare = isCoat ? 1.18 : 1.02;
     // Inner shirt core visible down the front opening
     const inner = loftRings([
-      { y: -torsoH * 0.08, ring: chamferedRectRing(waistHalfW * 0.96, torsoD * 0.47, 0.24) },
-      { y: torsoH * 0.92, ring: chamferedRectRing(shoulderHalfW * 0.9, torsoD * 0.49, 0.24) },
-      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.72, torsoD * 0.42, 0.26) },
+      { y: -torsoH * 0.08, ring: chamferedRectRing(waistHalfW * 0.96, torsoD * 0.47, 0.26) },
+      { y: torsoH * 0.86, ring: chamferedRectRing(shoulderHalfW * 0.88, torsoD * 0.49, 0.28) },
+      { y: torsoH * 1.02, ring: chamferedRectRing(shoulderHalfW * 0.56, torsoD * 0.38, 0.34) },
     ]);
     addPart('shirt', applyMat4(inner, torsoM));
 
-    // Left & right jacket panels + back wrap
+    // Left & right jacket panels + sloped trapezius back wrap
     const backShell = loftRings([
-      { y: hemY, ring: chamferedRectRing(waistHalfW * 1.18 * hemFlare, torsoD * 0.38 * hemFlare, 0.24, 0, -torsoD * (isCoat ? 0.28 : 0.22)) },
-      { y: torsoH * 0.88, ring: chamferedRectRing(shoulderHalfW * 1.06, torsoD * 0.38, 0.24, 0, -torsoD * 0.2) },
-      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.92, torsoD * 0.34, 0.26, 0, -torsoD * 0.16) },
+      { y: hemY, ring: chamferedRectRing(waistHalfW * 1.18 * hemFlare, torsoD * 0.38 * hemFlare, 0.28, 0, -torsoD * (isCoat ? 0.28 : 0.22)) },
+      { y: torsoH * 0.82, ring: chamferedRectRing(shoulderHalfW * 1.02, torsoD * 0.38, 0.3, 0, -torsoD * 0.2) },
+      { y: torsoH * 0.96, ring: chamferedRectRing(shoulderHalfW * 0.82, torsoD * 0.34, 0.34, 0, -torsoD * 0.16) },
+      { y: torsoH * 1.03, ring: chamferedRectRing(shoulderHalfW * 0.56, torsoD * 0.28, 0.36, 0, -torsoD * 0.12) },
     ]);
     addPart('outerwear', applyMat4(backShell, torsoM));
 
@@ -641,8 +668,10 @@ export function buildCharacter(options = {}) {
     const haM = mat4Multiply(elM, mat4Translate(0, -dims.forearmL, 0));
     handMatrices[sideName] = haM;
 
-    // Shoulder cap + overlapping upper/lower arm segments for cohesive PS2 silhouette
-    const upperR = dims.armR * (shortSleeve ? 1.0 : 1.18);
+    // Sloped deltoid cap tucked seamlessly into shoulder joint for relaxed PS2 silhouette
+    const upperR = dims.armR * (shortSleeve ? 1.0 : 1.14);
+    const deltoid = facetedDome(upperR * 1.0, upperR * 0.65, upperR * 1.0, { sides: 6, bands: 2 });
+    addPart(sleeveSlot, applyMat4(deltoid, mat4Multiply(shM, mat4Translate(0, -dims.armR * 0.08, 0))));
     if (shortSleeve) {
       const sleeve = facetedPrism(upperR * 1.12, upperR * 1.12, upperR * 1.22, upperR * 1.22, dims.upperArmL * 0.56, {
         sides: 6, origin: 'top',
@@ -695,8 +724,8 @@ export function buildCharacter(options = {}) {
     });
     addPart('pants', applyMat4(thigh, mat4Multiply(hipM, mat4Translate(0, dims.legR * 0.4, 0))));
 
-    // Slight Y2K relaxed cuff flare at bottom of shin
-    const shin = facetedPrism(dims.legR * 0.88, dims.legR * 0.92, dims.legR * 0.94, dims.legR * 0.96, dims.shinL * 1.1, {
+    // Relaxed Y2K baggy trouser flare at bottom of shin
+    const shin = facetedPrism(dims.legR * 1.02, dims.legR * 1.06, dims.legR * 0.96, dims.legR * 0.98, dims.shinL * 1.1, {
       sides: 6, origin: 'top',
     });
     addPart('pants', applyMat4(shin, mat4Multiply(kneeM, mat4Translate(0, dims.legR * 0.4, 0))));
@@ -759,17 +788,26 @@ export function buildCharacter(options = {}) {
     base: baseY,
   };
 
-  // Merge each material bucket and place into world coordinates
+  // Merge each material bucket, bake period PS2 vertex lighting, and place into world coordinates
   const meshes = [];
   for (const [slot, list] of buckets.entries()) {
-    const merged = applyMat4(mergeMeshes(list), worldBodyM);
-    const boundsMeters = geometryBounds(merged);
+    const worldMesh = applyMat4(mergeMeshes(list), worldBodyM);
+    const baked = bakeVertexLighting(worldMesh, {
+      baseY,
+      heightM: H,
+      strength: slot === 'face' ? 0.55 : 0.95,
+    });
+    const boundsMeters = geometryBounds(baked);
     const [cx, cy, cz] = boundsMeters.min.map((min, i) => (min + boundsMeters.max[i]) / 2);
     const finish = MATERIAL_FINISH[slot] ?? { roughness: 0.85 };
+    const slotMaterial = slot === 'face'
+      ? (spec.stubble ? 'ps2-face-stubble' : 'ps2-face')
+      : SLOT_MATERIALS[slot];
     meshes.push({
       name: `${id}--${slot}`,
-      geometry: merged,
-      color: palette[slot],
+      geometry: baked,
+      color: slot === 'face' ? palette.skin : palette[slot],
+      ...(slotMaterial ? { material: slotMaterial, tint: true } : {}),
       ...finish,
       center: [cx, cz],
       centerY: cy,

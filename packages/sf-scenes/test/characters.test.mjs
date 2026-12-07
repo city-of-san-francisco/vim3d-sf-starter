@@ -5,6 +5,7 @@ import {
   ARCHETYPES,
   BACKPACK_STYLES,
   BUILDS,
+  CHARACTER_TEXTURE_BUILDERS,
   HAIR_STYLES,
   HAT_STYLES,
   OUTERWEAR_STYLES,
@@ -14,6 +15,7 @@ import {
   buildCharacter,
   buildCharacterLineup,
   characterStats,
+  encodePng,
   facetedBox,
   facetedDome,
   facetedPrism,
@@ -43,8 +45,15 @@ test('every character archetype builds within PS2-era low-poly budget and rests 
     const built = buildCharacter({ archetype: name, baseY: 1.25, position: [2.5, -1.5], yawDeg: 25 });
     assert.equal(built.id, name);
     assert.ok(built.meshes.length >= 6, `${name} should emit distinct material buckets`);
-    assert.ok(built.stats.triangles >= 250 && built.stats.triangles <= 1800,
+    assert.ok(built.stats.triangles >= 250 && built.stats.triangles <= 2600,
       `${name} triangle count ${built.stats.triangles} outside PS2-era low-poly budget`);
+    const face = built.meshes.find(m => m.name.endsWith('--face'));
+    assert.ok(face, `${name} should emit a UV-mapped face mesh`);
+    assert.equal(face.material, preset.stubble ? 'ps2-face-stubble' : 'ps2-face');
+    assert.equal(face.tint, true);
+    assert.ok(Array.isArray(face.geometry.uvs) && face.geometry.uvs.length > 0, `${name} face should have UVs`);
+    assert.ok(Array.isArray(face.geometry.colors) && face.geometry.colors.length === face.geometry.positions.length,
+      `${name} face should carry baked vertex lighting colors`);
     assert.ok(Math.abs(built.stats.bounds.min[1] - 1.25) < 1e-4,
       `${name} should ground cleanly at baseY=1.25, got minY=${built.stats.bounds.min[1]}`);
     const expectedH = BUILDS[preset.build].heightM;
@@ -86,12 +95,18 @@ test('all parameterized parts, poses, builds, palettes, and custom overrides com
     const { meshes } = buildCharacter({
       id: `pal-${palette}`,
       palette,
+      sunglasses: true,
       accessory: 'skateboard-carry',
       colors: { outerwear: '#123456', eye: '#334455', grip: '#445566' },
     });
     assert.equal(meshes.find(m => m.name.endsWith('--outerwear')).color, '#123456');
     assert.equal(meshes.find(m => m.name.endsWith('--eye')).color, '#334455');
     assert.equal(meshes.find(m => m.name.endsWith('--grip')).color, '#445566');
+  }
+  for (const [name, buildTex] of Object.entries(CHARACTER_TEXTURE_BUILDERS)) {
+    const png = encodePng(buildTex());
+    assert.equal(png.subarray(0, 4).toString('hex'), '89504e47', `${name} should encode a valid PNG header`);
+    assert.ok(png.length > 500 && png.length < 32768, `${name} should stay compact low-res`);
   }
 });
 

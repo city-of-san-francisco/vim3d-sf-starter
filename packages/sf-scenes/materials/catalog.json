@@ -5,5 +5,11 @@
   "tile-roof": { "color": "#8b6359", "baseColorTexture": "RoofingTiles010.jpg", "tileSizeM": 4 },
   "asphalt": { "color": "#656f76", "baseColorTexture": "Asphalt012.jpg", "tileSizeM": 4 },
   "sidewalk": { "color": "#c8c1af", "baseColorTexture": "PavingStones130.jpg", "tileSizeM": 2 },
-  "grass": { "color": "#87a47a", "baseColorTexture": "Grass004.jpg", "tileSizeM": 2 }
+  "grass": { "color": "#87a47a", "baseColorTexture": "Grass004.jpg", "tileSizeM": 2 },
+  "ps2-face": { "color": "#d8b499", "baseColorTexture": "characters/ps2-face.png" },
+  "ps2-face-stubble": { "color": "#c79a7d", "baseColorTexture": "characters/ps2-face-stubble.png" },
+  "ps2-outerwear": { "color": "#8c8f92", "baseColorTexture": "characters/ps2-outerwear.png" },
+  "ps2-denim": { "color": "#55606e", "baseColorTexture": "characters/ps2-denim.png" },
+  "ps2-hair": { "color": "#2a2320", "baseColorTexture": "characters/ps2-hair.png" },
+  "ps2-leather": { "color": "#423a35", "baseColorTexture": "characters/ps2-leather.png" }
 }
