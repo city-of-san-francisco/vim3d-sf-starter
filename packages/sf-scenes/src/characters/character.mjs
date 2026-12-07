@@ -728,7 +728,7 @@ export function buildCharacter(options = {}) {
     buildTote(addPart, handMatrices.R, H);
   } else if (spec.accessory === 'skateboard-carry') {
     const carryM = mat4Multiply(handMatrices.L, mat4FromTRS({
-      translate: [0.045 * H, 0.05 * H, 0.02 * H],
+      translate: [-0.032 * H, -0.035 * H, 0.01 * H],
       rotate: [14, 6, -82],
     }));
     buildSkateboard(addPart, carryM, H);

@@ -117,6 +117,14 @@ test('skateboard-ride grounds board wheels at baseY and places rider above deck'
     'rider stance center X should sit over skateboard deck');
   assert.ok(soleCenterZ >= deck.boundsMeters.min[2] && soleCenterZ <= deck.boundsMeters.max[2],
     'rider stance center Z should sit over skateboard deck');
+
+  // Verify carried skateboard is gripped by the hand rather than floating apart
+  const carried = buildCharacter({ archetype: 'mission-skater' });
+  const skin = carried.meshes.find(m => m.name.endsWith('--skin'));
+  const board = carried.meshes.find(m => m.name.endsWith('--accessory'));
+  const overlapX = Math.min(skin.boundsMeters.max[0], board.boundsMeters.max[0]) - Math.max(skin.boundsMeters.min[0], board.boundsMeters.min[0]);
+  const overlapY = Math.min(skin.boundsMeters.max[1], board.boundsMeters.max[1]) - Math.max(skin.boundsMeters.min[1], board.boundsMeters.min[1]);
+  assert.ok(overlapX > 0 && overlapY > 0, `carried skateboard should contact the left hand (overlapX=${overlapX}, overlapY=${overlapY})`);
 });
 
 test('invalid character parameters fail fast with descriptive errors', () => {
