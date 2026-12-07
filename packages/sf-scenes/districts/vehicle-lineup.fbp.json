@@ -1,0 +1,120 @@
+{
+  "name": "vehicle-lineup",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "lineup",
+      "type": "gen:vehicle-lineup",
+      "props": [
+        {
+          "name": "options",
+          "value": {
+            "stage": "street",
+            "vehicles": [
+              {
+                "id": "mission-lowrider",
+                "archetype": "mission-lowrider",
+                "position": [
+                  -8.6,
+                  0
+                ],
+                "yawDeg": 28
+              },
+              {
+                "id": "sunset-sedan",
+                "archetype": "sunset-sedan",
+                "position": [
+                  -5.1,
+                  0
+                ],
+                "yawDeg": 28
+              },
+              {
+                "id": "bayshore-muscle",
+                "archetype": "bayshore-muscle",
+                "position": [
+                  -1.6,
+                  0
+                ],
+                "yawDeg": 28,
+                "steerDeg": 18
+              },
+              {
+                "id": "fog-city-taxi",
+                "archetype": "fog-city-taxi",
+                "position": [
+                  1.9,
+                  0
+                ],
+                "yawDeg": 28
+              },
+              {
+                "id": "mission-van",
+                "archetype": "mission-van",
+                "position": [
+                  5.5,
+                  0
+                ],
+                "yawDeg": 28
+              },
+              {
+                "id": "twin-peaks-chopper",
+                "archetype": "twin-peaks-chopper",
+                "position": [
+                  8.6,
+                  0.4
+                ],
+                "yawDeg": 28,
+                "steerDeg": 14
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "district",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-closeup",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-rear",
+      "type": "scene:compose"
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "lineup",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "lineup",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-closeup",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "lineup",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-rear",
+        "port": "layers"
+      }
+    }
+  ]
+}
