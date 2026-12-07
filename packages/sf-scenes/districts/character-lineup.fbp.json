@@ -1,0 +1,64 @@
+{
+  "name": "character-lineup",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "lineup",
+      "type": "gen:character-lineup",
+      "props": [
+        {
+          "name": "options",
+          "value": {
+            "stage": "neutral",
+            "characters": [
+              {
+                "id": "fog-hoodie",
+                "archetype": "fog-hoodie",
+                "position": [-3.75, 0],
+                "yawDeg": 10
+              },
+              {
+                "id": "mission-skater",
+                "archetype": "mission-skater",
+                "position": [-2.25, 0.12],
+                "yawDeg": 14
+              },
+              {
+                "id": "embarcadero-commuter",
+                "archetype": "embarcadero-commuter",
+                "position": [-0.75, -0.05],
+                "yawDeg": -8
+              },
+              {
+                "id": "dolores-wanderer",
+                "archetype": "dolores-wanderer",
+                "position": [0.75, 0.1],
+                "yawDeg": -10
+              },
+              {
+                "id": "sunset-denim",
+                "archetype": "sunset-denim",
+                "position": [2.25, -0.05],
+                "yawDeg": -12
+              },
+              {
+                "id": "plaza-cyclist",
+                "archetype": "plaza-cyclist",
+                "position": [3.75, 0.08],
+                "yawDeg": -16
+              }
+            ]
+          }
+        }
+      ]
+    },
+    { "name": "district", "type": "scene:compose" },
+    { "name": "scene-closeup", "type": "scene:compose" },
+    { "name": "scene-rear", "type": "scene:compose" }
+  ],
+  "edges": [
+    { "src": { "node": "lineup", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "lineup", "port": "layer" }, "dst": { "node": "scene-closeup", "port": "layers" } },
+    { "src": { "node": "lineup", "port": "layer" }, "dst": { "node": "scene-rear", "port": "layers" } }
+  ]
+}
