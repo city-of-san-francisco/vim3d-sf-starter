@@ -5,7 +5,7 @@ description: Build and extend the San Francisco starter's districts, citywide sc
 
 # Build an SF scene
 
-Use the [installed Vim3D scene skill](../vim3d-scenes/SKILL.md) for syntax and the [SF geodata skill](../sf-geodata/SKILL.md) for live layers.
+Use [Vim3D Scenes](../vim3d-scenes/SKILL.md) for syntax, [Vim3D City GIS](../vim3d-city-gis/SKILL.md) for composing live city layers, and [SF Geodata](../sf-geodata/SKILL.md) for local sources.
 
 1. Run `pnpm scene --list` and choose an existing recipe. For roads, trees and buildings use Alamo Square; for landscape start with Twin Peaks, Golden Gate Park or Treasure Island. Start with `sf-neighborhoods` for a citywide map, or the city-builder recipes for synthetic façades and placement.
 2. Edit the matching config and graph in [districts](../../../packages/sf-scenes/districts/). The config sets bounds, origin, camera and terrain. FBP edges connect datasets and modules into the `district` output; additional `scene:compose` nodes can define reusable camera/geometry variants. Keep referenced ports and layer IDs consistent.

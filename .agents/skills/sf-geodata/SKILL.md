@@ -5,7 +5,7 @@ description: Fetch and render live San Francisco public layers in Vim3D, includi
 
 # Use live SF data
 
-Use the [SF scenes skill](../sf-scenes/SKILL.md) for repository commands and the [installed Vim3D skill](../vim3d-scenes/SKILL.md) for scene syntax. Reuse [sources.mjs](../../../packages/sf-scenes/src/sources.mjs) and [dem.mjs](../../../packages/sf-scenes/src/dem.mjs). Do not check in fetched features or tiles.
+Use [Vim3D Public Data](../vim3d-public-data/SKILL.md) for readers and request budgets, [Vim3D City GIS](../vim3d-city-gis/SKILL.md) for projection and rendering, and [SF Scenes](../sf-scenes/SKILL.md) for starter commands.
 
 ## Choose a source
 
@@ -21,15 +21,13 @@ Use `https://data.sf.gov/resource/<id>.geojson` for geometry columns, or `.json`
 | `acdm-wktn` | Parcels | `shape,mapblklot,street_name,street_type`; `active=true` |
 | `txuc-3kzm` / `ni2e-vpbg` / `xgse-mjer` | Shoreline / canopy / water | `the_geom` with `objectid`, `:id as canopy_id`, or `objectid`, respectively |
 
-## Bound and project the data
+## SF query defaults and quirks
 
-1. Bound WGS84 requests as `[west,south,east,north]`. Use a closed lon/lat WKT polygon in SoQL `intersects(shape,'POLYGON ((…))')` for polygons and lines, with the correct geometry field. The query returns whole intersecting features, not clipped features. Use `URLSearchParams` for encoding.
-2. Select only needed columns. Use stable `$order=<id>,:id`, `$limit=1000`, increasing `$offset` and a maximum feature budget. `@vim3d/tiles` does this for geometry columns with `socrataGeoJSON`; the tree adapter applies numeric range filters and converts rows. Deduplicate stable IDs across overlapping requests before clipping.
-3. GeoJSON uses longitude before latitude; a Vim3D `world origin` command uses latitude before longitude, then elevation. Render in metres around one origin: +X east, +Y up, −Z north. Preserve polygon holes and multipolygon parts. Simplify neighborhood shapes together with `resampleGeoJSON({topology:true,maxPositions:…})`, then use `borders` before clipping to avoid drawing shared edges twice. Topology joins exact shared positions; simplification tolerances are in input degrees.
+- Start with the Alamo Square test bbox `[-122.434, 37.777, -122.433, 37.778]` (WGS84, west/south/east/north). Broader extents live in the [district configs](../../../packages/sf-scenes/districts/).
+- For DataSF geometry columns, [`sources.mjs`](../../../packages/sf-scenes/src/sources.mjs) uses `socrataGeoJSON`. The SoQL `intersects` predicate takes a closed longitude/latitude WKT ring and returns whole features, not clipped shapes. Queries use `$order=<id>,:id` with 1,000-row pages and an increasing `$offset`. For street trees, filter scalar longitude and latitude ranges instead, then normalize numeric strings to GeoJSON coordinates.
+- The neighborhood recipe reads district names from `nhood` and simplifies the citywide shapes together before extracting borders. Drawing each polygon perimeter would double up shared neighborhood edges.
 
-## Add terrain and validate the preview
+## SF elevation and attribution
 
-- Load [Terrarium XYZ](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/) via `readTerrarium` with URL template `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`, bounded tiles, zoom and spacing. A pixel encodes metres as `R*256 + G + B/256 - 32768`. The upstream loader bilinearly samples across tile seams and returns heights relative to the source DEM sample at the origin; don't subtract that datum twice. This is not a vertical datum conversion.
-- Keep sea-level water independent of the shoreline heightfield. Drape lines and vegetation; seat building foundations instead of bending building meshes. For a flat fallback, use `--flat`.
-- In browsers, test CORS from the deployment origin; if needed, use an approved same-origin proxy, never public credential-bearing URLs. Use timeout/cancellation, bounded concurrency and caching for repeated queries. If adding retries, honor `Retry-After` for HTTP 429 and use bounded exponential backoff; do not assume a service quota. Handle unavailable layers explicitly.
-- Preserve City/DataSF PDDL attribution and Mapzen/Tilezen/USGS credits. See [ATTRIBUTION.md](../../../ATTRIBUTION.md) for terms and other sources.
+- [`dem.mjs`](../../../packages/sf-scenes/src/dem.mjs) uses `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`. Twin Peaks starts at zoom 14 and 10 m spacing. Treasure Island seats its land against the DataSF shoreline while keeping the bay surface flat. Use `--flat` to isolate vector layers.
+- Preserve City and County of San Francisco/DataSF PDDL attribution and Mapzen/Tilezen/USGS credits. See [ATTRIBUTION.md](../../../ATTRIBUTION.md) for terms and other sources. Do not check in fetched features or tiles.
