@@ -5,7 +5,7 @@ const epsilon = 1e-12, degrees = 180 / Math.PI;
 
 export function copiedBuildingMeshes(geometry, name, color) {
   let tilted = 0, unsupported = 0;
-  const meshes = geometry.geometries.flatMap(({ geometry, translate, scale, rotate = [0, 0, 0] }, i) => {
+  const meshes = geometry.geometries.flatMap(({ geometry, translate, scale, rotate = [0, 0, 0], lot, attributes }, i) => {
     const matrix = new Matrix4().makeRotationFromEuler(new Euler(...rotate.map(angle => angle / degrees)));
     const [, , , , upX, upY, upZ] = matrix.elements;
     if (upY <= 0 || Math.hypot(upX, upZ) > epsilon) {
@@ -25,7 +25,8 @@ export function copiedBuildingMeshes(geometry, name, color) {
           footprint: shell.footprint.map(([x, z]) => { const [tx, , tz] = apply(x, 0, z); return [tx, tz]; }) }
         : { ...shell, positions: Array.from({ length: shell.positions.length / 3 }, (_, k) =>
           apply(...shell.positions.slice(3 * k, 3 * k + 3))).flat() };
-      return geometryObject(`${name}-${i + 1}-${j + 1}`, placed, color);
+      return { ...geometryObject(`${name}-${i + 1}-${j + 1}`, placed, color),
+        lot: { id: lot, position: [translate[0], translate[2]], attributes } };
     });
   });
   if (tilted || unsupported) {

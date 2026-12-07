@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { compileScene } from '@vim3d/core';
+import { attachTileBuilders } from '@vim3d/tiles/three.js';
+import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
 import { loadDataSf } from '../src/sources.mjs';
+import { tileBuilders } from '../src/tile-scenes.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const bbox = [-122.434, 37.777, -122.433, 37.778];
@@ -46,25 +50,89 @@ test('terrain fetch delegates to upstream and uses origin-relative metres', asyn
   assert.ok(dem.grid.heights.every(height => height === 0));
 });
 
-test('Alamo Square generates building geometry from a runtime-only feature', async () => {
+function streamScene(name, text) {
+  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  assert.equal(compiled.diagnostics, undefined);
+  return compiled.value;
+}
+
+test('Alamo Square generates building geometry from a runtime-only feature in visible tiles', async t => {
   const entries = await sceneEntries();
-  const empty = new Set(['/resource/acdm-wktn.geojson', '/resource/3psu-pn9h.geojson', '/resource/gtr9-ntp6.geojson']);
-  const text = await buildScene('alamo-square', entries.get('alamo-square'), { flat: true, fetchPage: async url => {
-    if (empty.has(url.pathname)) return collection([]);
-    if (url.pathname === '/resource/tkzw-k3nq.json') return Response.json([]);
-    assert.equal(url.pathname, '/resource/ynuv-fyni.geojson');
-    return collection([{ type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } }]);
-  } });
-  const frame = checkScene('alamo-square', text);
-  assert.ok(frame.objects.some(({ path }) => path.includes('synthetic')));
+  const entry = entries.get('alamo-square');
+  const text = await buildScene('alamo-square', entry, { flat: true });
+  assert.match(text, /source:tiles/);
+  assert.doesNotMatch(text, /synthetic/);
+  const scene = streamScene('alamo-square', text);
+  const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
+  assert.equal(binding.sources.auxiliary.idField, 'cnn');
+  const requests = [], hooks = [];
+  const camera = new PerspectiveCamera(40, 1, 1, 400);
+  camera.position.set(0, 70, 1500);
+  camera.lookAt(0, 70, 2200);
+  const root = new Group();
+  const { promise: rendered, resolve: mounted, reject: failed } = Promise.withResolvers();
+  const detach = attachTileBuilders({
+    adapter: { scene: root, refitShadows() {}, addBoundsObject: () => () => {} },
+    getRenderCamera: () => camera,
+    addRenderHook(hook) { hooks.push(hook); return () => {}; },
+    redraw() {
+      let hasBuilding = false;
+      root.traverse(({ name }) => { hasBuilding ||= name.includes('synthetic'); });
+      if (hasBuilding) mounted();
+    },
+  }, scene, { bindings: () => [binding] }, {
+    getViewportHeight: () => 720, onError: failed,
+    fetch(url) {
+      const { pathname, searchParams } = new URL(url);
+      const where = searchParams.get('$where');
+      const coordinates = where.match(/POLYGON \(\(([^)]+)\)\)/)[1].split(',').map(pair => pair.split(' ').map(Number));
+      requests.push({ pathname, coordinates, limit: Number(searchParams.get('$limit')) });
+      const [west, south] = coordinates[0], [east, north] = coordinates[2];
+      if (pathname !== '/resource/ynuv-fyni.geojson'
+        || !(-122.43365 >= west && -122.43365 <= east && 37.77725 >= south && 37.77725 <= north)) return collection([]);
+      return collection([{ type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } }]);
+    },
+  });
+  t.after(detach);
+  for (const hook of hooks) hook.beforeRender();
+  assert.equal(requests.length, 0);
+  camera.position.set(0, 125, 10);
+  camera.lookAt(0, 0, 25);
+  for (const hook of hooks) hook.beforeRender();
+  await Promise.race([rendered, new Promise((_, reject) => {
+    const timer = setTimeout(() => reject(new Error('No streamed Alamo Square building mounted')), 3000);
+    t.after(() => clearTimeout(timer));
+  })]);
+  const [w, s, e, n] = entry.config.bbox;
+  assert.ok(requests.some(({ pathname }) => pathname === '/resource/3psu-pn9h.geojson'));
+  for (const { coordinates: [[west, south], , [east, north]], limit } of requests) {
+    assert.ok(w <= west && west < east && east <= e && s <= south && south < north && north <= n);
+    assert.ok(east - west < e - w && north - south < n - s);
+    assert.ok(limit > 0);
+  }
 });
 
 test('neighborhoods compile fills and outlines from a runtime-only feature', async () => {
   const entries = await sceneEntries();
-  const text = await buildScene('sf-neighborhoods', entries.get('sf-neighborhoods'), { flat: true, fetchPage: async () =>
-    collection([{ type: 'Feature', geometry: polygon, properties: { nhood: 'Synthetic neighborhood' } }]),
-  });
-  const frame = checkScene('sf-neighborhoods', text);
-  assert.ok(frame.objects.some(({ path }) => path.includes('neighborhood-fill')));
-  assert.ok(frame.objects.some(({ path }) => path.includes('neighborhood-outline')));
+  const text = await buildScene('sf-neighborhoods', entries.get('sf-neighborhoods'), { flat: true });
+  const [binding] = tileBuilders.bindings(streamScene('sf-neighborhoods', text));
+  assert.match(binding.config.url, /j2bu-swwd\.geojson/);
+  const group = binding.build({ features: [{ type: 'Feature', geometry: polygon, properties: { nhood: 'Mission' } }] },
+    { origin: binding.config.origin, props: binding.props });
+  assert.ok(group.getObjectByName('neighborhood-fill'));
+  assert.ok(group.getObjectByName('neighborhood-outline'));
+});
+
+test('architectural city compiles apron, double yellow markings and Cycles lighting', async () => {
+  const entries = await sceneEntries();
+  const name = 'city-builder-architectural';
+  const text = await buildScene(name, entries.get(name), { offline: true });
+  const frame = checkScene(name, text);
+  assert.equal(frame.world.environment.kind, 'nishita');
+  assert.equal(frame.world.environment.intensity, 0.115);
+  assert.deepEqual(frame.pathTracing, { maxBounces: 12, diffuseBounces: 6, glossyBounces: 4, transmissionBounces: 8,
+    clampDirect: 0, clampIndirect: 0 });
+  assert.ok(frame.objects.some(({ path }) => path.endsWith('/terrain-apron')));
+  assert.deepEqual(frame.objects.filter(({ path }) => path.includes('/centerline-paint-')).map(({ path }) => path),
+    ['/obj/centerline-paint-1', '/obj/centerline-paint-2']);
 });

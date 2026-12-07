@@ -7,10 +7,18 @@ import { nativeHeightGrid } from './heightfield.mjs';
 import { noiseHeightfield } from './noise-terrain.mjs';
 import { copiedBuildingMeshes } from './placed-buildings.mjs';
 import { projectDrawing } from './projection.mjs';
+import { roadMarkings } from './road-markings.mjs';
+import { terrainApron } from './terrain-apron.mjs';
 
 const port = (name, type) => ({ name, type });
 const optional = (name, type) => ({ name, type, optional: true });
 const heightfield = optional('heightfield', 'dem-grid');
+
+function finishSurface({ surface }, { options: { color, material, tint, roughness } = {} }) {
+  return { ...surface, meshes: surface.meshes.map(mesh => ({ ...mesh, color: color ?? mesh.color,
+    ...(material !== undefined && { material }), ...(tint !== undefined && { tint }),
+    ...(roughness !== undefined && { roughness }) })) };
+}
 
 function projectLayer({ drawing, plane, heightfield, target, drawings, footprints }, { options = {} }) {
   drawing ??= options.drawing;
@@ -91,10 +99,13 @@ export const architectureLayers = {
   },
   'map:surface-finish': {
     inputs: [port('surface', 'map-layer')],
-    render({ surface }, { options: { color, material, tint, roughness } = {} }) {
-      return { ...surface, meshes: surface.meshes.map(mesh => ({ ...mesh, color: color ?? mesh.color,
-        ...(material !== undefined && { material }), ...(tint !== undefined && { tint }),
-        ...(roughness !== undefined && { roughness }) })) };
+    render: finishSurface,
+  },
+  'map:architectural-road': {
+    inputs: [port('surface', 'map-layer'), optional('centerline', 'object'), heightfield],
+    render({ surface, centerline, heightfield }, settings) {
+      const layer = finishSurface({ surface }, settings);
+      return { ...layer, meshes: [...layer.meshes, ...roadMarkings(centerline, heightfield, settings.options?.marking)] };
     },
   },
   'terrain:noise': {
@@ -111,6 +122,12 @@ export const architectureLayers = {
     outputs: [port('heightfield', 'dem-grid')],
     render(_, { options: { grid, color } }) {
       return terrainSurface(grid, color);
+    },
+  },
+  'terrain:apron': {
+    inputs: [port('heightfield', 'dem-grid')],
+    render({ heightfield }, { options }) {
+      return { meshes: [terrainApron(heightfield, options)], sources: [] };
     },
   },
   'terrain:place-buildings': {

@@ -1,8 +1,4 @@
 <p align="center">
-  <img height="160" src="https://github.com/city-of-san-francisco/.github/blob/main/assets/logo.svg" alt="City of San Francisco" />
-</p>
-
-<p align="center">
   <a href="https://github.com/city-of-san-francisco/license"><img height="20" src="https://img.shields.io/badge/license-SF-blue.svg" alt="The San Francisco License" /></a>
 </p>
 
@@ -18,12 +14,13 @@ Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
 pnpm install --frozen-lockfile
 pnpm scene --list
 pnpm scene alamo-square --flat
+pnpm run view dist/alamo-square.vim3d
 pnpm scene sf-neighborhoods --flat
 pnpm scene twin-peaks
 pnpm render dist/twin-peaks.vim3d --frames 0-0 --out dist/twin-peaks-render
 ```
 
-Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command runs relative to that workspace package and needs Chrome or Chromium. Copy `dist/materials/` alongside a generated scene if you move it. Live recipes fetch public endpoints; `--flat` skips elevation, `--offline` skips network sources entirely, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks. Offline builds preserve authored geometry and camera/layout; downloaded layer geometry is absent.
+Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for live DataSF layers: `source:tiles` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Building a live scene does not fetch DataSF data. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
 
 | Scene or group | What it demonstrates |
 | --- | --- |
@@ -33,7 +30,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `ferry-building`, `telegraph-hill` | City Hall, Ferry Building and Coit Tower with local building footprints |
 | `bay-bridge`, `golden-gate-bridge` | Procedural bridge geometry with daytime views |
-| `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, road projection and reusable architectural generators |
+| `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 
 ## Repository structure
@@ -45,6 +42,13 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
 Run `pnpm build`, `pnpm check`, and `pnpm test` for the network-free build, scene compilation/evaluation and tests.
+
+The architectural city selects each lot's window profile from `layerOptions.lots.attributesByLot` (explicit `windowStyle`, then `zone`, then seeded position). Its scene declares a Nishita environment and Cycles bounce/clamp settings for the [Vim3D Blender renderer](https://www.npmjs.com/package/@vim3d/blender):
+
+```sh
+pnpm scene city-builder-architectural --offline
+pnpm dlx @vim3d/blender@0.4.0 packages/sf-scenes/dist/city-builder-architectural.vim3d -o city.png
+```
 
 ## Update the Vim3D skills
 

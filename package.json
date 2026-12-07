@@ -14,6 +14,7 @@
     "check": "pnpm -r check",
     "test": "pnpm -r test",
     "scene": "pnpm --filter @sf-starter/scenes scene",
+    "view": "pnpm --filter @sf-starter/scenes run view",
     "render": "pnpm --filter @sf-starter/scenes render"
   }
 }

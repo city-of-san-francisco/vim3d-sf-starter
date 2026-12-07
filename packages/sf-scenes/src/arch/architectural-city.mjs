@@ -1,8 +1,9 @@
-import { facadeGeometry, wallFrame } from '../facade.mjs';
+import { wallFrame } from '../facade.mjs';
 import { ringArea } from '../meshes.mjs';
 import { geometryObject } from './building-base.mjs';
 import { offsetCurve } from './curve-offset.mjs';
 import { heightSampler } from './heightfield.mjs';
+import { selectWindowStyle, windowGeometry, windowStyles } from './window-styles.mjs';
 
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 const distance = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -52,46 +53,36 @@ function style(seed, name) {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
-function tier(footprint, base, floors, floorHeight, foundation, variant, bevelM, detail) {
+function tier(footprint, base, floors, floorHeight, foundation, variant, bevelM, detail, profile) {
   const ring = ringArea(footprint) > 0 ? footprint : [...footprint].reverse();
   const height = foundation + floors * floorHeight;
   const bounds = { primitive: 'extrude', footprint: chamfer(wallCorners(ring), bevelM), base, height };
   const layout = {
-    floors, floor_height: floorHeight, sill: foundation + 0.73,
-    width: [1.02, 1.33, 1.62][variant % 3],
-    height: [1.48, 1.64, 1.34][variant % 3],
-    spacing: [1.83, 2.18, 2.38][variant % 3], margin: 0.22, min_facet_width: 1.65,
-    depth: 0.18, mode: 'inset',
+    floors, floor_height: floorHeight, sill: foundation + profile.sill,
+    width: profile.width, height: Math.min(profile.height, floorHeight - profile.sill - 0.16),
+    spacing: profile.spacing, margin: 0.22, min_facet_width: 1.65,
+    depth: profile.depth, mode: 'inset',
   };
-  layout.height = Math.min(layout.height, floorHeight - 0.89);
-  const cut = detail && layout.height > 0;
+  const cut = detail && layout.height >= 0.35;
   const mass = cut ? { primitive: 'openings', ...layout, inputs: { base: bounds } } : bounds;
   const frame = mesh(), pane = mesh(), backing = mesh(), stone = mesh();
   for (const [i, a] of bounds.footprint.entries()) {
     const wall = wallFrame(a, bounds.footprint[(i + 1) % bounds.footprint.length]);
     if (!wall) continue;
     const { width: span } = wall;
-    const { width, spacing, margin, depth } = layout;
+    const { width, spacing, margin } = layout;
     if (cut && span >= Math.max(layout.min_facet_width, width + 2 * margin)) {
       const count = 1 + Math.floor((span - width - 2 * margin) / spacing);
       const start = (span - (count - 1) * spacing) / 2;
       const openings = Array.from({ length: floors }, (_, f) => Array.from({ length: count }, (_, j) => {
         const u = start + j * spacing, y = base + layout.sill + f * floorHeight;
-        return { u: [u - width / 2, u + width / 2], v: [y, y + layout.height],
-          mode: 'cut', depth: depth - 0.06, kind: 'window', doubleHung: variant % 3 === 0 };
+        return { u: [u - width / 2, u + width / 2], v: [y, y + layout.height] };
       })).flat();
-      const { trim, infill } = facadeGeometry(wall, base, base + height, openings,
-        { trimWidthM: 0.062, buildSiding: false });
-      append(frame, trim);
-      append(pane, infill);
-      append(backing, facadeGeometry(wall, base, base + height,
-        openings.map(opening => ({ ...opening, depth: depth - 0.012 })), { buildSiding: false }).infill);
-      if (variant % 3 !== 0) {
-        for (const { u: [l, r], v: [b, t] } of openings) {
-          const m = (l + r) / 2;
-          block(frame, wall, m - 0.027, m + 0.027, b + 0.04, t - 0.04, -0.13, -0.08);
-        }
-      }
+      const parts = windowGeometry(wall, openings, profile);
+      append(frame, parts.frame);
+      append(pane, parts.glass);
+      append(backing, parts.backing);
+      append(stone, parts.surround);
     }
     const roof = base + height;
     block(stone, wall, 0, span, roof - 0.17, roof + 0.04, -0.16, 0.105);
@@ -116,12 +107,12 @@ const surfaces = {
   bench: { color: '#67594a', roughness: 0.7 },
 };
 
-function surface(name, geometry, style) {
-  return { ...geometryObject(name, geometry, style.color), ...style };
+function surface(name, geometry, style, feature) {
+  return { ...geometryObject(name, geometry, style.color, feature), ...style };
 }
 
 export function articulateBuildings({ buildings, heightfield }, {
-  seed = 2007, floorHeightM = 2.65, bevelM = 0.085, detailBounds, setbackMinFloors = 6, finishes = {},
+  seed = 2007, floorHeightM = 2.65, bevelM = 0.085, detailBounds, setbackMinFloors = 6, finishes = {}, windowStylesByZone,
 } = {}) {
   if (!Number.isSafeInteger(seed) || !Number.isFinite(floorHeightM) || floorHeightM <= 0
     || !Number.isFinite(bevelM) || bevelM < 0 || !Number.isSafeInteger(setbackMinFloors) || setbackMinFloors < 2
@@ -133,15 +124,17 @@ export function articulateBuildings({ buildings, heightfield }, {
   const meshes = [];
   const glass = mesh(), backing = mesh(), metal = mesh(), stone = mesh();
   for (const building of buildings.meshes) {
-    const { name, geometry: shell, center: [x, z] } = building;
+    const { name, geometry: shell, center: [x, z], lot } = building;
     if (shell?.primitive !== 'extrude') {
       meshes.push(building);
       continue;
     }
     const variant = style(seed, name);
+    const windowStyle = selectWindowStyle(lot?.position ?? [x, z], seed, lot?.attributes, windowStylesByZone);
+    const profile = windowStyles[windowStyle];
     const detail = !detailBounds
       || (detailBounds[0] <= x && x <= detailBounds[2] && detailBounds[1] <= z && z <= detailBounds[3]);
-    const floors = Math.max(1, Math.round(shell.height / floorHeightM));
+    const floors = Math.max(1, Math.round(shell.height / (floorHeightM * profile.floorScale)));
     const datum = sampler?.sample([x, z]) ?? shell.base;
     const foundation = Math.max(0, Math.min(shell.height * 0.24, datum - shell.base));
     const h = (shell.height - foundation) / floors;
@@ -154,9 +147,10 @@ export function articulateBuildings({ buildings, heightfield }, {
       ...(setback ? [[ring.map(p => mix(p, [x, z], 0.17)), shell.base + shell.height - h, 1, 0]] : []),
     ];
     for (const [i, [footprint, base, count, plinth]] of stories.entries()) {
-      const { mass, pane, frame, backing: interior, stone: trim } = tier(footprint, base, count, h, plinth, variant, bevelM, detail);
+      const { mass, pane, frame, backing: interior, stone: trim } =
+        tier(footprint, base, count, h, plinth, variant, bevelM, detail, profile);
       const color = ['#ebe5dc', '#dbdad5', '#f0e7db', '#e5ddd4'][variant % 4];
-      meshes.push(surface(`${name}--mass-${i + 1}`, mass, { ...surfaces.concrete, color, ...finishes.concrete }));
+      meshes.push(surface(`${name}--mass-${i + 1}`, mass, { ...surfaces.concrete, color, ...finishes.concrete }, { windowStyle }));
       append(glass, pane);
       append(backing, interior);
       append(metal, frame);
