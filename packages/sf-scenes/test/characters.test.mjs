@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  ACCESSORY_STYLES,
+  ARCHETYPES,
+  BACKPACK_STYLES,
+  BUILDS,
+  HAIR_STYLES,
+  HAT_STYLES,
+  OUTERWEAR_STYLES,
+  PALETTES,
+  POSES,
+  SHOWCASE_LINEUP,
+  buildCharacter,
+  buildCharacterLineup,
+  facetedBox,
+  facetedDome,
+  facetedPrism,
+  signedMeshVolume,
+} from '../src/characters/index.mjs';
+import { executeDistrict } from '../src/map-graph.mjs';
+import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+
+test('low-poly primitives emit outward-facing flat-shaded meshes with positive volume', () => {
+  const primitives = [
+    facetedBox(0.4, 0.6, 0.3),
+    facetedBox(0.4, 0.6, 0.3, { origin: 'bottom', chamfer: 0.25 }),
+    facetedPrism(0.12, 0.12, 0.18, 0.18, 0.5, { sides: 6 }),
+    facetedDome(0.2, 0.15, 0.2, { sides: 8, bands: 3 }),
+  ];
+  for (const mesh of primitives) {
+    assert.equal(mesh.primitive, 'mesh');
+    assert.equal(mesh.smooth, undefined);
+    assert.ok(mesh.indices.length >= 12);
+    assert.ok(signedMeshVolume(mesh) > 0, `expected positive outward volume, got ${signedMeshVolume(mesh)}`);
+  }
+});
+
+test('every character archetype builds within PS2-era low-poly budget and rests cleanly on baseY', () => {
+  for (const [name, preset] of Object.entries(ARCHETYPES)) {
+    const built = buildCharacter({ archetype: name, baseY: 1.25, position: [2.5, -1.5], yawDeg: 25 });
+    assert.equal(built.id, name);
+    assert.ok(built.meshes.length >= 6, `${name} should emit distinct material buckets`);
+    assert.ok(built.stats.triangles >= 250 && built.stats.triangles <= 1800,
+      `${name} triangle count ${built.stats.triangles} outside PS2-era low-poly budget`);
+    assert.ok(Math.abs(built.stats.bounds.min[1] - 1.25) < 1e-4,
+      `${name} should ground cleanly at baseY=1.25, got minY=${built.stats.bounds.min[1]}`);
+    const expectedH = BUILDS[preset.build].heightM;
+    assert.ok(built.stats.heightM >= expectedH * 0.85 && built.stats.heightM <= expectedH * 1.22,
+      `${name} height ${built.stats.heightM}m out of range for ${expectedH}m build`);
+    for (const part of built.meshes) {
+      assert.equal(part.geometry.smooth, undefined, `${part.name} must stay flat-shaded`);
+      assert.ok(signedMeshVolume(part.geometry) > 0, `${part.name} must have outward winding`);
+    }
+  }
+});
+
+test('all parameterized parts, poses, builds, palettes, and custom overrides compose cleanly', () => {
+  for (const outerwear of OUTERWEAR_STYLES) {
+    const { meshes } = buildCharacter({ id: `ow-${outerwear}`, outerwear });
+    assert.ok(meshes.length > 0);
+  }
+  for (const hair of HAIR_STYLES) {
+    const { meshes } = buildCharacter({ id: `hair-${hair}`, hair, hat: 'none' });
+    assert.ok(meshes.length > 0);
+  }
+  for (const hat of HAT_STYLES) {
+    const { meshes } = buildCharacter({ id: `hat-${hat}`, hat });
+    assert.ok(meshes.length > 0);
+  }
+  for (const backpack of BACKPACK_STYLES) {
+    const { meshes } = buildCharacter({ id: `pack-${backpack}`, backpack });
+    assert.ok(meshes.length > 0);
+  }
+  for (const accessory of ACCESSORY_STYLES) {
+    const { stats } = buildCharacter({ id: `acc-${accessory}`, accessory, pose: accessory === 'skateboard-ride' ? 'skate-ride' : 'idle' });
+    assert.ok(Math.abs(stats.bounds.min[1]) < 1e-4, `${accessory} should ground at y=0`);
+  }
+  for (const pose of Object.keys(POSES)) {
+    const { stats } = buildCharacter({ id: `pose-${pose}`, pose });
+    assert.ok(Math.abs(stats.bounds.min[1]) < 1e-4, `pose ${pose} should ground at y=0`);
+  }
+  for (const palette of Object.keys(PALETTES)) {
+    const { meshes } = buildCharacter({ id: `pal-${palette}`, palette, colors: { outerwear: '#123456' } });
+    const jacket = meshes.find(m => m.name.endsWith('--outerwear'));
+    assert.equal(jacket.color, '#123456');
+  }
+});
+
+test('skateboard-ride grounds board wheels at baseY and places rider above deck', () => {
+  const built = buildCharacter({
+    id: 'skater-ride',
+    archetype: 'mission-skater',
+    pose: 'skate-ride',
+    accessory: 'skateboard-ride',
+    baseY: 2.0,
+  });
+  const boardParts = built.meshes.filter(m => m.name.includes('--board-'));
+  const sole = built.meshes.find(m => m.name.endsWith('--sole'));
+  assert.ok(boardParts.length >= 3);
+  assert.ok(sole);
+  const boardMinY = Math.min(...boardParts.map(m => m.boundsMeters.min[1]));
+  assert.ok(Math.abs(boardMinY - 2.0) < 1e-4);
+  assert.ok(sole.boundsMeters.min[1] > 2.05, 'rider soles should sit on top of skateboard deck');
+});
+
+test('invalid character parameters fail fast with descriptive errors', () => {
+  assert.throws(() => buildCharacter({ archetype: 'cyberpunk' }), /Unknown character archetype/);
+  assert.throws(() => buildCharacter({ pose: 'backflip' }), /Unknown character pose/);
+  assert.throws(() => buildCharacter({ outerwear: 'cape' }), /Unknown character outerwear/);
+  assert.throws(() => buildCharacter({ heightM: 5 }), /heightM/);
+  assert.throws(() => buildCharacter({ colors: { skin: 'red' } }), /Invalid hex color/);
+  assert.throws(() => buildCharacter({ id: 'Bad_ID' }), /Invalid character id/);
+});
+
+test('gen:character FBP node samples optional heightfield to ground character on sloped terrain', async () => {
+  const graph = {
+    name: 'terrain-character-test',
+    context: 'sf-map',
+    nodes: [
+      {
+        name: 'ground',
+        type: 'terrain:surface',
+        props: [{
+          name: 'options',
+          value: {
+            grid: { columns: 3, rows: 3, origin: [-10, -10], spacing: [10, 10], heights: [5, 5, 5, 5, 5, 5, 5, 5, 5] },
+            color: '#6f7c64',
+          },
+        }],
+      },
+      {
+        name: 'commuter',
+        type: 'gen:character',
+        props: [{ name: 'options', value: { archetype: 'fog-hoodie', position: [0, 0] } }],
+      },
+      { name: 'district', type: 'scene:compose' },
+    ],
+    edges: [
+      { src: { node: 'ground', port: 'heightfield' }, dst: { node: 'commuter', port: 'heightfield' } },
+      { src: { node: 'ground', port: 'layer' }, dst: { node: 'district', port: 'layers' } },
+      { src: { node: 'commuter', port: 'layer' }, dst: { node: 'district', port: 'layers' } },
+    ],
+  };
+  const { scenes } = await executeDistrict(graph, {}, { offline: true });
+  const characterLayer = scenes.get('district').find(layer => layer.id === 'commuter');
+  assert.ok(characterLayer);
+  const minY = Math.min(...characterLayer.meshes.map(m => m.boundsMeters.min[1]));
+  assert.ok(Math.abs(minY - 5) < 1e-4, `expected character grounded on 5m heightfield, got ${minY}`);
+});
+
+test('showcase character-lineup scenes compile and evaluate with all six variations', async () => {
+  const entries = await sceneEntries();
+  for (const name of ['character-lineup', 'character-lineup-closeup', 'character-lineup-rear']) {
+    assert.ok(entries.has(name), `missing scene entry ${name}`);
+    const text = await buildScene(name, entries.get(name), { offline: true });
+    const frame = checkScene(name, text);
+    for (const { id } of SHOWCASE_LINEUP) {
+      assert.ok(frame.objects.some(({ path }) => path.includes(`${id}--outerwear`)),
+        `${name} missing character ${id}`);
+    }
+  }
+  const lineup = buildCharacterLineup(SHOWCASE_LINEUP);
+  assert.equal(lineup.characters.length, 6);
+});

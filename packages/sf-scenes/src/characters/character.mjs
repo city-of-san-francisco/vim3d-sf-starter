@@ -1,0 +1,842 @@
+import { geometryBounds } from '../meshes.mjs';
+import {
+  ACCESSORY_STYLES,
+  ARCHETYPES,
+  BACKPACK_STYLES,
+  BUILDS,
+  HAIR_STYLES,
+  HAT_STYLES,
+  OUTERWEAR_STYLES,
+  PALETTES,
+  resolvePose,
+} from './catalog.mjs';
+import {
+  applyMat4,
+  chamferedRectRing,
+  facetedBox,
+  facetedDome,
+  facetedPrism,
+  loftRings,
+  mat4FromTRS,
+  mat4Identity,
+  mat4Multiply,
+  mat4RotateY,
+  mat4Translate,
+  mergeMeshes,
+  regularRing,
+  triangleCount,
+} from './mesh.mjs';
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const MATERIAL_FINISH = {
+  skin: { roughness: 0.9 },
+  hair: { roughness: 0.92 },
+  hat: { roughness: 0.94 },
+  outerwear: { roughness: 0.91 },
+  shirt: { roughness: 0.93 },
+  pants: { roughness: 0.95 },
+  shoes: { roughness: 0.86 },
+  sole: { roughness: 0.92 },
+  accent: { roughness: 0.86 },
+  pack: { roughness: 0.92 },
+  accessory: { roughness: 0.84 },
+  accessoryAccent: { roughness: 0.88 },
+  metal: { roughness: 0.52, metalness: 0.55 },
+  eye: { roughness: 0.45, metalness: 0.15 },
+  grip: { roughness: 0.96 },
+};
+
+function assertChoice(value, allowed, label) {
+  if (!allowed.includes(value)) {
+    throw new Error(`Unknown character ${label}: ${value} (expected one of ${allowed.join(', ')})`);
+  }
+}
+
+export function resolveCharacterSpec(options = {}) {
+  const archetypeName = options.archetype ?? 'fog-hoodie';
+  const preset = ARCHETYPES[archetypeName];
+  if (!preset) {
+    throw new Error(`Unknown character archetype: ${archetypeName}`);
+  }
+
+  const id = options.id ?? archetypeName;
+  if (typeof id !== 'string' || !VALID_ID.test(id)) {
+    throw new Error(`Invalid character id: ${id}`);
+  }
+
+  const buildName = options.build ?? preset.build;
+  const buildPreset = typeof buildName === 'string' ? BUILDS[buildName] : buildName;
+  if (!buildPreset) throw new Error(`Unknown character build: ${buildName}`);
+
+  const heightM = options.heightM ?? buildPreset.heightM;
+  if (!Number.isFinite(heightM) || heightM < 0.8 || heightM > 2.6) {
+    throw new Error(`Character heightM must be between 0.8 and 2.6, got ${heightM}`);
+  }
+
+  const build = {
+    heightM,
+    shoulderScale: options.shoulderScale ?? buildPreset.shoulderScale ?? 1,
+    torsoDepthScale: options.torsoDepthScale ?? buildPreset.torsoDepthScale ?? 1,
+    limbScale: options.limbScale ?? buildPreset.limbScale ?? 1,
+    headScale: options.headScale ?? buildPreset.headScale ?? 1,
+  };
+
+  const paletteSource = options.palette ?? preset.palette;
+  const basePalette = typeof paletteSource === 'string' ? PALETTES[paletteSource] : paletteSource;
+  if (!basePalette) throw new Error(`Unknown character palette: ${paletteSource}`);
+  const palette = {
+    ...PALETTES['fog-commuter'],
+    ...basePalette,
+    ...(options.colors ?? {}),
+    eye: '#1c1d22',
+    grip: '#202227',
+  };
+  for (const [slot, hex] of Object.entries(palette)) {
+    if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) {
+      throw new Error(`Invalid hex color for palette.${slot}: ${hex}`);
+    }
+  }
+
+  const outerwear = options.outerwear ?? preset.outerwear;
+  const hair = options.hair ?? preset.hair;
+  const hat = options.hat ?? preset.hat;
+  const backpack = options.backpack ?? preset.backpack;
+  const accessory = options.accessory ?? preset.accessory;
+  const sunglasses = options.sunglasses ?? preset.sunglasses ?? false;
+  const poseName = options.pose ?? preset.pose;
+
+  assertChoice(outerwear, OUTERWEAR_STYLES, 'outerwear');
+  assertChoice(hair, HAIR_STYLES, 'hair');
+  assertChoice(hat, HAT_STYLES, 'hat');
+  assertChoice(backpack, BACKPACK_STYLES, 'backpack');
+  assertChoice(accessory, ACCESSORY_STYLES, 'accessory');
+
+  const pose = resolvePose(poseName, options.poseOverrides);
+  const position = options.position ?? [0, 0];
+  if (!Array.isArray(position) || position.length !== 2 || !position.every(Number.isFinite)) {
+    throw new Error('Character position must be a finite [x, z] pair');
+  }
+  const baseY = options.baseY ?? 0;
+  const yawDeg = options.yawDeg ?? 0;
+  if (!Number.isFinite(baseY) || !Number.isFinite(yawDeg)) {
+    throw new Error('Character baseY and yawDeg must be finite numbers');
+  }
+
+  return {
+    id,
+    archetype: archetypeName,
+    build,
+    palette,
+    outerwear,
+    hair,
+    hat,
+    backpack,
+    accessory,
+    sunglasses,
+    poseName,
+    pose,
+    position,
+    baseY,
+    yawDeg,
+  };
+}
+
+function jointMatrix(parent, offset, rot) {
+  return mat4Multiply(parent, mat4FromTRS({ translate: offset, rotate: rot }));
+}
+
+function buildHeadGeometry(addPart, headM, headW, headH, headD, spec) {
+  // Angular early-2000s PS2 facial geometry: sharp jawline, defined cheekbones, subtle brow ridge
+  const headMesh = loftRings([
+    { y: 0, ring: chamferedRectRing(headW * 0.28, headD * 0.34, 0.36, 0, headD * 0.08) },
+    { y: headH * 0.2, ring: chamferedRectRing(headW * 0.43, headD * 0.46, 0.28, 0, headD * 0.05) },
+    { y: headH * 0.56, ring: chamferedRectRing(headW * 0.5, headD * 0.5, 0.24, 0, headD * 0.02) },
+    { y: headH * 0.72, ring: chamferedRectRing(headW * 0.49, headD * 0.52, 0.24, 0, headD * 0.04) },
+    { y: headH * 0.9, ring: chamferedRectRing(headW * 0.44, headD * 0.46, 0.3) },
+    { y: headH, ring: chamferedRectRing(headW * 0.26, headD * 0.28, 0.36) },
+  ]);
+  addPart('skin', applyMat4(headMesh, headM));
+
+  // Angular nose bridge on +Z
+  const nose = loftRings([
+    { y: headH * 0.36, ring: chamferedRectRing(headW * 0.075, headD * 0.11, 0.22, 0, headD * 0.54) },
+    { y: headH * 0.56, ring: chamferedRectRing(headW * 0.05, headD * 0.05, 0.22, 0, headD * 0.49) },
+  ]);
+  addPart('skin', applyMat4(nose, headM));
+
+  // Subtle angular mouth plane
+  const mouth = facetedBox(headW * 0.24, headH * 0.032, headD * 0.04);
+  addPart('hair', applyMat4(mouth, mat4Multiply(headM, mat4Translate(0, headH * 0.22, headD * 0.48))));
+
+  // Ears
+  for (const side of [-1, 1]) {
+    const ear = facetedBox(headW * 0.09, headH * 0.21, headD * 0.14, { chamfer: 0.22 });
+    addPart('skin', applyMat4(ear, mat4Multiply(headM, mat4Translate(side * headW * 0.5, headH * 0.48, -headD * 0.04))));
+  }
+
+  // Eyes or wrap-around Y2K shades
+  if (spec.sunglasses) {
+    for (const side of [-1, 1]) {
+      const lens = facetedBox(headW * 0.36, headH * 0.145, headD * 0.09, { chamfer: 0.24 });
+      addPart('eye', applyMat4(lens, mat4Multiply(headM, mat4FromTRS({
+        translate: [side * headW * 0.21, headH * 0.57, headD * 0.52], rotate: [0, side * -8, 0],
+      }))));
+      const arm = facetedBox(headW * 0.05, headH * 0.048, headD * 0.54);
+      addPart('eye', applyMat4(arm, mat4Multiply(headM, mat4Translate(side * headW * 0.48, headH * 0.58, headD * 0.24))));
+    }
+    const bridge = facetedBox(headW * 0.15, headH * 0.045, headD * 0.06);
+    addPart('eye', applyMat4(bridge, mat4Multiply(headM, mat4Translate(0, headH * 0.59, headD * 0.53))));
+  } else {
+    for (const side of [-1, 1]) {
+      const eye = facetedBox(headW * 0.115, headH * 0.072, headD * 0.05);
+      addPart('eye', applyMat4(eye, mat4Multiply(headM, mat4Translate(side * headW * 0.19, headH * 0.56, headD * 0.5))));
+      const brow = facetedBox(headW * 0.17, headH * 0.038, headD * 0.06);
+      addPart('hair', applyMat4(brow, mat4Multiply(headM, mat4FromTRS({
+        translate: [side * headW * 0.19, headH * 0.64, headD * 0.51], rotate: [0, 0, side * -5],
+      }))));
+    }
+  }
+}
+
+function buildHairAndHat(addPart, headM, headW, headH, headD, spec) {
+  const hasHat = spec.hat !== 'none';
+  const rx = headW * 0.54;
+  const rz = headD * 0.55;
+
+  // Hair base (tucked slightly lower/tighter when wearing a hat to avoid clipping)
+  if (spec.hair === 'afro' && !hasHat) {
+    const afro = facetedDome(headW * 0.72, headH * 0.58, headD * 0.72, {
+      sides: 8, bands: 4, endPitch: Math.PI * 0.68, phaseDeg: 22.5,
+    });
+    addPart('hair', applyMat4(afro, mat4Multiply(headM, mat4Translate(0, headH * 0.62, -headD * 0.06))));
+  } else {
+    // Crown & back hair cap (tucked tighter under hats so hair never pokes through)
+    const capScale = hasHat ? 0.92 : 1.0;
+    const topY = hasHat ? headH * 0.78 : headH * 1.07;
+    const cap = loftRings([
+      { y: headH * 0.42, ring: chamferedRectRing(rx * 0.96 * capScale, rz * 0.96 * capScale, 0.28, 0, -headD * 0.08) },
+      { y: headH * 0.72, ring: chamferedRectRing(rx * 1.03 * capScale, rz * 1.03 * capScale, 0.28, 0, -headD * 0.04) },
+      { y: topY, ring: chamferedRectRing(rx * 0.68 * capScale, rz * 0.7 * capScale, 0.34, 0, -headD * 0.03) },
+    ]);
+    addPart('hair', applyMat4(cap, headM));
+
+    if (!hasHat && spec.hair === 'short') {
+      const bangs = facetedBox(headW * 0.84, headH * 0.16, headD * 0.22, { chamfer: 0.22 });
+      addPart('hair', applyMat4(bangs, mat4Multiply(headM, mat4FromTRS({
+        translate: [0, headH * 0.85, headD * 0.42], rotate: [-12, 0, 4],
+      }))));
+    }
+
+    if (spec.hair === 'bob' || spec.hair === 'long') {
+      const drop = spec.hair === 'long' ? headH * 0.72 : headH * 0.26;
+      const backCurtain = loftRings([
+        { y: headH * 0.24 - drop, ring: chamferedRectRing(rx * 0.92, headD * 0.22, 0.25, 0, -headD * 0.44) },
+        { y: headH * 0.62, ring: chamferedRectRing(rx * 1.02, headD * 0.28, 0.25, 0, -headD * 0.36) },
+      ]);
+      addPart('hair', applyMat4(backCurtain, headM));
+      for (const side of [-1, 1]) {
+        const lock = loftRings([
+          { y: headH * 0.26 - drop * 0.8, ring: chamferedRectRing(headW * 0.14, headD * 0.22, 0.25, side * headW * 0.48, -headD * 0.08) },
+          { y: headH * 0.72, ring: chamferedRectRing(headW * 0.16, headD * 0.28, 0.25, side * headW * 0.48, -headD * 0.06) },
+        ]);
+        addPart('hair', applyMat4(lock, headM));
+      }
+    }
+
+    if (spec.hair === 'ponytail') {
+      const tie = facetedPrism(headW * 0.13, headW * 0.13, headW * 0.13, headW * 0.13, headH * 0.08, { sides: 6 });
+      addPart('accent', applyMat4(tie, mat4Multiply(headM, mat4FromTRS({
+        translate: [0, headH * 0.56, -headD * 0.58], rotate: [-70, 0, 0],
+      }))));
+      const tail = loftRings([
+        { y: -headH * 0.52, ring: regularRing(headW * 0.11, headW * 0.11, 6) },
+        { y: -headH * 0.18, ring: regularRing(headW * 0.2, headW * 0.18, 6) },
+        { y: 0, ring: regularRing(headW * 0.12, headW * 0.12, 6) },
+      ]);
+      addPart('hair', applyMat4(tail, mat4Multiply(headM, mat4FromTRS({
+        translate: [0, headH * 0.56, -headD * 0.62], rotate: [26, 0, 0],
+      }))));
+    }
+  }
+
+  // Headwear
+  if (spec.hat === 'beanie') {
+    const hatM = mat4Multiply(headM, mat4FromTRS({ translate: [0, headH * 0.72, -headD * 0.05], rotate: [-12, 0, 0] }));
+    const cuff = loftRings([
+      { y: -headH * 0.04, ring: chamferedRectRing(headW * 0.57, headD * 0.58, 0.3) },
+      { y: headH * 0.14, ring: chamferedRectRing(headW * 0.58, headD * 0.59, 0.3) },
+    ]);
+    const crown = loftRings([
+      { y: headH * 0.12, ring: regularRing(headW * 0.54, headD * 0.55, 8, 22.5) },
+      { y: headH * 0.36, ring: regularRing(headW * 0.44, headD * 0.45, 8, 22.5) },
+      { y: headH * 0.52, ring: regularRing(headW * 0.18, headD * 0.18, 8, 22.5) },
+    ]);
+    addPart('hat', applyMat4(cuff, hatM));
+    addPart('hat', applyMat4(crown, hatM));
+  } else if (spec.hat === 'cap' || spec.hat === 'cap-backwards') {
+    const dir = spec.hat === 'cap-backwards' ? -1 : 1;
+    const hatM = mat4Multiply(headM, mat4FromTRS({ translate: [0, headH * 0.65, headD * 0.02], rotate: [dir * -3, 0, 0] }));
+    const crown = loftRings([
+      { y: 0, ring: chamferedRectRing(headW * 0.57, headD * 0.6, 0.28) },
+      { y: headH * 0.22, ring: chamferedRectRing(headW * 0.56, headD * 0.59, 0.32) },
+      { y: headH * 0.38, ring: regularRing(headW * 0.44, headD * 0.46, 8, 22.5) },
+      { y: headH * 0.46, ring: regularRing(headW * 0.16, headD * 0.16, 8, 22.5) },
+    ]);
+    addPart('hat', applyMat4(crown, hatM));
+    const brim = facetedBox(headW * 1.0, headH * 0.06, headD * 0.64, { chamfer: 0.28 });
+    addPart('hat', applyMat4(brim, mat4Multiply(hatM, mat4FromTRS({
+      translate: [0, headH * 0.04, dir * headD * 0.64], rotate: [dir * 8, 0, 0],
+    }))));
+    const button = facetedBox(headW * 0.12, headH * 0.06, headW * 0.12);
+    addPart('accent', applyMat4(button, mat4Multiply(hatM, mat4Translate(0, headH * 0.46, 0))));
+  } else if (spec.hat === 'bucket') {
+    const hatM = mat4Multiply(headM, mat4Translate(0, headH * 0.72, 0));
+    const crown = loftRings([
+      { y: 0, ring: regularRing(headW * 0.58, headD * 0.59, 8, 22.5) },
+      { y: headH * 0.34, ring: regularRing(headW * 0.48, headD * 0.49, 8, 22.5) },
+    ]);
+    const brim = loftRings([
+      { y: -headH * 0.1, ring: regularRing(headW * 0.84, headD * 0.85, 8, 22.5) },
+      { y: headH * 0.02, ring: regularRing(headW * 0.58, headD * 0.59, 8, 22.5) },
+    ]);
+    addPart('hat', applyMat4(crown, hatM));
+    addPart('hat', applyMat4(brim, hatM));
+    const band = loftRings([
+      { y: headH * 0.02, ring: regularRing(headW * 0.59, headD * 0.6, 8, 22.5) },
+      { y: headH * 0.09, ring: regularRing(headW * 0.57, headD * 0.58, 8, 22.5) },
+    ]);
+    addPart('accent', applyMat4(band, hatM));
+  } else if (spec.hat === 'helmet') {
+    const hatM = mat4Multiply(headM, mat4FromTRS({ translate: [0, headH * 0.68, -headD * 0.03], rotate: [-4, 0, 0] }));
+    const shell = loftRings([
+      { y: 0, ring: chamferedRectRing(headW * 0.62, headD * 0.68, 0.32, 0, -headD * 0.05) },
+      { y: headH * 0.22, ring: chamferedRectRing(headW * 0.64, headD * 0.72, 0.32, 0, -headD * 0.08) },
+      { y: headH * 0.44, ring: chamferedRectRing(headW * 0.46, headD * 0.52, 0.34, 0, -headD * 0.05) },
+      { y: headH * 0.52, ring: chamferedRectRing(headW * 0.22, headD * 0.26, 0.36) },
+    ]);
+    addPart('hat', applyMat4(shell, hatM));
+    const visor = facetedBox(headW * 0.86, headH * 0.05, headD * 0.34, { chamfer: 0.26 });
+    addPart('accent', applyMat4(visor, mat4Multiply(hatM, mat4FromTRS({
+      translate: [0, headH * 0.05, headD * 0.58], rotate: [10, 0, 0],
+    }))));
+  }
+}
+
+function buildTorsoAndOuterwear(addPart, torsoM, pelvisM, dims, spec) {
+  const { torsoH, shoulderHalfW, waistHalfW, torsoD, pelvisH, hipHalfW } = dims;
+
+  // Pelvis block (pants)
+  const pelvisMesh = loftRings([
+    { y: -pelvisH * 0.5, ring: chamferedRectRing(hipHalfW * 0.96, torsoD * 0.48, 0.26) },
+    { y: pelvisH * 0.5, ring: chamferedRectRing(waistHalfW * 1.02, torsoD * 0.46, 0.26) },
+  ]);
+  addPart('pants', applyMat4(pelvisMesh, pelvisM));
+
+  if (spec.outerwear === 'hoodie') {
+    const body = loftRings([
+      { y: -torsoH * 0.14, ring: chamferedRectRing(waistHalfW * 1.15, torsoD * 0.57, 0.26) },
+      { y: torsoH * 0.18, ring: chamferedRectRing(waistHalfW * 1.12, torsoD * 0.56, 0.25) },
+      { y: torsoH * 0.86, ring: chamferedRectRing(shoulderHalfW * 1.04, torsoD * 0.58, 0.25) },
+      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.86, torsoD * 0.48, 0.28) },
+    ]);
+    addPart('outerwear', applyMat4(body, torsoM));
+    // Kangaroo pocket
+    const pocket = facetedBox(waistHalfW * 1.45, torsoH * 0.32, torsoD * 0.18, { chamfer: 0.24 });
+    addPart('outerwear', applyMat4(pocket, mat4Multiply(torsoM, mat4Translate(0, torsoH * 0.14, torsoD * 0.52))));
+    // Sculpted resting hood at back of neck
+    const hood = loftRings([
+      { y: torsoH * 0.72, ring: chamferedRectRing(shoulderHalfW * 0.56, torsoD * 0.34, 0.3, 0, -torsoD * 0.46) },
+      { y: torsoH * 1.08, ring: chamferedRectRing(shoulderHalfW * 0.46, torsoD * 0.3, 0.3, 0, -torsoD * 0.32) },
+    ]);
+    addPart('outerwear', applyMat4(hood, torsoM));
+    // Drawstrings
+    for (const side of [-1, 1]) {
+      const cord = facetedBox(torsoD * 0.055, torsoH * 0.3, torsoD * 0.05);
+      addPart('accent', applyMat4(cord, mat4Multiply(torsoM, mat4Translate(side * shoulderHalfW * 0.2, torsoH * 0.72, torsoD * 0.58))));
+    }
+  } else if (spec.outerwear === 'jacket' || spec.outerwear === 'coat') {
+    const isCoat = spec.outerwear === 'coat';
+    const hemY = isCoat ? -torsoH * 0.52 : -torsoH * 0.1;
+    const hemFlare = isCoat ? 1.16 : 1.0;
+    // Inner shirt core visible down the front opening
+    const inner = loftRings([
+      { y: -torsoH * 0.08, ring: chamferedRectRing(waistHalfW * 0.96, torsoD * 0.47, 0.24) },
+      { y: torsoH * 0.92, ring: chamferedRectRing(shoulderHalfW * 0.9, torsoD * 0.49, 0.24) },
+      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.72, torsoD * 0.42, 0.26) },
+    ]);
+    addPart('shirt', applyMat4(inner, torsoM));
+
+    // Left & right jacket panels + back wrap
+    const backShell = loftRings([
+      { y: hemY, ring: chamferedRectRing(waistHalfW * 1.18 * hemFlare, torsoD * 0.38 * hemFlare, 0.24, 0, -torsoD * (isCoat ? 0.28 : 0.22)) },
+      { y: torsoH * 0.88, ring: chamferedRectRing(shoulderHalfW * 1.06, torsoD * 0.38, 0.24, 0, -torsoD * 0.2) },
+      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.92, torsoD * 0.34, 0.26, 0, -torsoD * 0.16) },
+    ]);
+    addPart('outerwear', applyMat4(backShell, torsoM));
+
+    for (const side of [-1, 1]) {
+      const panelW = shoulderHalfW * 0.68;
+      const panel = loftRings([
+        { y: hemY, ring: chamferedRectRing(panelW * 0.52 * hemFlare, torsoD * 0.34 * hemFlare, 0.2, side * (waistHalfW * 0.76 * hemFlare), torsoD * (isCoat ? 0.34 : 0.24)) },
+        { y: torsoH * 0.88, ring: chamferedRectRing(panelW * 0.54, torsoD * 0.34, 0.2, side * (shoulderHalfW * 0.66), torsoD * 0.24) },
+        { y: torsoH, ring: chamferedRectRing(panelW * 0.48, torsoD * 0.3, 0.2, side * (shoulderHalfW * 0.58), torsoD * 0.2) },
+      ]);
+      addPart('outerwear', applyMat4(panel, torsoM));
+      // Lapel / collar accent
+      const lapel = facetedBox(shoulderHalfW * 0.24, torsoH * 0.28, torsoD * 0.12, { chamfer: 0.2 });
+      addPart('accent', applyMat4(lapel, mat4Multiply(torsoM, mat4FromTRS({
+        translate: [side * shoulderHalfW * 0.34, torsoH * 0.86, torsoD * 0.54], rotate: [0, 0, side * -14],
+      }))));
+    }
+    // Upturned collar at back of neck
+    const collar = loftRings([
+      { y: torsoH * 0.94, ring: chamferedRectRing(shoulderHalfW * 0.52, torsoD * 0.36, 0.28, 0, -torsoD * 0.14) },
+      { y: torsoH * 1.12, ring: chamferedRectRing(shoulderHalfW * 0.56, torsoD * 0.4, 0.28, 0, -torsoD * 0.16) },
+    ]);
+    addPart('outerwear', applyMat4(collar, torsoM));
+  } else if (spec.outerwear === 'puffer') {
+    // Inner long-sleeve shirt base
+    const inner = loftRings([
+      { y: -torsoH * 0.06, ring: chamferedRectRing(waistHalfW * 0.98, torsoD * 0.48, 0.24) },
+      { y: torsoH * 0.95, ring: chamferedRectRing(shoulderHalfW * 0.92, torsoD * 0.5, 0.24) },
+    ]);
+    addPart('shirt', applyMat4(inner, torsoM));
+    // 3 quilted horizontal puffer baffles
+    for (let b = 0; b < 3; b++) {
+      const y0 = torsoH * (0.0 + b * 0.32);
+      const yMid = y0 + torsoH * 0.16;
+      const y1 = y0 + torsoH * 0.31;
+      const t = b / 2;
+      const w = waistHalfW * (1.16 * (1 - t) + 1.06 * t) + (shoulderHalfW - waistHalfW) * t;
+      const d = torsoD * 0.64;
+      const baffle = loftRings([
+        { y: y0, ring: chamferedRectRing(w * 0.92, d * 0.86, 0.28) },
+        { y: yMid, ring: chamferedRectRing(w * 1.04, d, 0.28) },
+        { y: y1, ring: chamferedRectRing(w * 0.94, d * 0.88, 0.28) },
+      ]);
+      addPart('outerwear', applyMat4(baffle, torsoM));
+    }
+    // High puffer collar
+    const collar = loftRings([
+      { y: torsoH * 0.94, ring: chamferedRectRing(shoulderHalfW * 0.54, torsoD * 0.46, 0.3) },
+      { y: torsoH * 1.12, ring: chamferedRectRing(shoulderHalfW * 0.56, torsoD * 0.48, 0.3) },
+    ]);
+    addPart('outerwear', applyMat4(collar, torsoM));
+  } else {
+    // Clean tee
+    const tee = loftRings([
+      { y: -torsoH * 0.08, ring: chamferedRectRing(waistHalfW * 1.05, torsoD * 0.5, 0.26) },
+      { y: torsoH * 0.88, ring: chamferedRectRing(shoulderHalfW * 0.98, torsoD * 0.52, 0.26) },
+      { y: torsoH, ring: chamferedRectRing(shoulderHalfW * 0.8, torsoD * 0.44, 0.28) },
+    ]);
+    addPart('outerwear', applyMat4(tee, torsoM));
+  }
+}
+
+function buildBackpack(addPart, torsoM, dims, spec) {
+  if (spec.backpack === 'none') return;
+  const { torsoH, shoulderHalfW, torsoD } = dims;
+
+  if (spec.backpack === 'daypack' || spec.backpack === 'courier') {
+    const isCourier = spec.backpack === 'courier';
+    const packW = shoulderHalfW * (isCourier ? 1.48 : 1.38);
+    const packH = torsoH * (isCourier ? 1.06 : 0.82);
+    const packD = torsoD * (isCourier ? 0.72 : 0.64);
+    const packBaseY = torsoH * (isCourier ? 0.1 : 0.14);
+
+    const packBody = loftRings([
+      { y: packBaseY, ring: chamferedRectRing(packW * 0.5, packD * 0.5, 0.26) },
+      { y: packBaseY + packH * 0.72, ring: chamferedRectRing(packW * 0.48, packD * 0.46, 0.26) },
+      { y: packBaseY + packH, ring: chamferedRectRing(packW * (isCourier ? 0.46 : 0.36), packD * (isCourier ? 0.38 : 0.34), 0.28) },
+    ]);
+    const packM = mat4Multiply(torsoM, mat4Translate(0, 0, -(torsoD * 0.56 + packD * 0.46)));
+    addPart('pack', applyMat4(packBody, packM));
+
+    if (isCourier) {
+      // Roll-top flap & buckle stripe
+      const flap = facetedBox(packW * 0.92, torsoH * 0.14, packD * 0.82, { chamfer: 0.22 });
+      addPart('accent', applyMat4(flap, mat4Multiply(packM, mat4Translate(0, packBaseY + packH * 0.96, -packD * 0.05))));
+    } else {
+      // Front lower pouch
+      const pouch = facetedBox(packW * 0.76, packH * 0.38, packD * 0.34, { chamfer: 0.24 });
+      addPart('accent', applyMat4(pouch, mat4Multiply(packM, mat4Translate(0, packBaseY + packH * 0.24, -packD * 0.52))));
+    }
+
+    // Shoulder straps over the front
+    for (const side of [-1, 1]) {
+      const strapFront = facetedBox(shoulderHalfW * 0.18, torsoH * 0.74, torsoD * 0.08);
+      addPart('pack', applyMat4(strapFront, mat4Multiply(torsoM, mat4Translate(side * shoulderHalfW * 0.62, torsoH * 0.56, torsoD * 0.56))));
+      const strapTop = facetedBox(shoulderHalfW * 0.18, torsoH * 0.09, torsoD * 1.18);
+      addPart('pack', applyMat4(strapTop, mat4Multiply(torsoM, mat4Translate(side * shoulderHalfW * 0.62, torsoH * 0.97, 0))));
+    }
+  } else if (spec.backpack === 'messenger') {
+    // Diagonal cross-body strap
+    const strap = facetedBox(shoulderHalfW * 0.2, torsoH * 1.38, torsoD * 1.18, { chamfer: 0.15 });
+    addPart('pack', applyMat4(strap, mat4Multiply(torsoM, mat4FromTRS({
+      translate: [0, torsoH * 0.44, 0], rotate: [0, 0, 32],
+    }))));
+    // Hip satchel on character's right (-X)
+    const bag = facetedBox(torsoD * 0.46, torsoH * 0.58, torsoD * 1.18, { chamfer: 0.22 });
+    addPart('pack', applyMat4(bag, mat4Multiply(torsoM, mat4FromTRS({
+      translate: [-(shoulderHalfW * 0.98 + torsoD * 0.16), -torsoH * 0.08, -torsoD * 0.08], rotate: [0, 0, -6],
+    }))));
+    const flap = facetedBox(torsoD * 0.5, torsoH * 0.22, torsoD * 1.2, { chamfer: 0.2 });
+    addPart('accent', applyMat4(flap, mat4Multiply(torsoM, mat4FromTRS({
+      translate: [-(shoulderHalfW * 0.98 + torsoD * 0.18), torsoH * 0.12, -torsoD * 0.08], rotate: [0, 0, -6],
+    }))));
+  }
+}
+
+function buildSkateboard(addPart, boardM, H) {
+  const deckLen = 0.46 * H; // ~81 cm
+  const deckW = 0.125 * H; // ~22 cm
+  const deckThick = 0.011 * H;
+  const wheelR = 0.019 * H;
+  const wheelW = 0.016 * H;
+  const truckH = 0.026 * H;
+  const wheelY = wheelR;
+  const deckY = wheelY + truckH;
+
+  // Flat deck center (along Z in board local space: +Z nose, -Z tail)
+  const centerDeck = facetedBox(deckW, deckThick, deckLen * 0.64, { chamfer: 0.18 });
+  addPart('accessory', applyMat4(centerDeck, mat4Multiply(boardM, mat4Translate(0, deckY, 0))));
+  const grip = facetedBox(deckW * 0.94, deckThick * 0.35, deckLen * 0.62, { chamfer: 0.18 });
+  addPart('grip', applyMat4(grip, mat4Multiply(boardM, mat4Translate(0, deckY + deckThick * 0.55, 0))));
+
+  // Upturned nose & tail kicktails
+  for (const dir of [-1, 1]) {
+    const kickM = mat4Multiply(boardM, mat4FromTRS({
+      translate: [0, deckY + deckThick * 0.5, dir * deckLen * 0.38],
+      rotate: [dir * -18, 0, 0],
+    }));
+    const kick = facetedBox(deckW * 0.9, deckThick, deckLen * 0.22, { chamfer: 0.32 });
+    addPart('accessory', applyMat4(kick, kickM));
+    const kickGrip = facetedBox(deckW * 0.84, deckThick * 0.35, deckLen * 0.2, { chamfer: 0.32 });
+    addPart('grip', applyMat4(kickGrip, mat4Multiply(kickM, mat4Translate(0, deckThick * 0.52, 0))));
+  }
+
+  // Two metallic trucks + 4 faceted wheels
+  for (const dir of [-1, 1]) {
+    const zTruck = dir * deckLen * 0.26;
+    const baseplate = facetedBox(deckW * 0.38, truckH * 0.9, deckLen * 0.07);
+    addPart('metal', applyMat4(baseplate, mat4Multiply(boardM, mat4Translate(0, deckY - truckH * 0.5, zTruck))));
+    const axle = facetedBox(deckW * 0.96, wheelR * 0.45, wheelR * 0.45);
+    addPart('metal', applyMat4(axle, mat4Multiply(boardM, mat4Translate(0, wheelY, zTruck))));
+    for (const side of [-1, 1]) {
+      const wheel = facetedPrism(wheelR, wheelR, wheelR, wheelR, wheelW, { sides: 6, origin: 'center' });
+      const wheelM = mat4Multiply(boardM, mat4FromTRS({
+        translate: [side * deckW * 0.44, wheelY, zTruck],
+        rotate: [0, 0, 90],
+      }));
+      addPart('accessoryAccent', applyMat4(wheel, wheelM));
+    }
+  }
+}
+
+function buildCoffeeCup(addPart, handM, H) {
+  const cupH = 0.075 * H;
+  const rBot = 0.017 * H;
+  const rTop = 0.024 * H;
+  // Held upright slightly forward of palm
+  const cupM = mat4Multiply(handM, mat4FromTRS({
+    translate: [0, -0.025 * H, 0.025 * H],
+    rotate: [82, 0, 0],
+  }));
+  const body = facetedPrism(rBot, rBot, rTop, rTop, cupH, { sides: 8, origin: 'center' });
+  addPart('accessory', applyMat4(body, cupM));
+  const sleeve = facetedPrism(rBot * 1.12, rBot * 1.12, rTop * 0.94, rTop * 0.94, cupH * 0.44, { sides: 8, origin: 'center' });
+  addPart('accessoryAccent', applyMat4(sleeve, mat4Multiply(cupM, mat4Translate(0, -cupH * 0.04, 0))));
+  const lid = facetedPrism(rTop * 1.08, rTop * 1.08, rTop * 1.04, rTop * 1.04, cupH * 0.16, { sides: 8, origin: 'bottom' });
+  addPart('accessory', applyMat4(lid, mat4Multiply(cupM, mat4Translate(0, cupH * 0.48, 0))));
+}
+
+function buildTote(addPart, handM, H) {
+  const bagW = 0.075 * H;
+  const bagH = 0.21 * H;
+  const bagD = 0.19 * H;
+  const toteM = mat4Multiply(handM, mat4Translate(-0.02 * H, -0.14 * H, 0));
+  const bag = facetedBox(bagW, bagH, bagD, { chamfer: 0.18 });
+  addPart('accessory', applyMat4(bag, toteM));
+  const stripe = facetedBox(bagW * 1.04, bagH * 0.22, bagD * 1.02, { chamfer: 0.18 });
+  addPart('accessoryAccent', applyMat4(stripe, mat4Multiply(toteM, mat4Translate(0, bagH * 0.18, 0))));
+  // Loop handles
+  for (const dz of [-1, 1]) {
+    const strap = facetedBox(bagW * 0.22, 0.095 * H, 0.014 * H);
+    addPart('accessoryAccent', applyMat4(strap, mat4Multiply(toteM, mat4Translate(0, bagH * 0.68, dz * bagD * 0.26))));
+  }
+}
+
+/**
+ * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Vim3D mesh descriptors.
+ * Feet (or skateboard wheels) are automatically grounded cleanly at `baseY`.
+ */
+export function buildCharacter(options = {}) {
+  const spec = resolveCharacterSpec(options);
+  const { id, build, palette, pose, position, baseY, yawDeg } = spec;
+  const H = build.heightM;
+
+  const dims = {
+    H,
+    footH: 0.062 * H,
+    shinL: 0.228 * H,
+    thighL: 0.232 * H,
+    pelvisH: 0.078 * H,
+    torsoH: 0.246 * H,
+    neckH: 0.034 * H,
+    headH: 0.12 * H * build.headScale,
+    headW: 0.096 * H * build.headScale,
+    headD: 0.104 * H * build.headScale,
+    shoulderHalfW: 0.118 * H * build.shoulderScale,
+    waistHalfW: 0.076 * H * build.shoulderScale,
+    hipHalfW: 0.085 * H * build.shoulderScale,
+    torsoD: 0.114 * H * build.torsoDepthScale,
+    upperArmL: 0.166 * H,
+    forearmL: 0.15 * H,
+    handL: 0.06 * H,
+    armR: 0.03 * H * build.limbScale,
+    legR: 0.045 * H * build.limbScale,
+  };
+
+  // Compute skeleton joint hierarchy in character-local space (pelvis centered near hip height)
+  const hipCenterY = dims.footH + dims.shinL + dims.thighL;
+  const rootM = mat4Identity();
+  const pelvisM = jointMatrix(rootM, [0, hipCenterY, 0], pose.pelvis);
+  const torsoM = jointMatrix(pelvisM, [0, dims.pelvisH * 0.5, 0], pose.torso);
+  const neckM = mat4Multiply(torsoM, mat4Translate(0, dims.torsoH, 0));
+  const headM = jointMatrix(neckM, [0, dims.neckH, 0], pose.head);
+
+  const buckets = new Map();
+  const addPart = (slot, mesh) => {
+    if (!buckets.has(slot)) buckets.set(slot, []);
+    buckets.get(slot).push(mesh);
+  };
+
+  // Neck
+  const neckMesh = facetedPrism(dims.headW * 0.24, dims.headD * 0.24, dims.headW * 0.22, dims.headD * 0.22, dims.neckH * 1.35, {
+    sides: 6, origin: 'bottom',
+  });
+  addPart('skin', applyMat4(neckMesh, mat4Multiply(neckM, mat4Translate(0, -dims.neckH * 0.2, 0))));
+
+  // Head, hair & hat
+  buildHeadGeometry(addPart, headM, dims.headW, dims.headH, dims.headD, spec);
+  buildHairAndHat(addPart, headM, dims.headW, dims.headH, dims.headD, spec);
+
+  // Torso, outerwear & backpack
+  buildTorsoAndOuterwear(addPart, torsoM, pelvisM, dims, spec);
+  buildBackpack(addPart, torsoM, dims, spec);
+
+  // Arms (left = +1/+X, right = -1/-X)
+  const sleeveSlot = spec.outerwear === 'puffer' ? 'shirt' : 'outerwear';
+  const shortSleeve = spec.outerwear === 'tee';
+  const handMatrices = {};
+
+  for (const [sideName, sign, shRot, elRot] of [
+    ['L', 1, pose.shoulderL, pose.elbowL],
+    ['R', -1, pose.shoulderR, pose.elbowR],
+  ]) {
+    const shM = jointMatrix(torsoM, [sign * (dims.shoulderHalfW + dims.armR * 0.45), dims.torsoH * 0.88, 0], shRot);
+    const elM = jointMatrix(shM, [0, -dims.upperArmL, 0], elRot);
+    const haM = mat4Multiply(elM, mat4Translate(0, -dims.forearmL, 0));
+    handMatrices[sideName] = haM;
+
+    // Shoulder cap + overlapping upper/lower arm segments for cohesive PS2 silhouette
+    const upperR = dims.armR * (shortSleeve ? 1.0 : 1.18);
+    if (shortSleeve) {
+      const sleeve = facetedPrism(upperR * 1.12, upperR * 1.12, upperR * 1.22, upperR * 1.22, dims.upperArmL * 0.56, {
+        sides: 6, origin: 'top',
+      });
+      addPart(sleeveSlot, applyMat4(sleeve, mat4Multiply(shM, mat4Translate(0, dims.armR * 0.35, 0))));
+      const bareUpper = facetedPrism(dims.armR * 0.84, dims.armR * 0.84, dims.armR * 0.94, dims.armR * 0.94, dims.upperArmL * 0.56, {
+        sides: 6, origin: 'top',
+      });
+      addPart('skin', applyMat4(bareUpper, mat4Multiply(shM, mat4Translate(0, -dims.upperArmL * 0.48, 0))));
+    } else {
+      const upper = facetedPrism(upperR * 0.9, upperR * 0.9, upperR * 1.08, upperR * 1.08, dims.upperArmL * 1.12, {
+        sides: 6, origin: 'top',
+      });
+      addPart(sleeveSlot, applyMat4(upper, mat4Multiply(shM, mat4Translate(0, dims.armR * 0.35, 0))));
+    }
+
+    // Forearm (slightly overlapping elbow for continuous low-poly silhouette)
+    const forearmSlot = shortSleeve ? 'skin' : sleeveSlot;
+    const foreR = shortSleeve ? dims.armR * 0.8 : dims.armR * 0.98;
+    const forearm = facetedPrism(foreR * 0.8, foreR * 0.8, foreR * 1.0, foreR * 1.0, dims.forearmL * 1.08, {
+      sides: 6, origin: 'top',
+    });
+    addPart(forearmSlot, applyMat4(forearm, mat4Multiply(elM, mat4Translate(0, dims.armR * 0.25, 0))));
+
+    // Sleeve cuff accent on long sleeves
+    if (!shortSleeve) {
+      const cuff = facetedPrism(foreR * 0.86, foreR * 0.86, foreR * 0.86, foreR * 0.86, dims.forearmL * 0.14, {
+        sides: 6, origin: 'bottom',
+      });
+      addPart('accent', applyMat4(cuff, haM));
+    }
+
+    // Angular PS2 hand
+    const hand = facetedBox(dims.armR * 1.2, dims.handL, dims.armR * 1.5, { origin: 'top', chamfer: 0.22 });
+    addPart('skin', applyMat4(hand, haM));
+  }
+
+  // Legs (overlapping knee/hip seams + subtle Y2K baggy trouser cuff) & chunky sneakers/boots
+  for (const [sign, hipRot, kneeRot, ankleRot] of [
+    [1, pose.hipL, pose.kneeL, pose.ankleL],
+    [-1, pose.hipR, pose.kneeR, pose.ankleR],
+  ]) {
+    const hipM = jointMatrix(pelvisM, [sign * dims.hipHalfW * 0.62, -dims.pelvisH * 0.3, 0], hipRot);
+    const kneeM = jointMatrix(hipM, [0, -dims.thighL, 0], kneeRot);
+    const ankleM = jointMatrix(kneeM, [0, -dims.shinL, 0], ankleRot);
+
+    const thigh = facetedPrism(dims.legR * 0.94, dims.legR * 0.96, dims.legR * 1.15, dims.legR * 1.16, dims.thighL * 1.12, {
+      sides: 6, origin: 'top',
+    });
+    addPart('pants', applyMat4(thigh, mat4Multiply(hipM, mat4Translate(0, dims.legR * 0.4, 0))));
+
+    // Slight Y2K relaxed cuff flare at bottom of shin
+    const shin = facetedPrism(dims.legR * 0.88, dims.legR * 0.92, dims.legR * 0.94, dims.legR * 0.96, dims.shinL * 1.1, {
+      sides: 6, origin: 'top',
+    });
+    addPart('pants', applyMat4(shin, mat4Multiply(kneeM, mat4Translate(0, dims.legR * 0.4, 0))));
+
+    // Shoe upper & sole
+    const shoeW = dims.legR * 1.68;
+    const shoeD = dims.legR * 3.15;
+    const soleH = dims.footH * 0.34;
+    const upperH = dims.footH * 0.66;
+    const footOffsetZ = shoeD * 0.2;
+
+    const sole = facetedBox(shoeW, soleH, shoeD, { origin: 'bottom', chamfer: 0.2 });
+    addPart('sole', applyMat4(sole, mat4Multiply(ankleM, mat4Translate(0, -dims.footH, footOffsetZ))));
+
+    const upper = loftRings([
+      { y: -dims.footH + soleH, ring: chamferedRectRing(shoeW * 0.48, shoeD * 0.48, 0.24, 0, footOffsetZ) },
+      { y: -dims.footH + soleH + upperH * 0.58, ring: chamferedRectRing(shoeW * 0.44, shoeD * 0.42, 0.26, 0, footOffsetZ * 0.85) },
+      { y: 0, ring: chamferedRectRing(dims.legR * 0.76, dims.legR * 0.82, 0.26, 0, 0) },
+    ]);
+    addPart('shoes', applyMat4(upper, ankleM));
+  }
+
+  // Hand / riding accessories
+  if (spec.accessory === 'coffee-cup') {
+    buildCoffeeCup(addPart, handMatrices.R, H);
+  } else if (spec.accessory === 'tote') {
+    buildTote(addPart, handMatrices.R, H);
+  } else if (spec.accessory === 'skateboard-carry') {
+    const carryM = mat4Multiply(handMatrices.L, mat4FromTRS({
+      translate: [0.045 * H, 0.05 * H, 0.02 * H],
+      rotate: [14, 6, -82],
+    }));
+    buildSkateboard(addPart, carryM, H);
+  }
+
+  // Grounding pass: find lowest vertex across the character body so feet rest on baseY (or on skateboard deck)
+  let minY = Infinity;
+  for (const list of buckets.values()) {
+    for (const mesh of list) {
+      for (let i = 1; i < mesh.positions.length; i += 3) {
+        if (mesh.positions[i] < minY) minY = mesh.positions[i];
+      }
+    }
+  }
+
+  const rideDeckTopY = spec.accessory === 'skateboard-ride' ? (0.019 + 0.026 + 0.006) * H : 0;
+  const groundShiftY = baseY + rideDeckTopY - minY;
+  const worldBodyM = mat4Multiply(
+    mat4Translate(position[0], groundShiftY, position[1]),
+    mat4RotateY(yawDeg),
+  );
+
+  // Merge each material bucket and place into world coordinates
+  const meshes = [];
+  for (const [slot, list] of buckets.entries()) {
+    const merged = applyMat4(mergeMeshes(list), worldBodyM);
+    const boundsMeters = geometryBounds(merged);
+    const [cx, cy, cz] = boundsMeters.min.map((min, i) => (min + boundsMeters.max[i]) / 2);
+    const finish = MATERIAL_FINISH[slot] ?? { roughness: 0.85 };
+    meshes.push({
+      name: `${id}--${slot}`,
+      geometry: merged,
+      color: palette[slot],
+      ...finish,
+      center: [cx, cz],
+      centerY: cy,
+      boundsMeters,
+    });
+  }
+
+  // If riding a skateboard, place the board directly on baseY beneath the character
+  if (spec.accessory === 'skateboard-ride') {
+    const boardBuckets = new Map();
+    const addBoard = (slot, mesh) => {
+      if (!boardBuckets.has(slot)) boardBuckets.set(slot, []);
+      boardBuckets.get(slot).push(mesh);
+    };
+    const boardWorldM = mat4Multiply(
+      mat4Translate(position[0], baseY, position[1]),
+      mat4RotateY(yawDeg + 20),
+    );
+    buildSkateboard(addBoard, boardWorldM, H);
+    for (const [slot, list] of boardBuckets.entries()) {
+      const merged = mergeMeshes(list);
+      const boundsMeters = geometryBounds(merged);
+      const [cx, cy, cz] = boundsMeters.min.map((min, i) => (min + boundsMeters.max[i]) / 2);
+      const finish = MATERIAL_FINISH[slot] ?? { roughness: 0.8 };
+      meshes.push({
+        name: `${id}--board-${slot}`,
+        geometry: merged,
+        color: palette[slot],
+        ...finish,
+        center: [cx, cz],
+        centerY: cy,
+        boundsMeters,
+      });
+    }
+  }
+
+  const stats = characterStats(meshes);
+  return { id, spec, meshes, stats };
+}
+
+export function characterStats(meshes) {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  let triangles = 0;
+  let vertices = 0;
+  for (const { geometry } of meshes) {
+    triangles += triangleCount(geometry);
+    vertices += geometry.positions.length / 3;
+    const b = geometryBounds(geometry);
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], b.min[i]);
+      max[i] = Math.max(max[i], b.max[i]);
+    }
+  }
+  return {
+    parts: meshes.length,
+    triangles,
+    vertices,
+    bounds: { min, max },
+    heightM: max[1] - min[1],
+  };
+}
+
+export function buildCharacterLineup(characters = [], options = {}) {
+  const { baseY = 0, sampleHeight } = options;
+  const meshes = [];
+  const results = [];
+  for (const [index, entry] of characters.entries()) {
+    const pos = entry.position ?? [(index - (characters.length - 1) / 2) * 1.5, 0];
+    const y = entry.baseY ?? (sampleHeight ? (sampleHeight(pos[0], pos[1]) ?? baseY) : baseY);
+    const built = buildCharacter({
+      ...entry,
+      id: entry.id ?? `character-${index + 1}`,
+      position: pos,
+      baseY: y,
+    });
+    meshes.push(...built.meshes);
+    results.push(built);
+  }
+  return { meshes, characters: results };
+}

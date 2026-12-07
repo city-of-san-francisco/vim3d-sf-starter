@@ -2,6 +2,7 @@ import { evaluate } from '@fbp/evaluator';
 import { GRAPH_INPUT, GRAPH_OUTPUT, GRAPH_PROP, SUBNET, definitionType, hashOf, parseType, subnetToDefinition } from '@fbp/spec';
 import { applyTerrainEdits } from '@vim3d/core';
 import { architectureLayers } from './arch/nodes.mjs';
+import { characterLayers } from './characters/nodes.mjs';
 import { bridgeApproaches } from './bridge-approaches.mjs';
 import { bridgeModel } from './bridges.mjs';
 import { buildingDefinition, buildingHost, buildingType } from './building.mjs';
@@ -62,6 +63,7 @@ const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [
 
 const layerBuilders = {
   ...architectureLayers,
+  ...characterLayers,
   'geo:ground': {
     inputs: [],
     render(_, settings, materials) {
