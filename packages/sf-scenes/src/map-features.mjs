@@ -211,7 +211,7 @@ export function buildCanopy(dataset, frame, options) {
 }
 
 export function buildGroundCover(dataset, frame, { liftM = 0.04, color = '#c8c1af', material, ...options }) {
-  if (!Number.isFinite(liftM) || liftM < 0 || liftM >= 0.12) throw new Error('Ground cover lift must be from 0 to 0.12 m');
+  if (!Number.isFinite(liftM) || liftM < 0 || liftM > 0.08) throw new Error('Ground cover lift must be from 0 to 0.08 m');
   return buildPolygonCover(dataset, frame, options,
     { type: 'geo:ground-cover', prefix: 'ground-cover', color, elevation: parkTopM + liftM })
     // Draped on terrain a cover is seen from further off: it clears the park by more, and stays under the canopy.
