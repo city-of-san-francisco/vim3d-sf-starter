@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -25,6 +26,7 @@ const polygon = {
     [-122.4337, 37.7773], [-122.4337, 37.7772]]],
 };
 const collection = features => Response.json({ type: 'FeatureCollection', features });
+const renderScript = fileURLToPath(new URL('../src/render.mjs', import.meta.url));
 
 test('DataSF geometry binds a bbox with stable order and normalizes feature IDs', async () => {
   const feature = { type: 'Feature', geometry: polygon, properties: { sf16_bldgid: 'synthetic', hgt_median_m: 12 } };
@@ -84,11 +86,21 @@ test('static render recognizes a streamed scene after render options', async t =
   t.after(() => rm(dir, { recursive: true, force: true }));
   const scene = join(dir, `${name}.vim3d`);
   await writeFile(scene, text);
-  const script = fileURLToPath(new URL('../src/render.mjs', import.meta.url));
-  const result = spawnSync(process.execPath, [script, '--frames', '0-0', '--camera', 'label.vim3d', scene],
+  const result = spawnSync(process.execPath, [renderScript, '--frames', '0-0', '--camera', 'label.vim3d', scene],
     { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /render requires --out/);
+});
+
+test('static render forwards help and missing scene arguments to Vim3D', () => {
+  const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+  for (const args of [['--help'], []]) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'render', ...args], { encoding: 'utf8' });
+    const wrapped = spawnSync(process.execPath, [renderScript, ...args], { encoding: 'utf8' });
+    assert.equal(wrapped.status, status);
+    assert.equal(wrapped.stdout, stdout);
+    assert.equal(wrapped.stderr, stderr);
+  }
 });
 
 test('Alamo Square generates building geometry from a runtime-only feature in visible tiles', async t => {

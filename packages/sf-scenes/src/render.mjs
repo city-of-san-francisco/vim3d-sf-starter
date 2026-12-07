@@ -13,7 +13,7 @@ const { tokens } = parseArgs({ args, allowPositionals: true, strict: false, toke
     .map(name => [name, { type: 'string' }])),
 });
 const positionals = tokens.filter(({ kind }) => kind === 'positional');
-const scene = positionals.length === 1 && positionals[0];
+const scene = positionals.length === 1 ? positionals[0] : undefined;
 const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
 let temporary;
 try {
