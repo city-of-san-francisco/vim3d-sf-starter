@@ -40,9 +40,19 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). The render command r
 - [District configs and FBP recipes](packages/sf-scenes/districts/) describe the data bounds, graph and views.
 - [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
-- [Agent skills](.agents/skills/) include the installed Vim3D authoring skill plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md) and [SF scenes](.agents/skills/sf-scenes/SKILL.md). See [skill provenance](.agents/README.md).
+- [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md) and [SF scenes](.agents/skills/sf-scenes/SKILL.md).
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
 Run `pnpm build`, `pnpm check`, and `pnpm test` for the network-free build, scene compilation/evaluation and tests.
 
-This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/city-of-san-francisco/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); separate terms apply to the installed Vim3D skill and to third-party data and materials.
+## Update the Vim3D skills
+
+From the repository root, run `npx skills add pyramation/vim3d` and select all three Vim3D skills, or use the non-interactive equivalent:
+
+```sh
+npx skills add pyramation/vim3d --skill vim3d-scenes vim3d-public-data vim3d-city-gis --agent codex --yes
+```
+
+The installer puts the generic skills in `.agents/skills/` and records their source and hashes in [`skills-lock.json`](skills-lock.json). Commit both together; keep the generic skills unchanged and edit the SF skills separately. See [Vim3D's install guide](https://github.com/pyramation/vim3d/blob/master/.agents/skills/README.md).
+
+This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/city-of-san-francisco/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); the installed Vim3D skills retain their [upstream license](.agents/VIM3D-LICENSE.txt). Separate terms apply to third-party data and materials.
