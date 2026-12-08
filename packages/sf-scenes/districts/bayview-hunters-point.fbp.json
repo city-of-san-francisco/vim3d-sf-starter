@@ -3,46 +3,50 @@
   "context": "sf-map",
   "nodes": [
     { "name": "ground", "type": "geo:ground", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "groundColor", "value": "#9d9c8e" }
     ] },
     { "name": "flood-surge-42", "type": "geo:flood-surface", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "storm-100yr", "name": "bayview-surge-42", "depthBands": true, "gridStepM": 22 } }
+      { "name": "options", "value": { "scenario": "storm-100yr", "name": "bayview-surge-42", "depthBands": true, "gridStepM": 24 } }
     ] },
     { "name": "flood-surge-66", "type": "geo:flood-surface", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "slr-24-storm", "name": "bayview-surge-66", "depthBands": true, "gridStepM": 22 } }
+      { "name": "options", "value": { "scenario": "slr-24-storm", "name": "bayview-surge-66", "depthBands": true, "gridStepM": 24 } }
     ] },
     { "name": "flood-surge-unmitigated", "type": "geo:flood-surface", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "slr-66-storm", "name": "bayview-surge-unmitigated", "depthBands": true, "gridStepM": 22 } }
+      { "name": "options", "value": { "scenario": "slr-66-storm", "name": "bayview-surge-unmitigated", "depthBands": true, "gridStepM": 24 } }
     ] },
     { "name": "flood-surge-144", "type": "geo:flood-surface", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "extreme-surge", "name": "bayview-surge-144", "depthBands": true, "gridStepM": 22 } }
+      { "name": "options", "value": { "scenario": "extreme-surge", "name": "bayview-surge-144", "depthBands": true, "gridStepM": 24 } }
     ] },
     { "name": "flood-surge-bayward", "type": "geo:flood-surface", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
         "scenario": "slr-66-storm",
         "name": "bayview-surge-bayward",
         "depthBands": true,
-        "gridStepM": 22,
+        "gridStepM": 24,
         "polygon": [
           [-122.3810, 37.7520],
-          [-122.3640, 37.7520],
-          [-122.3640, 37.7200],
-          [-122.3765, 37.7200],
-          [-122.3765, 37.7225],
-          [-122.3695, 37.7265],
-          [-122.3735, 37.7320],
+          [-122.3540, 37.7520],
+          [-122.3540, 37.7160],
+          [-122.3745, 37.7160],
+          [-122.3730, 37.7176],
+          [-122.3640, 37.7172],
+          [-122.3562, 37.7195],
+          [-122.3558, 37.7265],
+          [-122.3585, 37.7312],
+          [-122.3678, 37.7322],
+          [-122.3742, 37.7332],
           [-122.3785, 37.7355],
           [-122.3765, 37.7415],
           [-122.3815, 37.7462],
@@ -51,7 +55,7 @@
       } }
     ] },
     { "name": "seawall-unbuilt", "type": "geo:seawall-alignment", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
         "name": "bayview-seawall",
@@ -63,14 +67,18 @@
           [-122.3815, 37.7462],
           [-122.3765, 37.7415],
           [-122.3785, 37.7355],
-          [-122.3735, 37.7320],
-          [-122.3695, 37.7265],
-          [-122.3765, 37.7225]
+          [-122.3742, 37.7332],
+          [-122.3678, 37.7322],
+          [-122.3585, 37.7312],
+          [-122.3558, 37.7265],
+          [-122.3562, 37.7195],
+          [-122.3640, 37.7172],
+          [-122.3730, 37.7176]
         ]
       } }
     ] },
     { "name": "seawall-built", "type": "geo:seawall-alignment", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
         "name": "bayview-seawall",
@@ -83,14 +91,124 @@
           [-122.3815, 37.7462],
           [-122.3765, 37.7415],
           [-122.3785, 37.7355],
-          [-122.3735, 37.7320],
-          [-122.3695, 37.7265],
-          [-122.3765, 37.7225]
+          [-122.3742, 37.7332],
+          [-122.3678, 37.7322],
+          [-122.3585, 37.7312],
+          [-122.3558, 37.7265],
+          [-122.3562, 37.7195],
+          [-122.3640, 37.7172],
+          [-122.3730, 37.7176]
+        ]
+      } }
+    ] },
+    { "name": "shipyard-parcels", "type": "geo:parcel-outlines", "props": [
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
+      { "name": "origin", "value": [-122.3910, 37.7415] },
+      { "name": "options", "value": {
+        "prefix": "shipyard-parcel",
+        "widthM": 8,
+        "heightM": 5.5,
+        "liftM": 0.4,
+        "parcels": [
+          {
+            "id": "parcel-a",
+            "label": "Parcel A (Hilltop Residential)",
+            "color": "#facc15",
+            "polygon": [
+              [-122.3752, 37.7264],
+              [-122.3690, 37.7260],
+              [-122.3688, 37.7306],
+              [-122.3736, 37.7315],
+              [-122.3756, 37.7294]
+            ]
+          },
+          {
+            "id": "parcel-b",
+            "label": "Parcel B (North Waterfront / Bldgs 101 & 115)",
+            "color": "#f97316",
+            "polygon": [
+              [-122.3688, 37.7282],
+              [-122.3608, 37.7280],
+              [-122.3578, 37.7264],
+              [-122.3572, 37.7298],
+              [-122.3622, 37.7316],
+              [-122.3686, 37.7314]
+            ]
+          },
+          {
+            "id": "parcel-g",
+            "label": "Parcel G (Central-North Industrial)",
+            "color": "#e879f9",
+            "polygon": [
+              [-122.3690, 37.7250],
+              [-122.3608, 37.7250],
+              [-122.3608, 37.7280],
+              [-122.3688, 37.7282]
+            ]
+          },
+          {
+            "id": "parcel-c",
+            "label": "Parcel C (Central Shipyard Shops)",
+            "color": "#fb7185",
+            "polygon": [
+              [-122.3688, 37.7222],
+              [-122.3578, 37.7222],
+              [-122.3578, 37.7264],
+              [-122.3608, 37.7250],
+              [-122.3688, 37.7250]
+            ]
+          },
+          {
+            "id": "parcel-d1",
+            "label": "Parcel D-1 (Drydocks & Gantry Crane)",
+            "color": "#f43f5e",
+            "polygon": [
+              [-122.3642, 37.7186],
+              [-122.3566, 37.7192],
+              [-122.3578, 37.7222],
+              [-122.3642, 37.7222]
+            ]
+          },
+          {
+            "id": "parcel-d2",
+            "label": "Parcel D-2 (South-Central Industrial)",
+            "color": "#c084fc",
+            "polygon": [
+              [-122.3712, 37.7212],
+              [-122.3642, 37.7212],
+              [-122.3642, 37.7222],
+              [-122.3688, 37.7222],
+              [-122.3688, 37.7248],
+              [-122.3712, 37.7240]
+            ]
+          },
+          {
+            "id": "parcel-e",
+            "label": "Parcel E (South Waterfront)",
+            "color": "#ef4444",
+            "polygon": [
+              [-122.3732, 37.7184],
+              [-122.3642, 37.7186],
+              [-122.3642, 37.7212],
+              [-122.3712, 37.7212]
+            ]
+          },
+          {
+            "id": "parcel-e2",
+            "label": "Parcel E-2 (South Basin Landfill Shoreline)",
+            "color": "#fb923c",
+            "polygon": [
+              [-122.3728, 37.7166],
+              [-122.3645, 37.7172],
+              [-122.3642, 37.7186],
+              [-122.3732, 37.7184]
+            ]
+          }
         ]
       } }
     ] },
     { "name": "critical-infrastructure", "type": "geo:critical-infrastructure", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
         "scenario": "auto",
@@ -108,7 +226,10 @@
           { "id": "flynn-pump-station", "kind": "pump-station", "coordinates": [-122.3915, 37.7453], "widthM": 28, "depthM": 22, "heightM": 10, "risk": "submerged" },
           { "id": "effluent-booster-ps", "kind": "pump-station", "coordinates": [-122.3877, 37.7468], "widthM": 28, "depthM": 22, "heightM": 10, "risk": "submerged" },
           { "id": "sewer-ops-islais", "kind": "pump-station", "coordinates": [-122.3977, 37.7473], "widthM": 34, "depthM": 24, "heightM": 10, "risk": "inundated" },
-          { "id": "griffith-pump-station", "kind": "pump-station", "coordinates": [-122.3817, 37.7249], "widthM": 26, "depthM": 20, "heightM": 10, "risk": "submerged" }
+          { "id": "griffith-pump-station", "kind": "pump-station", "coordinates": [-122.3817, 37.7249], "widthM": 26, "depthM": 20, "heightM": 10, "risk": "submerged" },
+          { "id": "navy-building-101", "kind": "pump-station", "coordinates": [-122.36519, 37.73011], "widthM": 20, "depthM": 20, "heightM": 16, "risk": "threatened" },
+          { "id": "navy-building-115", "kind": "pump-station", "coordinates": [-122.36390, 37.72936], "widthM": 20, "depthM": 20, "heightM": 17, "risk": "threatened" },
+          { "id": "navy-drydock-gantry", "kind": "pump-station", "coordinates": [-122.36122, 37.71987], "widthM": 24, "depthM": 24, "heightM": 56, "risk": "submerged" }
         ],
         "corridors": [
           {
@@ -138,7 +259,7 @@
       } }
     ] },
     { "name": "critical-infrastructure-protected", "type": "geo:critical-infrastructure", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
         "showRiskRings": false,
@@ -155,7 +276,10 @@
           { "id": "flynn-pump-station", "kind": "pump-station", "coordinates": [-122.3915, 37.7453], "widthM": 28, "depthM": 22, "heightM": 10, "risk": "dry" },
           { "id": "effluent-booster-ps", "kind": "pump-station", "coordinates": [-122.3877, 37.7468], "widthM": 28, "depthM": 22, "heightM": 10, "risk": "dry" },
           { "id": "sewer-ops-islais", "kind": "pump-station", "coordinates": [-122.3977, 37.7473], "widthM": 34, "depthM": 24, "heightM": 10, "risk": "dry" },
-          { "id": "griffith-pump-station", "kind": "pump-station", "coordinates": [-122.3817, 37.7249], "widthM": 26, "depthM": 20, "heightM": 10, "risk": "dry" }
+          { "id": "griffith-pump-station", "kind": "pump-station", "coordinates": [-122.3817, 37.7249], "widthM": 26, "depthM": 20, "heightM": 10, "risk": "dry" },
+          { "id": "navy-building-101", "kind": "pump-station", "coordinates": [-122.36519, 37.73011], "widthM": 20, "depthM": 20, "heightM": 16, "risk": "dry" },
+          { "id": "navy-building-115", "kind": "pump-station", "coordinates": [-122.36390, 37.72936], "widthM": 20, "depthM": 20, "heightM": 17, "risk": "dry" },
+          { "id": "navy-drydock-gantry", "kind": "pump-station", "coordinates": [-122.36122, 37.71987], "widthM": 24, "depthM": 24, "heightM": 56, "risk": "dry" }
         ],
         "corridors": [
           {
@@ -186,98 +310,127 @@
     ] },
     { "name": "data-slr-108-zones", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "slr-66-storm-100yr" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "slr-108-zones", "type": "geo:flood-zones", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "slr-66-storm", "prefix": "slr-108-zone", "liftM": 0.45 } }
+      { "name": "options", "value": { "scenario": "slr-66-storm", "prefix": "slr-108-zone", "liftM": 0.22 } }
     ] },
     { "name": "data-slr-108-line", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "slr-108-vulnerability-line" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "slr-108-line", "type": "geo:flood-line", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": { "prefix": "slr-108-line", "color": "#f59e0b", "widthM": 8, "liftM": 0.95 } }
     ] },
     { "name": "data-storm-100yr", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "flood-risk-100yr" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "storm-100yr", "type": "geo:flood-zones", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "storm-100yr", "prefix": "storm-100yr", "color": "#38a3d1", "liftM": 0.58 } }
+      { "name": "options", "value": { "scenario": "storm-100yr", "prefix": "storm-100yr", "color": "#38a3d1", "liftM": 0.28 } }
     ] },
     { "name": "data-roads", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "street-centerlines" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "roads", "type": "geo:roads", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": { "ribbons": true, "widthM": 9, "classWidthsM": { "2": 15, "3": 13, "4": 11 }, "color": "#586168", "material": "asphalt" } }
     ] },
     { "name": "data-parks", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "rec-park-properties" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "parks", "type": "geo:parks", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": { "kind": "parks", "color": "#739162", "material": "grass", "projectTerrain": true } }
     ] },
     { "name": "data-buildings", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "building-footprints" },
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] }
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
     ] },
     { "name": "buildings", "type": "gen:buildings", "props": [
-      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "style", "value": "simple" },
       { "name": "heightScale", "value": 1 },
       { "name": "options", "value": { "color": "#d5d0c4", "fallbackHeightM": 8 } }
     ] },
     { "name": "district", "type": "scene:compose" },
+    { "name": "scene-terrain-108", "type": "scene:compose" },
     { "name": "scene-storm-42", "type": "scene:compose" },
     { "name": "scene-slr-66", "type": "scene:compose" },
     { "name": "scene-extreme-144", "type": "scene:compose" },
     { "name": "scene-treatment-plant", "type": "scene:compose" },
     { "name": "scene-seawall", "type": "scene:compose" },
     { "name": "scene-seawall-corridor", "type": "scene:compose" },
+    { "name": "scene-shipyard", "type": "scene:compose" },
+    { "name": "scene-shipyard-terrain", "type": "scene:compose" },
+    { "name": "scene-shipyard-seawall", "type": "scene:compose" },
+    { "name": "scene-shipyard-42", "type": "scene:compose" },
+    { "name": "scene-shipyard-144", "type": "scene:compose" },
     { "name": "live-map", "type": "scene:live" }
   ],
   "edges": [
+    { "src": { "node": "data-buildings", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "flood-surge-unmitigated", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-terrain-108", "port": "layers" } },
+    { "src": { "node": "flood-surge-unmitigated", "port": "layer" }, "dst": { "node": "scene-terrain-108", "port": "layers" } },
+    { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-terrain-108", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-terrain-108", "port": "layers" } },
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "flood-surge-42", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
     { "src": { "node": "flood-surge-66", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
     { "src": { "node": "flood-surge-144", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
 
     { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-treatment-plant", "port": "base" } },
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "flood-surge-bayward", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "seawall-built", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
+    { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "critical-infrastructure-protected", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
 
     { "src": { "node": "scene-seawall", "port": "layers" }, "dst": { "node": "scene-seawall-corridor", "port": "base" } },
+
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-shipyard", "port": "base" } },
+    { "src": { "node": "scene-terrain-108", "port": "layers" }, "dst": { "node": "scene-shipyard-terrain", "port": "base" } },
+    { "src": { "node": "scene-seawall", "port": "layers" }, "dst": { "node": "scene-shipyard-seawall", "port": "base" } },
+    { "src": { "node": "scene-storm-42", "port": "layers" }, "dst": { "node": "scene-shipyard-42", "port": "base" } },
+    { "src": { "node": "scene-extreme-144", "port": "layers" }, "dst": { "node": "scene-shipyard-144", "port": "base" } },
 
     { "src": { "node": "data-slr-108-zones", "port": "dataset" }, "dst": { "node": "slr-108-zones", "port": "dataset" } },
     { "src": { "node": "slr-108-zones", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } },
@@ -288,8 +441,6 @@
     { "src": { "node": "data-roads", "port": "dataset" }, "dst": { "node": "roads", "port": "dataset" } },
     { "src": { "node": "roads", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } },
     { "src": { "node": "data-parks", "port": "dataset" }, "dst": { "node": "parks", "port": "dataset" } },
-    { "src": { "node": "parks", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } },
-    { "src": { "node": "data-buildings", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
-    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } }
+    { "src": { "node": "parks", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } }
   ]
 }

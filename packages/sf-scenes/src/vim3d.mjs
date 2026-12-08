@@ -15,7 +15,9 @@ export function serializeScene(config, meshes, camera, provenance, geo, material
     ...provenance.map(source => `# Data source: ${JSON.stringify(source)}`),
     '',
   ];
-  if (!geo.includes) lines.push(...objectLines(meshes, materials, { assetRoot }));
+  if (!geo.includes) {
+    for (const line of objectLines(meshes, materials, { assetRoot })) lines.push(line);
+  }
   if (geo.includes) {
     for (const { path, macro } of geo.includes) lines.push(`include ${path}`, `${macro} ${assetRoot}`);
     lines.push('');
