@@ -79,6 +79,31 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   const placed = placeTerrainLayers({ grid, datumM: 2, tiles: 1, bytes: 0 }, [{ meshes: [surface] }], []);
   assert.equal(Number(placed.layers[0].meshes[0].geometry.positions[1].toFixed(2)), 1.69);
 
+  // Built seawall subdivides long spans so terrainVertexGrade hugs intervening low terrain with no gaps
+  const valleyGrid = {
+    columns: 5,
+    rows: 3,
+    origin: [-100, -100],
+    spacing: [50, 100],
+    // Valley dip (-4 m) at x = 0 between x = -100 (0 m) and x = +100 (0 m)
+    heights: [
+      0, -2, -4, -2, 0,
+      0, -2, -4, -2, 0,
+      0, -2, -4, -2, 0,
+    ],
+  };
+  const seawallMeshes = buildSeawallAlignment(frame, {
+    mode: 'built',
+    heightM: 4,
+    segmentLengthM: 20,
+    alignment: [[-122.3921, 37.7415], [-122.3899, 37.7415]],
+  });
+  const placedSeawall = placeTerrainLayers({ grid: valleyGrid, datumM: 0, tiles: 1, bytes: 0 }, [{ meshes: seawallMeshes }], []);
+  const barrierPositions = placedSeawall.layers[0].meshes[0].geometry.positions;
+  const ys = [];
+  for (let i = 1; i < barrierPositions.length; i += 3) ys.push(barrierPositions[i]);
+  assert.ok(Math.min(...ys) <= -5.5, `expected seawall base to drop into valley dip, got min y=${Math.min(...ys)}`);
+
   assert.equal(classifyAssetRisk(2.0), 'submerged');
   assert.equal(classifyAssetRisk(0.4), 'inundated');
   assert.equal(classifyAssetRisk(-0.2, 0.5), 'threatened');

@@ -118,6 +118,22 @@ function ringGeometry(cx, cz, innerR, outerR, y, sides = 24) {
   return { primitive: 'mesh', positions, indices };
 }
 
+function subdividePath(points, maxStepM = 16) {
+  if (points.length < 2) return points;
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const [ax, az] = points[i - 1];
+    const [bx, bz] = points[i];
+    const dist = Math.hypot(bx - ax, bz - az);
+    const steps = Math.max(1, Math.ceil(dist / maxStepM));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      out.push([ax + (bx - ax) * t, az + (bz - az) * t]);
+    }
+  }
+  return out;
+}
+
 function ribbonAlongPath(points, widthM, baseY, heightM = 0) {
   const parts = [];
   const half = widthM / 2;
@@ -298,8 +314,9 @@ export function buildSeawallAlignment(frame, options = {}) {
   const points = alignment.map(pt => projectPoint(projection, pt));
 
   if (mode === 'built') {
-    const body = ribbonAlongPath(points, widthM, -1.5, heightM + 1.5);
-    const crest = ribbonAlongPath(points, widthM * 0.55, heightM, 0.45);
+    const densePoints = subdividePath(points, options.segmentLengthM ?? 16);
+    const body = ribbonAlongPath(densePoints, widthM, -2.5, heightM + 2.5);
+    const crest = ribbonAlongPath(densePoints, widthM * 0.55, heightM, 0.45);
     const meshes = [];
     if (body) {
       meshes.push({
