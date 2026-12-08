@@ -164,6 +164,36 @@
       "position": [3150, 240, 1020],
       "target": [2260, 10, 1460],
       "znear": 3
+    },
+    "scene-shipyard-crane": {
+      "name": "Hunters-Point-Regunning-Crane",
+      "position": [2837, 62, 2635],
+      "target": [2617, 48, 2380],
+      "znear": 5
+    },
+    "scene-shipyard-building-101": {
+      "name": "Hunters-Point-Building-101",
+      "position": [2395, 62, 1655],
+      "target": [2282, 4, 1540],
+      "znear": 3
+    },
+    "scene-shipyard-building-115": {
+      "name": "Hunters-Point-Building-115",
+      "position": [2080, 9, 1447],
+      "target": [2118, 3.5, 1436],
+      "znear": 1
+    },
+    "scene-shipyard-wharf": {
+      "name": "Hunters-Point-Wharf-Buildings-211-231-253",
+      "position": [2985, 95, 1745],
+      "target": [2780, 12, 1500],
+      "znear": 8
+    },
+    "scene-shipyard-drydock-4": {
+      "name": "Hunters-Point-Drydock-4-Portal-Cranes",
+      "position": [2610, 95, 2030],
+      "target": [2395, 2, 1845],
+      "znear": 6
     }
   }
 }

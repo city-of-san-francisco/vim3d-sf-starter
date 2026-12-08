@@ -186,13 +186,25 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   assert.ok(parcelImpact.parcels[1].floodedPct > 50);
   assert.notEqual(parcelImpact.parcels[1].status, 'dry');
 
-  // Procedural shipyard landmarks (gantry crane, drydock, pier crane, ship, tugboat)
+  // Procedural shipyard landmarks (gantry crane, drydock, cranes, Navy building, ship, tugboat)
   const shipyardMeshes = buildShipyardLandmarks(frame, {
     prefix: 'test-shipyard',
     items: [
       { id: 'crane', kind: 'gantry-crane', coordinates: [-122.391, 37.7415] },
-      { id: 'dock', kind: 'drydock', coordinates: [-122.3905, 37.7415] },
+      { id: 'dock', kind: 'drydock', coordinates: [-122.3905, 37.7415], craneTrack: { gaugeM: 12.2 }, capstans: 4 },
       { id: 'jib', kind: 'pier-crane', coordinates: [-122.3902, 37.7416] },
+      { id: 'portal', kind: 'portal-crane', coordinates: [-122.3903, 37.7413], slewDeg: 90 },
+      { id: 'shop', kind: 'navy-building', roof: 'sawtooth', heightM: 12, material: 'hps-corrugated-metal-rust-streaks',
+        glazingMaterial: 'hps-steel-sash-windows', bands: [{ fromM: 4, toM: 7, material: 'hps-steel-sash-windows' }],
+        footprint: [[-122.3912, 37.7410], [-122.3908, 37.7410], [-122.3908, 37.7412], [-122.3912, 37.7412]] },
+      { id: 'pumphouse', kind: 'navy-building', roof: 'gable', heightM: 6, ridgeM: 9, material: 'brick-facade',
+        towers: [{ sizeM: [4, 4], heightM: 20 }],
+        footprint: [[-122.3914, 37.7416], [-122.3913, 37.7416], [-122.3913, 37.74165], [-122.3914, 37.74165]] },
+      { id: 'tiered', kind: 'navy-building', heightM: 5.6, material: 'hps-painted-concrete-peeling',
+        footprint: [[-122.36719, 37.728604], [-122.367074, 37.728724], [-122.366663, 37.728488], [-122.366787, 37.728359]],
+        plan: { upperFraction: 0.5, firstFloorM: 3, secondFloorM: 2.6, ridgeM: 6.1,
+          windows: [{ side: 'south', level: 1, at: [0.1, 0.3] }], doors: [{ side: 'east', at: [0.5] }, { side: 'upper-east', level: 1, at: 0.3 }],
+          landings: [{ side: 'west', level: 1, at: 0.5, stair: true }] } },
       { id: 'vessel', kind: 'ship', coordinates: [-122.3900, 37.7415], waterlineM: 2.6 },
       { id: 'tug', kind: 'tugboat', coordinates: [-122.3898, 37.7414] },
     ],
@@ -206,6 +218,29 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   const truss = shipyardMeshes.find(m => m.name === 'test-shipyard-crane-truss');
   const hull = shipyardMeshes.find(m => m.name === 'test-shipyard-vessel-hull');
   assert.ok(Array.isArray(truss.terrainSolidAnchor));
+  // Regunning crane: 222 m runway girders, LiDAR-height test frame near 115 m.
+  const heightsOf = mesh => mesh.geometry.positions.filter((_, i) => i % 3 === 1);
+  const frameTop = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-crane-test-frame')));
+  assert.ok(frameTop > 110 && frameTop < 120, `test frame top ${frameTop}`);
+  assert.ok(shipyardNames.includes('test-shipyard-dock-crane-track'));
+  assert.ok(shipyardNames.includes('test-shipyard-portal-steel'));
+  const shopWalls = shipyardMeshes.find(m => m.name === 'test-shipyard-shop-walls');
+  assert.equal(shopWalls.material, 'hps-corrugated-metal-rust-streaks');
+  assert.ok(Math.min(...heightsOf(shopWalls)) < 0, 'walls run below grade as a plinth');
+  assert.equal(shipyardMeshes.find(m => m.name === 'test-shipyard-shop-band-1').material, 'hps-steel-sash-windows');
+  assert.ok(shipyardNames.includes('test-shipyard-shop-roof-glazing'));
+  const ridge = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-pumphouse-roof')));
+  assert.ok(Math.abs(ridge - 9) < 1e-6);
+  assert.ok(shipyardNames.includes('test-shipyard-pumphouse-tower-1'));
+  // Tiered building: full first floor, second-floor volume over the west part, flat roof east, facade parts.
+  for (const part of ['walls', 'roof-flat', 'roof', 'windows', 'doors', 'landings', 'stair']) {
+    assert.ok(shipyardNames.includes(`test-shipyard-tiered-${part}`), `tiered ${part}`);
+  }
+  const tieredWalls = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-tiered-walls')));
+  const tieredFlat = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-tiered-roof-flat')));
+  assert.ok(Math.abs(tieredWalls - 5.6) < 1e-6 && Math.abs(tieredFlat - 3) < 1e-6);
+  assert.throws(() => buildShipyardLandmarks(frame, { items: [{ id: 'x', kind: 'navy-building', coordinates: [-122.391, 37.7415] }] }),
+    /needs a footprint/);
   assert.equal(hull.absoluteElevationM, 2.6);
   assert.equal(hull.terrainSolidAnchor, undefined);
 });
@@ -248,7 +283,7 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
   const FLOOD_108_DATASETS = ['/resource/6ann-usi8.geojson', '/resource/92e4-7ptg.geojson'];
 
   for (const [name, expectedObjects, expectBuildings, extraDatasets = []] of [
-    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-sep-sedimentation-north-rim', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-sep-sedimentation-north-rim', 'shipyard-building-101-walls', 'shipyard-building-115-walls'], true, FLOOD_108_DATASETS],
     ['bayview-hunters-point-baseline', ['bayview-surge-baseline', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline'], true],
     ['bayview-hunters-point-terrain-108', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false, FLOOD_108_DATASETS],
     ['bayview-hunters-point-storm-42', ['bayview-surge-42-shallow-overlap', 'bayview-seawall-unbuilt-alignment'], true],
@@ -257,23 +292,23 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
     ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk'], true, FLOOD_108_DATASETS],
     ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim'], true],
     ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest'], true],
-    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true, FLOOD_108_DATASETS],
-    ['bayview-hunters-point-shipyard-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'shipyard-building-101-walls', 'shipyard-parcel-b-125-candidate-walls', 'shipyard-building-115-walls', 'shipyard-regunning-crane-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-regunning-crane-truss', 'shipyard-ship-drydock-4-hull'], true],
     ['bayview-hunters-point-shipyard-terrain', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false, FLOOD_108_DATASETS],
-    ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
-    ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
-    ['bayview-hunters-point-shipyard-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
-    ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
-    ['bayview-hunters-point-shipyard-waterfront', ['bayview-surge-unmitigated-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-pier-crane-d1-steel', 'shipyard-ship-drydock-4-hull', 'shipyard-tugboat-south-cabin'], true, FLOOD_108_DATASETS],
-    ['bayview-hunters-point-shipyard-waterfront-baseline', ['bayview-surge-baseline', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-waterfront-42', ['bayview-surge-42-shallow-overlap', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-waterfront-66', ['bayview-surge-66-moderate-overlap', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-waterfront-144', ['bayview-surge-144-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-waterfront-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-parcel-b', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true, FLOOD_108_DATASETS],
-    ['bayview-hunters-point-shipyard-parcel-b-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true],
-    ['bayview-hunters-point-shipyard-parcel-b-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel'], true],
-    ['bayview-hunters-point-shipyard-parcel-b-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel'], true],
+    ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline', 'shipyard-regunning-crane-truss'], true],
+    ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-regunning-crane-truss'], true],
+    ['bayview-hunters-point-shipyard-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-regunning-crane-truss'], true],
+    ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-regunning-crane-truss'], true],
+    ['bayview-hunters-point-shipyard-waterfront', ['bayview-surge-unmitigated-deep-surge', 'shipyard-regunning-crane-truss', 'shipyard-drydock-4-walls', 'shipyard-portal-crane-dd4-n1-steel', 'shipyard-ship-drydock-4-hull', 'shipyard-tugboat-south-cabin'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-waterfront-baseline', ['bayview-surge-baseline', 'shipyard-regunning-crane-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-42', ['bayview-surge-42-shallow-overlap', 'shipyard-regunning-crane-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-66', ['bayview-surge-66-moderate-overlap', 'shipyard-regunning-crane-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-144', ['bayview-surge-144-deep-surge', 'shipyard-regunning-crane-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-regunning-crane-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-parcel-b', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-portal-crane-dd3-steel', 'shipyard-ship-north-pier-hull'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-parcel-b-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-portal-crane-dd3-steel', 'shipyard-ship-north-pier-hull'], true],
+    ['bayview-hunters-point-shipyard-parcel-b-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-portal-crane-dd3-steel'], true],
+    ['bayview-hunters-point-shipyard-parcel-b-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-portal-crane-dd3-steel'], true],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
     assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);
