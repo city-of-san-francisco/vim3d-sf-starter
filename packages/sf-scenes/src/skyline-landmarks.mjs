@@ -498,7 +498,7 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
     { roughness: 0.68 });
   add('truss-core', loftSections([
     { y: y(5), ring: rectRing(cx, cz, baseWidthM * 0.80, baseWidthM * 0.80, angle) },
-    { y: y(podiumM - 1.5), ring: rectRing(cx, cz, baseWidthM * 0.90, baseWidthM * 0.90, angle) },
+    { y: y(podiumM), ring: rectRing(cx, cz, baseWidthM * 0.90, baseWidthM * 0.90, angle) },
   ], { capTop: true }), '#2f3b48', { roughness: 0.24, metalness: 0.4 });
 
   if (lod >= 1) {
