@@ -314,7 +314,7 @@
     { "name": "slr-108-zones", "type": "geo:flood-zones", "props": [
       { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "slr-66-storm", "prefix": "slr-108-zone", "liftM": -0.2 } }
+      { "name": "options", "value": { "scenario": "slr-66-storm", "prefix": "slr-108-zone", "liftM": 0.22 } }
     ] },
     { "name": "data-slr-108-line", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "slr-108-vulnerability-line" },
@@ -332,7 +332,7 @@
     { "name": "storm-100yr", "type": "geo:flood-zones", "props": [
       { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "storm-100yr", "prefix": "storm-100yr", "color": "#38a3d1", "liftM": -0.25 } }
+      { "name": "options", "value": { "scenario": "storm-100yr", "prefix": "storm-100yr", "color": "#38a3d1", "liftM": 0.28 } }
     ] },
     { "name": "data-roads", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "street-centerlines" },
