@@ -11,6 +11,8 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
 
 ```sh
+git clone https://github.com/city-of-san-francisco/vim3d-sf-starter.git
+cd vim3d-sf-starter
 pnpm install --frozen-lockfile
 pnpm scene --list
 pnpm scene alamo-square --flat
