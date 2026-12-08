@@ -136,14 +136,14 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
     const meshes = layer.meshes.flatMap(mesh => {
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
         terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain,
-        absoluteElevationM, floodDepthSpec } = mesh;
+        absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (floodDepthSpec) {
         return buildDepthBandedFloodMeshes(mesh, { datumM, ground, shoreline, exaggeration });
       }
       if (absoluteElevationM !== undefined) {
         const refDatum = shoreline ? 0 : (datumM ?? 0);
-        return shift(mesh, (absoluteElevationM - refDatum) * exaggeration);
+        return shift(mesh, (absoluteElevationM - refDatum) * exaggeration - (geometryElevationM ?? 0));
       }
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));

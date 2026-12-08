@@ -271,9 +271,10 @@ export function buildFloodSurface(frame, options = {}) {
   let ring = null;
   let geometry;
 
+  const flatElevationY = scenario.waterElevationMslM;
   if (Array.isArray(options.polygon) && options.polygon.length >= 3) {
     ring = options.polygon.map(pt => projectPoint(projection, pt));
-    geometry = surfaceMesh([ring], 0);
+    geometry = surfaceMesh([ring], flatElevationY);
     const xs = ring.map(p => p[0]);
     const zs = ring.map(p => p[1]);
     box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
@@ -284,7 +285,7 @@ export function buildFloodSurface(frame, options = {}) {
       const ne = projectPoint(projection, [e, n]);
       box = [Math.min(sw[0], ne[0]), Math.min(sw[1], ne[1]), Math.max(sw[0], ne[0]), Math.max(sw[1], ne[1])];
     }
-    geometry = quadMesh(box, 0);
+    geometry = quadMesh(box, flatElevationY);
   }
 
   const floodDepthSpec = options.depthBands
@@ -306,6 +307,7 @@ export function buildFloodSurface(frame, options = {}) {
     surfaceSpecular: options.surfaceSpecular ?? [0.62, 0.78, 0.88],
     shininess: options.shininess ?? 84,
     absoluteElevationM: scenario.waterElevationMslM,
+    geometryElevationM: flatElevationY,
     floodScenario: scenario.id,
     ...(floodDepthSpec ? { floodDepthSpec } : {}),
   }];

@@ -76,10 +76,13 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   assert.equal(protectedRun.floodedCells, 0);
   assert.ok(protectedRun.assets.every(({ status }) => status === 'dry'));
 
-  // Flood surface placement converts MHHW surge to MSL elevation relative to DEM datum
+  // Flood surface preserves distinct surge elevation in flat/offline builds AND converts datum on live terrain
   const frame = { origin: [-122.391, 37.7415], bounds: [-100, -100, 100, 100] };
   const [surface] = buildFloodSurface(frame, { scenario: 'slr-66-storm' });
+  const [storm42] = buildFloodSurface(frame, { scenario: 'storm-100yr' });
   assert.equal(surface.absoluteElevationM, 3.69);
+  assert.equal(surface.geometry.positions[1], 3.69);
+  assert.equal(storm42.geometry.positions[1], 2.02);
   const placed = placeTerrainLayers({ grid, datumM: 2, tiles: 1, bytes: 0 }, [{ meshes: [surface] }], []);
   assert.equal(Number(placed.layers[0].meshes[0].geometry.positions[1].toFixed(2)), 1.69);
 
