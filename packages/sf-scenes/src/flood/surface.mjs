@@ -271,7 +271,8 @@ export function buildFloodSurface(frame, options = {}) {
   let ring = null;
   let geometry;
 
-  const flatElevationY = scenario.waterElevationMslM;
+  // Keep flat/offline water planes distinct per scenario while staying below flat overlay markers (0.85 m+).
+  const flatElevationY = Number((0.15 + Math.max(0, scenario.waterLevelM) * 0.12).toFixed(2));
   if (Array.isArray(options.polygon) && options.polygon.length >= 3) {
     ring = options.polygon.map(pt => projectPoint(projection, pt));
     geometry = surfaceMesh([ring], flatElevationY);
