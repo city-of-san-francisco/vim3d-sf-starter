@@ -225,7 +225,12 @@ export function buildDepthBandedFloodMeshes(mesh, { datumM = 0, ground, shorelin
       const x0 = minX + c * dx;
       const x1 = x0 + dx;
       const cx = (x0 + x1) / 2;
-      if (polygon && !pointInRing(cx, cz, polygon)) continue;
+      if (polygon && !(
+        pointInRing(x0, z0, polygon)
+        && pointInRing(x1, z0, polygon)
+        && pointInRing(x1, z1, polygon)
+        && pointInRing(x0, z1, polygon)
+      )) continue;
       const groundY = ground.sampleHeight(cx, cz);
       if (groundY == null) continue;
       const depthM = (waterY - groundY) / (exaggeration || 1);

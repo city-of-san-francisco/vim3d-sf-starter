@@ -117,6 +117,20 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   const totalFloodQuads = bandedPlaced.layers[0].meshes.reduce((n, m) => n + m.geometry.indices.length / 6, 0);
   assert.ok(totalFloodQuads < 16, `expected dry west cells to be omitted, got ${totalFloodQuads} quads`);
 
+  // Polygon-clipped depth bands never emit vertices outside the bayward seawall boundary
+  const [clippedBanded] = buildFloodSurface(frame, {
+    scenario: 'slr-66-storm',
+    depthBands: true,
+    gridStepM: 25,
+    polygon: [[-122.391, 37.742], [-122.390, 37.742], [-122.390, 37.741], [-122.391, 37.741]],
+  });
+  const clippedPlaced = placeTerrainLayers({ grid, datumM: 2, tiles: 1, bytes: 0 }, [{ meshes: [clippedBanded] }], []);
+  for (const m of clippedPlaced.layers[0].meshes) {
+    for (let i = 0; i < m.geometry.positions.length; i += 3) {
+      assert.ok(m.geometry.positions[i] >= -0.01, `expected no vertex west of x=0 seawall, got x=${m.geometry.positions[i]}`);
+    }
+  }
+
   assert.equal(classifyAssetRisk(2.0), 'submerged');
   assert.equal(classifyAssetRisk(0.4), 'inundated');
   assert.equal(classifyAssetRisk(-0.2, 0.5), 'threatened');
