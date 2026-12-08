@@ -41,3 +41,12 @@ The build step includes the live DataSF fetch, so it is mostly network time.
 - Mac Studio: Mac16,9, Apple M4 Max, 16-core CPU (12P + 4E), 40-core GPU (Metal 3), 64 GB, headless Google Chrome.
 - Cloud box: 8 vCPU Intel Xeon, 15 GB, no GPU (software WebGL in headless Chrome).
 - The drydock-4 time on the Mac was the first render after a Chrome cold start, so it is probably an outlier.
+
+## Parcel B buildings added later (DataSF footprints, unconfirmed numbers)
+
+| Item | Source | Estimated / unconfirmed |
+|---|---|---|
+| `parcel-b-125-candidate` (DataSF 201006.0003868, ~783 m2, shoreline, ground 4.5 m) | footprint (simplified to 8 vertices), LiDAR median height 7.5 m (max 8.0 m) | Which Navy number it is: the STAR site map puts Building 125 alone on the north shoreline and this is the matching waterfront footprint, but no document confirms it. Walls use the `hps-plywood-boarding` texture because 125 is described as boarded. |
+| `parcel-b-0003961` (DataSF 201006.0003961, ~769 m2) and `parcel-b-0003897` (DataSF 201006.0003897, ~778 m2) | footprints, LiDAR median height 8.5 m (max 9.8 / 10.4 m) | Two of the three look-alike ~780 m2 blocks near Galvez; they may be 103, 104 or 117, but the site map is schematic, so they are named by DataSF id, not by Navy number. |
+
+Not modeled because no footprint could be tied to the number from a source: 103, 104, 116, 117 (see above), 224 (OSM tags a 224 Friedell Street house, which is not a Navy building), 411, 813 and 815.
