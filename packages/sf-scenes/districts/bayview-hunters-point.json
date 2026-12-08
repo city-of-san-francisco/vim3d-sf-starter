@@ -86,6 +86,24 @@
       "position": [3680, 660, 2920],
       "target": [2280, 6, 1780],
       "znear": 4
+    },
+    "scene-shipyard-waterfront": {
+      "name": "Hunters-Point-Shipyard-Waterfront-108in",
+      "position": [3180, 225, 2980],
+      "target": [2280, 12, 1820],
+      "znear": 3
+    },
+    "scene-shipyard-waterfront-seawall": {
+      "name": "Hunters-Point-Shipyard-Waterfront-Seawall-108in",
+      "position": [3180, 225, 2980],
+      "target": [2280, 12, 1820],
+      "znear": 3
+    },
+    "scene-shipyard-parcel-b": {
+      "name": "Hunters-Point-Shipyard-Parcel-B-108in",
+      "position": [3150, 240, 1020],
+      "target": [2260, 10, 1460],
+      "znear": 3
     }
   }
 }

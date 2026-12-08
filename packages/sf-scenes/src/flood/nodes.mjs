@@ -1,5 +1,6 @@
 import { extent, localProjection } from '../geometry.mjs';
 import { buildParcelOutlines } from './parcels.mjs';
+import { buildShipyardLandmarks } from './shipyard.mjs';
 import {
   buildCriticalInfrastructure,
   buildFloodLine,
@@ -69,6 +70,15 @@ export const floodLayers = {
     render(_, settings) {
       return {
         meshes: buildParcelOutlines(frameFromSettings(settings), settings.options ?? {}),
+        sources: [],
+      };
+    },
+  },
+  'geo:shipyard-landmarks': {
+    inputs: [],
+    render(_, settings) {
+      return {
+        meshes: buildShipyardLandmarks(frameFromSettings(settings), settings.options ?? {}),
         sources: [],
       };
     },

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { compileScene } from '@vim3d/core';
 import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario, SF_MHHW_ABOVE_MSL_M } from '../src/flood/scenarios.mjs';
 import { analyzeParcelFloodImpact, buildParcelOutlines } from '../src/flood/parcels.mjs';
+import { buildShipyardLandmarks } from '../src/flood/shipyard.mjs';
 import { buildCriticalInfrastructure, buildFloodSurface, buildSeawallAlignment } from '../src/flood/surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { loadDataSf, sourceRequest } from '../src/sources.mjs';
@@ -184,6 +185,29 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   assert.equal(parcelImpact.parcels[0].status, 'dry');
   assert.ok(parcelImpact.parcels[1].floodedPct > 50);
   assert.notEqual(parcelImpact.parcels[1].status, 'dry');
+
+  // Procedural shipyard landmarks (gantry crane, drydock, pier crane, ship, tugboat)
+  const shipyardMeshes = buildShipyardLandmarks(frame, {
+    prefix: 'test-shipyard',
+    items: [
+      { id: 'crane', kind: 'gantry-crane', coordinates: [-122.391, 37.7415] },
+      { id: 'dock', kind: 'drydock', coordinates: [-122.3905, 37.7415] },
+      { id: 'jib', kind: 'pier-crane', coordinates: [-122.3902, 37.7416] },
+      { id: 'vessel', kind: 'ship', coordinates: [-122.3900, 37.7415], waterlineM: 2.6 },
+      { id: 'tug', kind: 'tugboat', coordinates: [-122.3898, 37.7414] },
+    ],
+  });
+  const shipyardNames = shipyardMeshes.map(m => m.name);
+  assert.ok(shipyardNames.includes('test-shipyard-crane-truss'));
+  assert.ok(shipyardNames.includes('test-shipyard-dock-walls'));
+  assert.ok(shipyardNames.includes('test-shipyard-jib-steel'));
+  assert.ok(shipyardNames.includes('test-shipyard-vessel-hull'));
+  assert.ok(shipyardNames.includes('test-shipyard-tug-cabin'));
+  const truss = shipyardMeshes.find(m => m.name === 'test-shipyard-crane-truss');
+  const hull = shipyardMeshes.find(m => m.name === 'test-shipyard-vessel-hull');
+  assert.ok(Array.isArray(truss.terrainSolidAnchor));
+  assert.equal(hull.absoluteElevationM, 2.6);
+  assert.equal(hull.terrainSolidAnchor, undefined);
 });
 
 test('DataSF flood and sea-level rise sources format live Socrata GeoJSON queries', async () => {
@@ -230,11 +254,14 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
     ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk'], true],
     ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim'], true],
     ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest'], true],
-    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true],
+    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true],
     ['bayview-hunters-point-shipyard-terrain', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false],
-    ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline'], true],
-    ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline'], true],
-    ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline'], true],
+    ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
+    ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
+    ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
+    ['bayview-hunters-point-shipyard-waterfront', ['bayview-surge-unmitigated-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-pier-crane-d1-steel', 'shipyard-ship-drydock-4-hull', 'shipyard-tugboat-south-cabin'], true],
+    ['bayview-hunters-point-shipyard-waterfront-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-parcel-b', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
     assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);

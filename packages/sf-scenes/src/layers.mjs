@@ -72,6 +72,13 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
     },
     buildings(layer, entries, source) {
       const meshName = layerMeshNamer(layer);
+      const projectZone = ([west, south, east, north]) => extent([
+        projection.eastNorth([west, south]),
+        projection.eastNorth([east, north]),
+      ]);
+      const excludeBoxes = (layer.excludeZones ?? []).map(projectZone);
+      const colorZones = (layer.colorZones ?? []).map(zone => ({ ...zone, box: projectZone(zone.bbox) }));
+      const inBox = ([x, y], [minX, minY, maxX, maxY]) => x >= minX && x <= maxX && y >= minY && y <= maxY;
       let detailed = 0;
       for (const { geometry, properties, id, feature } of entries) {
         const measured = Number(properties[source.height]);
@@ -82,6 +89,7 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
           const polygonInfo = footprint(polygon);
           if (!polygonInfo) continue;
           const { center, rings } = polygonInfo;
+          if (excludeBoxes.some(box => inBox(center, box))) continue;
           const matches = model => matchesLandmarkFootprint(model, id, rings, projection);
           const model = models.find(matches);
           if ((landmarksOnly && !model) || excluded.some(matches)) continue;
@@ -111,9 +119,12 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
           }
           const landmark = layer.approximateLandmarks?.[id] ?? landmarks.find(({ buildingIds }) => buildingIds.includes(id))
             ?? landmarks.find(entry => overlapsLandmark(rings, center, entry));
-          const { material, roofMaterial } = buildingStyle({ id, height, style: layer.style, landmark });
-          const color = landmark?.color ?? layer.color;
-          const tint = Boolean(landmark);
+          const zone = !landmark ? colorZones.find(({ box }) => inBox(center, box)) : undefined;
+          const styled = buildingStyle({ id, height, style: layer.style, landmark });
+          const material = zone?.material ?? styled.material;
+          const roofMaterial = zone?.roofMaterial ?? styled.roofMaterial;
+          const color = landmark?.color ?? zone?.color ?? layer.color;
+          const tint = Boolean(landmark || zone?.tint);
           const name = suffix => meshName({ id, landmark: landmark?.label, part: i + 1, count: parts.length, suffix });
           if (layer.proceduralStyle === 'victorian' && !landmark && sceneRings.length === 1
             && detailed < (layer.victorian?.maxDetails ?? Infinity)) {
