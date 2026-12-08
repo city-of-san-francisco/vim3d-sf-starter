@@ -6,6 +6,37 @@
 
 Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and live public data. This repository holds scene recipes, reusable geometry and agent skills, not downloaded city datasets.
 
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-skyline-sunset.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
+      <sub>Downtown Skyline</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-bridge-sunset.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
+      <sub>Bay Bridge Sunset</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/ferry-building.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
+      <sub>Ferry Building</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/grace-cathedral.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
+      <sub>Grace Cathedral</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/coit-tower.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
+      <sub>Coit Tower</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/golden-gate-park.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
+      <sub>Golden Gate Park</sub>
+    </td>
+  </tr>
+</table>
+
 ## Getting started
 
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
