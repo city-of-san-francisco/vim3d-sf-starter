@@ -149,9 +149,9 @@ function buildGantryCrane(id, anchor, options = {}) {
   const steelPos = [];
   const accentPos = [];
 
-  // Concrete rail footings along both sides
-  addLocalBox(basePos, xf, -halfLeg - 8, 0, -halfW - 3.5, halfLeg + 8, 3.2, -halfW + 3.5);
-  addLocalBox(basePos, xf, -halfLeg - 8, 0, halfW - 3.5, halfLeg + 8, 3.2, halfW + 3.5);
+  // Concrete rail footings beneath each portal leg pair (outside the straddled drydock walls)
+  addLocalBox(basePos, xf, -halfLeg - 3.5, 0, -halfW - 6, -halfLeg + 3.5, 3.2, halfW + 6);
+  addLocalBox(basePos, xf, halfLeg - 3.5, 0, -halfW - 6, halfLeg + 3.5, 3.2, halfW + 6);
 
   // Four main portal legs (tapered slightly inward via struts + solid corner posts)
   const legW = 2.4;
