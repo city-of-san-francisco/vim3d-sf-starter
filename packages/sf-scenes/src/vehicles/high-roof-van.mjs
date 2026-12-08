@@ -26,7 +26,7 @@ function loft(rings) {
 }
 
 export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance = 0.34,
-  axles = [-1.88, 1.91], radius = 0.35, lift = 0 } = {}) {
+  axles = [-1.88, 1.91], radius = 0.35, lift = 0, twoTone = false } = {}) {
   const sx = width / 2, sy = height / 2.60, sz = length / 5.90;
   const parts = [];
   const add = (name, slot, rings) => parts.push({ name, slot, geometry: loft(rings) });
@@ -81,7 +81,18 @@ export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance
       if (Math.abs(station) < length / 2) stations.add(station);
     }
   }
-  add('van-body', 'paint', [...stations].sort((a, b) => a - b).map(ring));
+  const hull = [...stations].sort((a, b) => a - b).map(ring);
+  add('van-body', 'paint', hull);
+  if (twoTone) {
+    for (const s of [-1, 1]) {
+      add(`rocker-accent-${s}`, 'accent', hull.slice(1, -1).map(section => {
+        const [sill, belt] = s > 0 ? [section[1], section[2]] : [section[0], section[7]];
+        const lo = lerp(sill, belt, 0.04), hi = lerp(sill, belt, 0.44);
+        const out = ([x, y, z]) => [x + s * 0.012, y, z];
+        return [lo, out(lo), out(hi), hi];
+      }));
+    }
+  }
 
   const cap = z => ring(z * sz).slice(4, 6).reverse();
   const [topL, topR] = cap(1.51), [bottomL, bottomR] = cap(2.21);

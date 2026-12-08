@@ -345,7 +345,7 @@ function buildCar(add, spec) {
   if (cargo) {
     for (const { slot, geometry } of highRoofVan({
       length: L, width: b.widthM, height: b.heightM, clearance: y0 - lift,
-      axles: [rearZ, frontZ], radius: b.wheelRadiusM, lift,
+      axles: [rearZ, frontZ], radius: b.wheelRadiusM, lift, twoTone: spec.livery === 'two-tone',
     })) add(slot, geometry);
   } else {
     buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,

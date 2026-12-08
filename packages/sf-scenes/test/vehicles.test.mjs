@@ -146,6 +146,19 @@ test('the unbranded cargo van has a raked windshield across the full cab', () =>
   assert.ok(highest.y - lowest.y > 0.75 && lowest.z - highest.z > 0.65);
 });
 
+test('the high-roof van two-tone livery paints both rockers without changing the trim', () => {
+  const options = { archetype: 'high-roof-cargo-van', colors: { accent: '#78613e' } };
+  const plain = buildVehicle({ ...options, livery: 'none' });
+  const dressed = buildVehicle({ ...options, livery: 'two-tone' });
+  const part = (van, slot) => van.meshes.find(({ name }) => name.endsWith(`--${slot}`));
+  assert.equal(part(plain, 'accent'), undefined);
+  const accent = part(dressed, 'accent');
+  assert.equal(accent?.color, '#78613e');
+  assert.ok(accent.boundsMeters.min[0] < -0.8 && accent.boundsMeters.max[0] > 0.8);
+  assert.ok(accent.boundsMeters.max[1] < 1, 'accent stays on the lower body');
+  assert.deepEqual(part(dressed, 'trim'), part(plain, 'trim'));
+});
+
 test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
