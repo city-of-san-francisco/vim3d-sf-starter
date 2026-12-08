@@ -480,6 +480,20 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
     geometry: { type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]
       .map(([x, y]) => [lon + x * 0.00018, lat + y * 0.00018])] },
   });
+  const subdividedRing = (lon, lat, id, heightM) => {
+    const pts = [];
+    const r = 0.00018;
+    const corners = [[-r, -r], [r, -r], [r, r], [-r, r]];
+    for (let i = 0; i < 4; i++) {
+      const [x0, y0] = corners[i], [x1, y1] = corners[(i + 1) % 4];
+      for (let s = 0; s < 10; s++) pts.push([lon + x0 + (x1 - x0) * (s / 10), lat + y0 + (y1 - y0) * (s / 10)]);
+    }
+    pts.push(pts[0]);
+    return {
+      type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: heightM },
+      geometry: { type: 'Polygon', coordinates: [pts] },
+    };
+  };
   const built = await binding.build({
     features: [
       footprint(-122.396907, 37.789794, 'syn-salesforce'),
@@ -489,6 +503,7 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
       footprint(-122.40045, 37.792595, 'syn-345cal'),
       footprint(-122.392052, 37.786402, 'syn-rincon'),
       footprint(-122.398, 37.791, 'syn-neighbor', 88),
+      subdividedRing(-122.399, 37.792, 'syn-subdivided', 96),
     ],
   }, { origin: binding.config.origin, props: binding.props });
 
@@ -523,6 +538,11 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
     built.getObjectByName('building-syn-neighbor--windows-warm')
       || built.getObjectByName('building-syn-neighbor--windows-cool'),
     'Tall DataSF skyline neighbor should emit twilight lit windows',
+  );
+  assert.ok(
+    built.getObjectByName('building-syn-subdivided--windows-warm')
+      || built.getObjectByName('building-syn-subdivided--windows-cool'),
+    'Tall DataSF building with short subdivided facade segments should still emit twilight lit windows',
   );
   for (const replaced of ['syn-salesforce', 'syn-transamerica', 'syn-fremont', 'syn-555cal', 'syn-345cal', 'syn-rincon']) {
     assert.equal(built.getObjectByName(`building-${replaced}--facade`), undefined, `${replaced} should be replaced by landmark`);

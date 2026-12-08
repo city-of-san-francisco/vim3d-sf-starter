@@ -14,6 +14,24 @@ function ensureCCW(ring) {
   return ringAreaXZ(ring) > 0 ? [...ring].reverse() : ring;
 }
 
+function mergeCollinearRing(ring, cosThreshold = 0.996) {
+  if (ring.length <= 3) return ring;
+  const out = [];
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const prev = ring[(i - 1 + n) % n];
+    const curr = ring[i];
+    const next = ring[(i + 1) % n];
+    const ax = curr[0] - prev[0], az = curr[1] - prev[1];
+    const bx = next[0] - curr[0], bz = next[1] - curr[1];
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+    if (la < 1e-6 || lb < 1e-6) continue;
+    if ((ax * bx + az * bz) / (la * lb) > cosThreshold) continue;
+    out.push(curr);
+  }
+  return out.length >= 3 ? out : ring;
+}
+
 export function hashUnit(seed) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < seed.length; i++) {
@@ -61,7 +79,7 @@ export function buildPolygonTwilightWindows({
   coolStrength = 1.15,
 } = {}) {
   if (!ring || ring.length < 3 || height < minHeightM) return [];
-  const ccw = ensureCCW(ring);
+  const ccw = mergeCollinearRing(ensureCCW(ring));
   const startY = base + Math.min(10, height * 0.18);
   const endY = base + height - 3.2;
   if (endY <= startY + windowHeightM) return [];
@@ -91,20 +109,21 @@ export function buildPolygonTwilightWindows({
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const len = Math.hypot(dx, dz);
-      if (len < 4.5) continue;
+      if (len < 1.6) continue;
       const nx = -dz / len;
       const nz = dx / len;
       const margin = Math.min(1.1, len * 0.12);
       const usable = len - 2 * margin;
       const bays = Math.max(1, Math.floor(usable / bayWidthM));
       const step = usable / bays;
+      const inset = Math.min(0.22, step * 0.12);
 
       let runStart = -1;
       let runCool = floorCool;
       const flushRun = endIdx => {
         if (runStart < 0) return;
-        const t0 = (margin + runStart * step + 0.22) / len;
-        const t1 = (margin + endIdx * step - 0.22) / len;
+        const t0 = (margin + runStart * step + inset) / len;
+        const t1 = (margin + endIdx * step - inset) / len;
         if (t1 > t0) {
           const p0 = [a[0] + dx * t0, a[1] + dz * t0];
           const p1 = [a[0] + dx * t1, a[1] + dz * t1];
