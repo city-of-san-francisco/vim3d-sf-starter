@@ -134,8 +134,12 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
   const layers = (shoreline ? live : [...base, ...live]).map(layer => {
     const meshes = layer.meshes.flatMap(mesh => {
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
-        terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain } = mesh;
+        terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain,
+        absoluteElevationM } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
+      if (absoluteElevationM !== undefined) {
+        return shift(mesh, (absoluteElevationM - (datumM ?? 0)) * exaggeration);
+      }
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));
       if (terrainSolidAnchor) return shift(mesh, ground.sampleHeight(...terrainSolidAnchor) ?? 0);

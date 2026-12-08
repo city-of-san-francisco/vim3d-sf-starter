@@ -66,6 +66,26 @@ export const sources = {
     title: 'Analysis Neighborhoods', dataset: 'j2bu-swwd', geometry: 'the_geom',
     id: 'source_id', selectId: ':id as source_id', fields: ['nhood'],
   },
+  'flood-risk-100yr': {
+    title: '100-Year Storm Flood Risk Zone (July 2022)', dataset: 'jzu3-4yxp', geometry: 'the_geom',
+    id: 'source_id', selectId: ':id as source_id', fields: [],
+  },
+  'slr-24-storm-100yr': {
+    title: '100-Year Storm + 24" Sea Level Rise', dataset: 'esku-ejgv', geometry: 'the_geom',
+    id: 'source_id', selectId: ':id as source_id', fields: ['gridcode', 'depth_ft'],
+  },
+  'slr-66-storm-100yr': {
+    title: '100-Year Storm + 66" Sea Level Rise', dataset: '6ann-usi8', geometry: 'the_geom',
+    id: 'source_id', selectId: ':id as source_id', fields: ['slr108'],
+  },
+  'slr-108-vulnerability-line': {
+    title: '108" Inundation Vulnerability Zone Line (Sea Level Rise + 100YR Flood Event)', dataset: '92e4-7ptg', geometry: 'the_geom',
+    id: 'objectid', fields: ['name'],
+  },
+  'fema-flood-hazards': {
+    title: 'FEMA FIRM Flood Hazards (Coastal) - 2021 Update', dataset: 'jyce-e25k', geometry: 'the_geom',
+    id: 'source_id', selectId: ':id as source_id', fields: ['fld_zone', 'static_bfe'],
+  },
 };
 
 export const pageSize = 1000;

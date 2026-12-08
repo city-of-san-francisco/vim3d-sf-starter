@@ -3,6 +3,7 @@ import { GRAPH_INPUT, GRAPH_OUTPUT, GRAPH_PROP, SUBNET, definitionType, hashOf, 
 import { applyTerrainEdits } from '@vim3d/core';
 import { architectureLayers } from './arch/nodes.mjs';
 import { characterLayers } from './characters/nodes.mjs';
+import { floodLayers } from './flood/nodes.mjs';
 import { vehicleLayers } from './vehicles/nodes.mjs';
 import { bridgeApproaches } from './bridge-approaches.mjs';
 import { bridgeModel } from './bridges.mjs';
@@ -71,6 +72,7 @@ const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [
 const layerBuilders = {
   ...architectureLayers,
   ...characterLayers,
+  ...floodLayers,
   ...vehicleLayers,
   ...Object.fromEntries(Object.entries({
     'geo:plaza-surfaces': plazaSurfaces, 'geo:plaza-steps': plazaSteps, 'geo:plaza-furniture': plazaFurniture,

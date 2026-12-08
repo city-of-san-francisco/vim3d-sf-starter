@@ -1,0 +1,31 @@
+{
+  "name": "San Francisco — Bayview Hunters Point Flood & Sea-Level Simulation",
+  "graph": true,
+  "liveOverlay": true,
+  "bbox": [-122.405, 37.720, -122.364, 37.752],
+  "origin": [-122.3910, 37.7415],
+  "terrain": { "zoom": 15, "spacingM": 16 },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-11-18T14:30:00-08:00" },
+  "heightScale": 1,
+  "groundColor": "#9d9c8e",
+  "cameras": {
+    "district": {
+      "name": "Bayview-Overview",
+      "position": [2050, 980, 1450],
+      "target": [-80, 0, -120],
+      "znear": 8
+    },
+    "scene-treatment-plant": {
+      "name": "Southeast-Treatment-Plant",
+      "position": [620, 320, 560],
+      "target": [-40, 4, -120],
+      "znear": 3
+    },
+    "scene-seawall": {
+      "name": "Bayview-Seawall-Comparison",
+      "position": [2050, 980, 1450],
+      "target": [-80, 0, -120],
+      "znear": 8
+    }
+  }
+}

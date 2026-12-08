@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { compileScene } from '@vim3d/core';
+import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario } from '../src/flood/scenarios.mjs';
+import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+import { loadDataSf, sourceRequest } from '../src/sources.mjs';
+import { tileBuilders } from '../src/tile-scenes.mjs';
+import { terrariumTile } from './fixtures/terrarium.mjs';
+
+function streamScene(name, text) {
+  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  assert.equal(compiled.diagnostics, undefined);
+  return compiled.value;
+}
+
+test('flood scenarios resolve presets, custom overrides, and reject invalid inputs', () => {
+  const slr108 = resolveFloodScenario('slr-66-storm');
+  assert.equal(slr108.id, 'slr-66-storm');
+  assert.equal(slr108.waterLevelM, 2.74);
+
+  const custom = resolveFloodScenario({ scenario: 'storm-100yr', waterLevelM: 4.5 });
+  assert.equal(custom.waterLevelM, 4.5);
+  assert.equal(custom.id, 'storm-100yr');
+
+  assert.equal(Object.keys(FLOOD_SCENARIOS).length, 5);
+  assert.throws(() => resolveFloodScenario('unknown-preset'), /Unknown flood scenario/);
+  assert.throws(() => resolveFloodScenario({ waterLevelM: 99 }), /Invalid flood waterLevelM/);
+});
+
+test('inundation analysis quantifies flooded area, depths, and seawall mitigation for critical assets', () => {
+  const grid = {
+    columns: 3,
+    rows: 3,
+    origin: [-100, -100],
+    spacing: [100, 100],
+    // Absolute elevations (with datumM = 2):
+    // west col = 6 m (dry), center col = 2 m (inundated at 2.74 m), east col = 0.5 m (submerged at 2.74 m)
+    heights: [
+      4, 0, -1.5,
+      4, 0, -1.5,
+      4, 0, -1.5,
+    ],
+  };
+  const assets = [
+    { id: 'hill-station', name: 'Hill Station', kind: 'pump-station', position: [-100, 0] },
+    { id: 'treatment-plant', name: 'Treatment Plant', kind: 'clarifier', position: [0, 0] },
+    { id: 'shoreline-pump', name: 'Shoreline Pump', kind: 'pump-station', position: [100, 0] },
+  ];
+
+  const unmitigated = analyzeInundation(grid, { scenario: 'slr-66-storm', datumM: 2, assets });
+  assert.equal(unmitigated.seawallProtected, false);
+  assert.equal(unmitigated.floodedCells, 6);
+  assert.equal(unmitigated.maxDepthM, 2.24);
+  assert.deepEqual(
+    unmitigated.assets.map(({ id, status }) => [id, status]),
+    [['hill-station', 'dry'], ['treatment-plant', 'inundated'], ['shoreline-pump', 'submerged']],
+  );
+
+  const protectedRun = analyzeInundation(grid, {
+    scenario: 'slr-66-storm',
+    datumM: 2,
+    seawall: { built: true, crestElevationM: 4.5, interiorLevelM: 0 },
+    assets,
+  });
+  assert.equal(protectedRun.seawallProtected, true);
+  assert.equal(protectedRun.floodedCells, 0);
+  assert.ok(protectedRun.assets.every(({ status }) => status === 'dry'));
+
+  assert.equal(classifyAssetRisk(2.0), 'submerged');
+  assert.equal(classifyAssetRisk(0.4), 'inundated');
+  assert.equal(classifyAssetRisk(-0.2, 0.5), 'threatened');
+  assert.equal(classifyAssetRisk(-1.0, 0.5), 'dry');
+});
+
+test('DataSF flood and sea-level rise sources format live Socrata GeoJSON queries', async () => {
+  const bbox = [-122.405, 37.720, -122.364, 37.752];
+  const expected = [
+    ['flood-risk-100yr', 'jzu3-4yxp'],
+    ['slr-24-storm-100yr', 'esku-ejgv'],
+    ['slr-66-storm-100yr', '6ann-usi8'],
+    ['slr-108-vulnerability-line', '92e4-7ptg'],
+    ['fema-flood-hazards', 'jyce-e25k'],
+  ];
+  for (const [key, dataset] of expected) {
+    const req = sourceRequest(key, { tiles: true });
+    assert.equal(new URL(req.requestUrl).pathname, `/resource/${dataset}.geojson`);
+  }
+
+  const polygon = {
+    type: 'Polygon',
+    coordinates: [[[-122.392, 37.741], [-122.390, 37.741], [-122.390, 37.743], [-122.392, 37.743], [-122.392, 37.741]]],
+  };
+  const features = await loadDataSf('slr-66-storm-100yr', bbox, {
+    fetchPage: async url => {
+      assert.equal(url.pathname, '/resource/6ann-usi8.geojson');
+      return Response.json({
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', geometry: polygon, properties: { source_id: 'row-1', slr108: 'Y' } }],
+      });
+    },
+  });
+  assert.equal(features.length, 1);
+  assert.equal(features[0].id, 'row-1');
+});
+
+test('Bayview Hunters Point flood simulation scenes compile with live DataSF flood layers and terrain surge plane', async () => {
+  const entries = await sceneEntries();
+  const fetchTile = async () => new Response(terrariumTile(() => 2));
+
+  for (const [name, expectedObjects] of [
+    ['bayview-hunters-point', ['bayview-surge-unmitigated', 'bayview-seawall-unbuilt-alignment', 'infra-sep-sedimentation-north-rim', 'infra-flynn-pump-station-station']],
+    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk']],
+    ['bayview-hunters-point-seawall', ['bayview-surge-bayward', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim']],
+  ]) {
+    const text = await buildScene(name, entries.get(name), { fetchTile });
+    assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);
+    const frame = checkScene(name, text);
+    for (const object of expectedObjects) {
+      assert.ok(frame.objects.some(({ path }) => path === `/obj/${object}`), `${name}: missing /obj/${object}`);
+    }
+    const bindings = tileBuilders.bindings(streamScene(name, text));
+    const datasets = bindings.map(({ config }) => new URL(config.url).pathname).sort();
+    assert.deepEqual(datasets, [
+      '/resource/3psu-pn9h.geojson',
+      '/resource/6ann-usi8.geojson',
+      '/resource/92e4-7ptg.geojson',
+      '/resource/gtr9-ntp6.geojson',
+      '/resource/jzu3-4yxp.geojson',
+      '/resource/ynuv-fyni.geojson',
+    ]);
+  }
+});
