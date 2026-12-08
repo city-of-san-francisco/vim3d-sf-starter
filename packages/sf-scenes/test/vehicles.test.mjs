@@ -132,6 +132,20 @@ test('high-roof cargo van is longer and taller than the panel van and has an opt
   assert.equal(rack.spec.roof, 'rack');
 });
 
+test('the unbranded cargo van has a raked windshield across the full cab', () => {
+  const { meshes } = buildVehicle({ archetype: 'high-roof-cargo-van', roof: 'none' });
+  const { positions } = meshes.find(({ name }) => name.endsWith('--glass')).geometry;
+  const windshield = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y, z] = positions.slice(i, i + 3);
+    if (Math.abs(x) < 0.8) windshield.push({ x, y, z });
+  }
+  assert.ok(windshield.some(({ x }) => x < -0.68) && windshield.some(({ x }) => x > 0.68));
+  const lowest = windshield.reduce((a, b) => a.y < b.y ? a : b);
+  const highest = windshield.reduce((a, b) => a.y > b.y ? a : b);
+  assert.ok(highest.y - lowest.y > 0.75 && lowest.z - highest.z > 0.65);
+});
+
 test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
