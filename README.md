@@ -80,6 +80,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 - [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style and the two landmark camera and lighting setups.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
 - [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md) and [SF scenes](.agents/skills/sf-scenes/SKILL.md).
+- [Hunters Point Shipyard research](research/hunters-point-shipyard/) collects plans, room layouts, crane and Navy building facts, and textures for realistic Shipyard scenes.
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
 Run `pnpm build`, `pnpm check`, and `pnpm test` for the network-free build, scene compilation/evaluation and tests.
