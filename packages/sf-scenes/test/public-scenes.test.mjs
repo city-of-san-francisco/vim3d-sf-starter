@@ -544,6 +544,21 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
       || built.getObjectByName('building-syn-subdivided--windows-cool'),
     'Tall DataSF building with short subdivided facade segments should still emit twilight lit windows',
   );
+  const { buildPolygonTwilightWindows } = await import('../src/twilight-windows.mjs');
+  const radius = 25;
+  const curvedRing = Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * Math.PI * 2;
+    return [Math.cos(a) * radius, Math.sin(a) * radius];
+  });
+  const curvedParts = buildPolygonTwilightWindows({ id: 'curved-tower', ring: curvedRing, base: 0, height: 90 });
+  assert.ok(curvedParts.length > 0, 'Curved tower should emit twilight windows');
+  for (const part of curvedParts) {
+    const pos = part.geometry.positions;
+    for (let i = 0; i < pos.length; i += 3) {
+      const dist = Math.hypot(pos[i], pos[i + 2]);
+      assert.ok(dist > radius + 0.05, `Curved wall window vertex (${dist.toFixed(3)}m) must stay outside wall radius ${radius}m`);
+    }
+  }
   for (const replaced of ['syn-salesforce', 'syn-transamerica', 'syn-fremont', 'syn-555cal', 'syn-345cal', 'syn-rincon']) {
     assert.equal(built.getObjectByName(`building-${replaced}--facade`), undefined, `${replaced} should be replaced by landmark`);
   }

@@ -14,20 +14,49 @@ function ensureCCW(ring) {
   return ringAreaXZ(ring) > 0 ? [...ring].reverse() : ring;
 }
 
-function mergeCollinearRing(ring, cosThreshold = 0.996) {
+function mergeCollinearRing(ring, maxDeviationM = 0.05) {
   if (ring.length <= 3) return ring;
-  const out = [];
-  const n = ring.length;
-  for (let i = 0; i < n; i++) {
-    const prev = ring[(i - 1 + n) % n];
-    const curr = ring[i];
-    const next = ring[(i + 1) % n];
+  const pts = ring.filter((p, i) => {
+    const prev = ring[(i - 1 + ring.length) % ring.length];
+    return Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 1e-4;
+  });
+  if (pts.length <= 3) return pts.length >= 3 ? pts : ring;
+  let start = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const prev = pts[(i - 1 + pts.length) % pts.length];
+    const curr = pts[i];
+    const next = pts[(i + 1) % pts.length];
     const ax = curr[0] - prev[0], az = curr[1] - prev[1];
     const bx = next[0] - curr[0], bz = next[1] - curr[1];
     const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-    if (la < 1e-6 || lb < 1e-6) continue;
-    if ((ax * bx + az * bz) / (la * lb) > cosThreshold) continue;
-    out.push(curr);
+    if (la > 1e-6 && lb > 1e-6 && (ax * bx + az * bz) / (la * lb) < 0.999) {
+      start = i;
+      break;
+    }
+  }
+  const ordered = [...pts.slice(start), ...pts.slice(0, start)];
+  const out = [ordered[0]];
+  let skipped = [];
+  for (let i = 1; i < ordered.length; i++) {
+    const anchor = out[out.length - 1];
+    const candidate = ordered[i];
+    const next = ordered[(i + 1) % ordered.length];
+    const dx = next[0] - anchor[0], dz = next[1] - anchor[1];
+    const chordLen = Math.hypot(dx, dz);
+    const dotAlong = (candidate[0] - anchor[0]) * dx + (candidate[1] - anchor[1]) * dz;
+    const fits = chordLen > 1e-6
+      && dotAlong > 0
+      && dotAlong < chordLen * chordLen
+      && [...skipped, candidate].every(p => {
+        const cross = Math.abs((p[0] - anchor[0]) * dz - (p[1] - anchor[1]) * dx);
+        return cross / chordLen <= maxDeviationM;
+      });
+    if (fits) {
+      skipped.push(candidate);
+    } else {
+      out.push(candidate);
+      skipped = [];
+    }
   }
   return out.length >= 3 ? out : ring;
 }
