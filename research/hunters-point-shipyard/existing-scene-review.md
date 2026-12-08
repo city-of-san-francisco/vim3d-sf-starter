@@ -1,14 +1,43 @@
 # Review of the existing Shipyard scene against this research
 
-Verdict: **keep it.** The flood-stage framework, parcels, terrain-only views and reusable landmark builders in `packages/sf-scenes/src/flood/` are solid. The landmark *dimensions and placements* in `packages/sf-scenes/districts/bayview-hunters-point.fbp.json` are placeholders, and several conflict with what the sources say. Nothing below has been changed in code yet; this is the punch list.
+Verdict: **keep it, and it has now been corrected.** The flood-stage framework, parcels, terrain-only views and reusable landmark builders in `packages/sf-scenes/src/flood/` were solid; the landmark *dimensions and placements* were placeholders. This PR rebuilds the Shipyard landmarks from the research below. Close-up scenes for checking the work: `bayview-hunters-point-shipyard-crane`, `-drydock-4`, `-building-101` and `-wharf` (build them with `--bake-live` so the surrounding DataSF footprints are baked in).
 
-| Landmark | Current scene | What the research says | Suggested fix |
+## What was fixed
+
+| Landmark | Before | Now | Source of each value |
 |---|---|---|---|
-| Building 101 | `navy-building-101`: a 20 x 20 x 16 m `pump-station` box | Two-story wood frame, about 162 x 595 ft (49 x 181 m) OSM footprint, 8.5-9 m tall (LiDAR/OSM), central corridor with five cross-wings and four lawns ([building-101.md](building-101.md)) | Use the real footprint (OSM way 249623102 / DataSF id 201006.0000195) with ~9 m height; model the wings and lawns from the STAR schematic |
-| Building 101 parcel | Parcel label "Parcel B (North Waterfront / Bldgs 101 & 115)" | 101 Horne Ave is **Parcel A**; 115 is Parcel B | Fix the label |
-| Building 115 | `navy-building-115`: a 20 x 20 x 17 m `pump-station` box | Part of a 115/116 compound at 451 Galvez Ave; the OSM polygon there is about 17 x 31 m (505 m2), at least two levels; which block is 115 is unconfirmed ([building-115.md](building-115.md)) | Use the footprint polygon and a two-story height; flag as approximate |
-| Gantry crane name | "450-ton Regulating Gantry Crane" | Known as the Regunning crane (the Phase 2 Design for Development says "Regunning Crane"); capacity is cited as 450 long tons (Wikipedia) and about 630 long tons / 1,000,000 lb (1947 sources) ([cranes.md](cranes.md)) | Rename to Regunning (gantry) crane; note the capacity conflict |
-| Gantry crane location | Anchored on Drydock 4, straddling it | Sits on the Gun Mole Pier in the north-east Shipyard, a 405 ft wide pier, not over Drydock 4 | Move the anchor to the Gun Mole Pier |
-| Gantry crane size | `spanM` 122, `portalWidthM` 34, `heightM` 54 | 730 ft (about 222 m) runway spanning a 405 ft (about 123 m) pier; runway deck cited at 182-207 ft (55-63 m), with a 1967 test frame on top; total heights in sources conflict | Length about 222 m, width about 123 m; keep deck height near 55-63 m but measure from LiDAR/photos before finalizing; add the top frame |
-| Drydock 4 | 210 x 42 m | 1,096 x 171 x 53 ft (about 334 x 52 x 16 m), completed 1943, 40 ft gauge portal-crane tracks on both sides | Use the real dimensions; add the crane tracks |
-| Pier cranes | Generic hammerhead/jib cranes | Evidence points to portal cranes on 40 ft gauge drydock tracks (e.g. a 35-ton Washington portal crane, F-4) | Optional: switch to portal-crane form along the drydock tracks |
+| Building 101 | 20 x 20 x 16 m `pump-station` box at the wrong building (DataSF 201006.0000117, ~280 m north) | Real footprint with the five cross-wings (DataSF 201006.0000195 / OSM way 249623102, ~185 x 48 m), 8.5 m two-story walls, window bands per floor, painted-concrete texture | Footprint and height: DataSF LiDAR median 8.5 m, OSM `height=9`. **Estimated:** flat roof, window band heights, wall finish (wood frame; no close-up photos exist) |
+| Building 101 parcel | "Parcel B (... Bldgs 101 & 115)" | Parcel A label now names Building 101; Parcel B names 103-117 & 125 | Public Works / OCII docs ([building-101.md](building-101.md)). The parcel polygons themselves are still approximate (see below) |
+| Building 115 | 20 x 20 x 17 m box at the wrong spot | DataSF footprint 201006.0003904 at 451 Galvez Ave (same building as OSM way 679292684), two stories, gable roof | **Estimated:** which part of the 115/116 compound this is; the 6 m eave / 7.6 m ridge (the research says two levels, but 2010 LiDAR reads 4.1 m median / 5.9 m max) |
+| Regunning crane | "450-ton Regulating Gantry Crane", 122 x 34 m generic portal, 54 m tall | Two 222 m lattice runway girders 50 m apart on four tapered lattice legs (~96 m apart), end and leg cross-trusses, runway top at 56 m, the 1967 trapezoidal test frame to 115 m, trolley houses and cab | Length/width: OSM way 679321259 (222 x 52 m) and DataSF 201006.0000280 (222 x 60 m). Heights: DataSF LiDAR median 52.3 m and max 115.35 m; published runway-deck figures 182-207 ft. **Estimated from photos:** leg spacing, girder depth (9 m), leg and frame proportions, and the frame sitting toward the south-west end. The capacity conflict (450 vs ~630 long tons) is noted in the code |
+| Crane location | Over a 210 m "Drydock 4" | Unchanged spot, which is correct: the crane stands on the Gun Mole Pier. The placeholder *Drydock 4* was what had been put in the wrong place | OSM / DataSF footprints |
+| Drydock 4 | 210 x 42 m, ~500 m south of the real dock | 334 x 52 m basin at OSM way 1219271509, caisson at the bayward (SE) end, four stepped altars, 13 capstans, 40 ft (12.2 m) gauge portal-crane tracks on both sides joined around the head | NRHP / HAER CA-181-A: 1,096 x 171 x 53 ft, 13 capstans, 40 ft gauge trackage. **Estimated:** altar widths, track setback from the coping |
+| Drydocks 2 and 3 | 175 x 34 m and 185 x 36 m, misplaced | Drydock 2: 229 x 27 m; Drydock 3: 306 x 35 m, both flooded (open to the bay), at OSM ways 1219275806 / 1219275807 | NRHP nomination: Drydock 2 750 x 89 ft, Drydock 3 1,005 x 114 ft |
+| Pier cranes | Four generic hammerheads in arbitrary spots | Four rail-mounted portal cranes on the Drydock 4 tracks and one on the Drydock 3 track remnants | 35-ton Washington portal crane F-4 (NARA 296820) for the type; NRHP notes crane-track remnants at Drydock 3. **Estimated:** crane proportions and positions along the tracks (historical configuration) |
+| Ship in Drydock 4 | 148 m ship floating at bay level | 205 m ship sitting in the dock basin | Illustrative |
+| Other Navy buildings | Not modeled (generic grey DataSF extrusions only when online) | 140 (brick pump house, gable), 204, 205 (brick, gables), 207 (latrine), 211 (glass curtain wall + sawtooth roof), 231 (long sawtooth machine shop, corrugated metal and steel-sash clerestory), 253 (six-story glass curtain wall, periscope tower, roof monorail), 281 | Footprints: DataSF (PDDL). Heights: DataSF LiDAR (140 9.6 m, 205 8.8/13.2 m, 211 11.3 m, 231 22.5 m, 253 20.3 m with a 46.8 m max for the tower, 281 26.4 m). Brick and roof forms for 140/204/205: NRHP nomination. Identification of 211/231/253/281: D4D 2018 Wharf District map (Figure 3.3a). **Estimated:** tower size and position on 253, sawtooth pitch and height, 281's cladding, wall band heights |
+| Textures | Seven tiles not wired | `hps-*` entries in `materials/catalog.json` with estimated `tileSizeM`; used on 101, 115, 207, 211, 231, 253, 281 and on the remaining live Shipyard footprints | [textures.md](textures.md) |
+
+## Still estimated or not done
+
+- Parcel polygons are hand-drawn approximations; Building 101 still falls outside the drawn Parcel A outline. Replacing them needs the official parcel boundaries (OCII / Navy BRAC).
+- Building 125 is not modeled because its footprint could not be identified with confidence, so the plywood texture is registered but unused. 103, 104, 116, 117, 224, 411, 813, 815 and the remaining shops render as live DataSF extrusions with the Shipyard painted-concrete texture, not as individual models.
+- Roof forms for 101 and 115, the 253 tower location, and all interior layouts (rooms) are not modeled; the studio layout is documented in [building-101.md](building-101.md) but no to-scale drawings exist yet.
+- Heights come from 2010 LiDAR; anything rebuilt or demolished since 2010 is not reflected.
+
+## Render timing (960x540, one frame, `--bake-live`)
+
+Measured December 8, 2026 with `node src/render.mjs dist/<scene>.vim3d --frames 0-0`.
+The build step includes the live DataSF fetch, so it is mostly network time.
+
+| Scene | Mac Studio build | Mac Studio render | Cloud box build | Cloud box render |
+|---|---|---|---|---|
+| shipyard-baseline (overview) | 40.8 s | 8.7 s | 37.9 s | 21.8 s |
+| shipyard-crane | 25.8 s | 8.7 s | 33.3 s | 17.0 s |
+| shipyard-drydock-4 | 27.3 s | 19.5 s | 31.1 s | 18.5 s |
+| shipyard-building-101 | 30.6 s | 7.7 s | 27.7 s | 18.2 s |
+| shipyard-wharf | 25.0 s | 8.2 s | 32.6 s | 18.2 s |
+
+- Mac Studio: Mac16,9, Apple M4 Max, 16-core CPU (12P + 4E), 40-core GPU (Metal 3), 64 GB, headless Google Chrome.
+- Cloud box: 8 vCPU Intel Xeon, 15 GB, no GPU (software WebGL in headless Chrome).
+- The drydock-4 time on the Mac was the first render after a Chrome cold start, so it is probably an outlier.

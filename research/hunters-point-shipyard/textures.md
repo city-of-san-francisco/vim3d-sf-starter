@@ -1,10 +1,10 @@
 # Hunters Point Shipyard textures
 
-Seven seamless 512x512 JPG tiles in [`packages/sf-scenes/materials/hunters-point/`](../../packages/sf-scenes/materials/hunters-point/), derived from real photos of shipyard surfaces (crop a flat region, flatten lighting, remove seams). They are not yet wired into `catalog.json` or any scene.
+Seven seamless 512x512 JPG tiles in [`packages/sf-scenes/materials/hunters-point/`](../../packages/sf-scenes/materials/hunters-point/), derived from real photos of shipyard surfaces (crop a flat region, flatten lighting, remove seams). They are registered in [`catalog.json`](../../packages/sf-scenes/materials/catalog.json) as `hps-*` materials (with `license` and `source` fields so scene metadata does not label them CC0) and used by the Shipyard landmarks; see [existing-scene-review.md](existing-scene-review.md).
 
 **License:** every source photo is CC BY-SA, so these derived tiles are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with the attribution below, separate from the starter code license.
 
-**Scale:** not calibrated (no ruler in the photos). Pick `tileSizeM` per use when adding them to the catalog.
+**Scale:** not calibrated (no ruler in the photos). Catalog `tileSizeM` values are estimates: curtain wall aqua 5 m (four ~1.2 m bays), curtain wall blue 8 m (two ~4 m floors), corrugated metal 3 m, steel sash 4 m, painted concrete 4 m, plywood 2.4 m (8 ft sheets).
 
 | Tile | Real surface | Source photo | Author / license | Notes |
 |---|---|---|---|---|

@@ -7,7 +7,7 @@ Pre-modeling research for realistic Hunters Point Naval Shipyard scenes (the `ba
 - [Cranes](cranes.md): the 1947 gantry (Regunning) crane and drydock portal cranes, with reference photo links.
 - [Navy buildings](navy-buildings.md): table of shipyard buildings and drydocks, with photo and drawing links.
 - [Existing 3D data](3d-data.md): DataSF footprints with LiDAR heights and OSM buildings.
-- [Existing scene review](existing-scene-review.md): what to keep and what to correct in the current Shipyard scene.
+- [Existing scene review](existing-scene-review.md): what was wrong in the original Shipyard scene, what this PR fixed, and what is still estimated.
 - [Textures](textures.md): seven lightweight seamless tiles derived from real surface photos (CC BY-SA 4.0).
 
 ## Key findings
