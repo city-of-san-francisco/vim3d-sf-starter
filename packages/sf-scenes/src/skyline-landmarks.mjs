@@ -167,27 +167,113 @@ function beamPrism(p0, p1, halfW, halfT) {
 }
 
 // ============================================================================
-// 1. Salesforce Tower (415 Mission St) — 326 m tapered curved obelisk + crown
+// 1. Salesforce Tower (415 Mission St) — 326 m tapered curved obelisk +
+//    Ohana Floor glass bands + 360-deg perforated LED crown canvas (296-326 m)
 // ============================================================================
 export const salesforceTowerAnchor = [-122.396907, 37.789794];
 
-export function salesforceTowerModel({ rings: [footprint], base, heightScale, lod }) {
+export const salesforceCrownPalette = [
+  { suffix: 'crown-canvas-blue', color: '#3b5bff', strength: 2.35 },
+  { suffix: 'crown-canvas-violet', color: '#8b4dff', strength: 2.4 },
+  { suffix: 'crown-canvas-magenta', color: '#ec4899', strength: 2.45 },
+  { suffix: 'crown-canvas-coral', color: '#ff8a3d', strength: 2.35 },
+  { suffix: 'crown-canvas-gold', color: '#ffd147', strength: 2.2 },
+  { suffix: 'crown-canvas-cyan', color: '#22d3ee', strength: 2.25 },
+];
+
+/**
+ * Default procedural Day-for-Night color-wave sampler for the 360-degree LED crown canvas.
+ * Signature `(u, v) => { paletteIndex, active }` lets callers swap in image/video frame samplers.
+ */
+export function defaultSalesforceCrownSampler(u, v) {
+  const waveA = Math.sin(u * fullTurn * 2 + v * Math.PI * 1.45);
+  const waveB = Math.cos(u * fullTurn * 3 - v * Math.PI * 2.1);
+  const phase = (u * 1.6 + v * 0.55 + 0.18 * waveA + 0.12 * waveB + 4) % 1;
+  const shimmer = 0.5 + 0.5 * Math.sin(u * fullTurn * 5 + v * Math.PI * 3.2) * Math.cos(u * fullTurn * 2 - v * Math.PI * 2.0);
+  const paletteIndex = Math.floor(phase * salesforceCrownPalette.length) % salesforceCrownPalette.length;
+  return { paletteIndex, active: shimmer > 0.16 };
+}
+
+function buildSalesforceCrownCanvas({
+  cx, cz, y, radiusAt, angle, lowM, highM, cols, rows,
+  palette = salesforceCrownPalette,
+  sampler = defaultSalesforceCrownSampler,
+}) {
+  const buckets = palette.map(() => []);
+  const p = 2 / 3.2;
+  const rowStep = (highM - lowM) / rows;
+  const cellH = rowStep * 0.62;
+  const padU = 0.14;
+  const sampleRing = (u, h, offset) => {
+    const t = -fullTurn * u;
+    const ct = Math.cos(t), st = Math.sin(t);
+    const [rx, rz] = radiusAt(h);
+    const su = Math.sign(ct) * Math.abs(ct) ** p * (rx + offset);
+    const sv = Math.sign(st) * Math.abs(st) ** p * (rz + offset);
+    return rotatePoint(cx, cz, su, sv, angle);
+  };
+  for (let r = 0; r < rows; r++) {
+    const v = (r + 0.5) / rows;
+    const h0 = lowM + r * rowStep + (rowStep - cellH) * 0.5;
+    const h1 = h0 + cellH;
+    for (let c = 0; c < cols; c++) {
+      const uCenter = (c + 0.5) / cols;
+      const sample = sampler(uCenter, v);
+      if (!sample || !sample.active) continue;
+      const idx = ((sample.paletteIndex % palette.length) + palette.length) % palette.length;
+      const u0 = (c + padU) / cols;
+      const u1 = (c + 1 - padU) / cols;
+      const [ax, az] = sampleRing(u0, h0, 0.28);
+      const [bx, bz] = sampleRing(u1, h0, 0.28);
+      const [cx1, cz1] = sampleRing(u1, h1, 0.28);
+      const [dx1, dz1] = sampleRing(u0, h1, 0.28);
+      buckets[idx].push({
+        primitive: 'mesh',
+        positions: [
+          ax, y(h0), az,
+          bx, y(h0), bz,
+          cx1, y(h1), cz1,
+          dx1, y(h1), dz1,
+        ],
+        indices: [0, 1, 2, 0, 2, 3],
+      });
+    }
+  }
+  const result = [];
+  for (let i = 0; i < palette.length; i++) {
+    if (buckets[i].length > 0) {
+      result.push({
+        suffix: palette[i].suffix,
+        geometry: mergedGeometry(buckets[i]),
+        color: palette[i].color,
+        emission: { color: palette[i].color, strength: palette[i].strength },
+        roughness: 0.22,
+      });
+    }
+  }
+  return result;
+}
+
+export function salesforceTowerModel({ rings: [footprint], base, heightScale, lod, crownSampler = defaultSalesforceCrownSampler }) {
   const { cx, cz } = footprintCenter(footprint);
   const y = m => base + heightScale * m;
-  const totalM = 326;
+  const totalM = 326; // 1,070 ft total height
+  const roofM = 296; // 970 ft top roof / base of 30 m LED crown
   const podiumM = 18;
-  const crownBaseM = 282;
-  const crownRingBaseM = 319;
+  const ohanaBaseM = 282;
+  const ohanaTopM = 290;
+  const crownBaseM = roofM;
+  const crownRingBaseM = 321;
+  const exp = 3.2;
   const angle = -0.68; // Aligned with Mission / Fremont St SoMa grid (~-39 deg)
   const camera = { name: 'Salesforce-Tower', position: [cx + 260, y(170), cz + 260], target: [cx, y(160), cz] };
   const parts = [];
   const add = (suffix, geometry, color, extra = {}) => parts.push({ suffix, geometry, color, ...extra });
 
-  // Tapered curved obelisk profile: gentle swell at lower third, graceful taper to crown
+  // Smooth tapered rounded-square obelisk: subtle lower swell, continuous taper to 326 m
   const radiusAt = h => {
     const t = Math.max(0, Math.min(1, (h - podiumM) / (totalM - podiumM)));
-    // Slight barrel swell around t=0.18, then smooth parabolic taper to crown
-    const rx = 25.5 + 1.8 * Math.sin(Math.min(1, t * 2.2) * Math.PI) - 11.2 * t ** 1.75;
+    const rx = 25.8 + 1.6 * Math.sin(Math.min(1, t * 2.1) * Math.PI) - 12.8 * t ** 1.8;
     const rz = rx * 0.96;
     return [rx, rz];
   };
@@ -196,62 +282,106 @@ export function salesforceTowerModel({ rings: [footprint], base, heightScale, lo
   add('podium', { primitive: 'extrude', footprint, base: y(0), height: podiumM * heightScale }, '#9aa3ad',
     { roughness: 0.55 });
 
-  const segs = lod === 0 ? 12 : lod === 1 ? 20 : 32;
-  const steps = lod === 0 ? 4 : lod === 1 ? 8 : 14;
+  const segs = lod === 0 ? 12 : lod === 1 ? 24 : 36;
+  const steps = lod === 0 ? 4 : lod === 1 ? 8 : 16;
 
-  // Main curved tapered glass curtain-wall shaft
+  // Main curved tapered glass curtain-wall shaft (18 m -> 282 m Ohana Floor)
   const shaftSections = Array.from({ length: steps + 1 }, (_, i) => {
-    const h = podiumM + (crownBaseM - podiumM) * (i / steps);
+    const h = podiumM + (ohanaBaseM - podiumM) * (i / steps);
     const [rx, rz] = radiusAt(h);
-    return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, 3.1, segs, angle) };
+    return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, exp, segs, angle) };
   });
-  add('shaft', loftSections(shaftSections, { capTop: true, smooth: lod >= 2 }), '#7b93a8',
-    { roughness: 0.18, metalness: 0.45 });
+  add('shaft', loftSections(shaftSections, { capTop: true, smooth: lod >= 2 }), '#7892a8',
+    { roughness: 0.17, metalness: 0.48 });
 
   if (lod === 0) {
-    const crownSections = [crownBaseM, 304, totalM].map(h => {
+    const crownSections = [ohanaBaseM, roofM, totalM].map(h => {
       const [rx, rz] = radiusAt(h);
-      return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, 3.1, segs, angle) };
+      return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, exp, segs, angle) };
     });
     add('crown', loftSections(crownSections, { capTop: true }), '#b8c6d2');
     return { parts, camera };
   }
 
-  // Tapered glass crown screen (282m -> 319m) + inner softly-lit art core
+  // Warm glowing double-height Ohana Floor glass bands right beneath the crown (282 m -> 290 m)
+  const ohanaBands = [];
+  for (const [h0, h1] of [[ohanaBaseM + 0.5, ohanaBaseM + 3.6], [ohanaBaseM + 4.4, ohanaTopM - 0.4]]) {
+    const [rx0, rz0] = radiusAt(h0);
+    const [rx1, rz1] = radiusAt(h1);
+    ohanaBands.push(loftSections([
+      { y: y(h0), ring: superellipseRing(cx, cz, rx0 + 0.12, rz0 + 0.12, exp, segs, angle) },
+      { y: y(h1), ring: superellipseRing(cx, cz, rx1 + 0.12, rz1 + 0.12, exp, segs, angle) },
+    ], { capTop: false, capBottom: false, smooth: lod >= 2 }));
+  }
+  add('ohana-floor-glow', mergedGeometry(ohanaBands), '#ffbe66',
+    { emission: { color: '#ffbe66', strength: 1.75 }, roughness: 0.2 });
+
+  // Dark structural reveal band between Ohana Floor and LED crown (290 m -> 296 m)
+  const revealSections = [ohanaBaseM, ohanaTopM, roofM].map(h => {
+    const [rx, rz] = radiusAt(h);
+    return { y: y(h), ring: superellipseRing(cx, cz, rx - 0.08, rz - 0.08, exp, segs, angle) };
+  });
+  add('ohana-reveal', loftSections(revealSections, { capTop: true, smooth: lod >= 2 }), '#263342',
+    { roughness: 0.22, metalness: 0.55 });
+
+  // Subtle cool uplighting graze along the mechanical reveal band beneath the LED crown
+  const [gRx0, gRz0] = radiusAt(ohanaTopM + 0.6);
+  const [gRx1, gRz1] = radiusAt(ohanaTopM + 2.2);
+  add('crown-reveal-graze', loftSections([
+    { y: y(ohanaTopM + 0.6), ring: superellipseRing(cx, cz, gRx0 + 0.15, gRz0 + 0.15, exp, segs, angle) },
+    { y: y(ohanaTopM + 2.2), ring: superellipseRing(cx, cz, gRx1 + 0.15, gRz1 + 0.15, exp, segs, angle) },
+  ], { capTop: false, capBottom: false, smooth: lod >= 2 }), '#7884ff',
+  { emission: { color: '#7884ff', strength: 0.9 }, roughness: 0.25 });
+
+  // Dark perforated LED crown screen backing (296 m -> 321 m) + softly lit inner core
   const crownSteps = lod >= 2 ? 6 : 3;
   const crownOuterSections = Array.from({ length: crownSteps + 1 }, (_, i) => {
     const h = crownBaseM + (crownRingBaseM - crownBaseM) * (i / crownSteps);
     const [rx, rz] = radiusAt(h);
-    return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, 3.1, segs, angle) };
+    return { y: y(h), ring: superellipseRing(cx, cz, rx, rz, exp, segs, angle) };
   });
-  add('crown-screen', loftSections(crownOuterSections, { capTop: false, smooth: lod >= 2 }), '#9db4c7',
-    { roughness: 0.22, metalness: 0.5 });
+  add('crown-screen', loftSections(crownOuterSections, { capTop: false, smooth: lod >= 2 }), '#2b3948',
+    { roughness: 0.26, metalness: 0.58 });
 
-  const coreSections = [crownBaseM + 2, 302, crownRingBaseM + 1].map(h => {
+  const coreSections = [crownBaseM + 1.5, 309, crownRingBaseM + 1].map(h => {
     const [rx, rz] = radiusAt(h);
-    return { y: y(h), ring: superellipseRing(cx, cz, rx * 0.82, rz * 0.82, 3.1, segs, angle) };
+    return { y: y(h), ring: superellipseRing(cx, cz, rx * 0.82, rz * 0.82, exp, segs, angle) };
   });
-  add('crown-core', loftSections(coreSections, { capTop: true, smooth: lod >= 2 }), '#d9c5a8',
-    { emission: { color: '#ffc87a', strength: 0.9 }, roughness: 0.4 });
+  add('crown-core', loftSections(coreSections, { capTop: true, smooth: lod >= 2 }), '#b9a6d8',
+    { emission: { color: '#7f6bff', strength: 0.7 }, roughness: 0.4 });
 
-  // Sculpted hollow crown ring parapet (319m -> 326m) + subtle twilight crown light ring
+  // 360-degree perforated LED video canvas (296 m -> 325.2 m, Jim Campbell's Day for Night)
+  const canvasCols = lod >= 3 ? 36 : lod === 2 ? 32 : 20;
+  const canvasRows = lod >= 3 ? 16 : lod === 2 ? 14 : 8;
+  for (const part of buildSalesforceCrownCanvas({
+    cx, cz, y, radiusAt, angle,
+    lowM: crownBaseM + 0.6,
+    highM: totalM - 0.8,
+    cols: canvasCols,
+    rows: canvasRows,
+    sampler: crownSampler,
+  })) {
+    add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+  }
+
+  // Sculpted hollow crown ring parapet (321 m -> 326 m) + subtle glowing rim
   const [rBotX, rBotZ] = radiusAt(crownRingBaseM);
   const [rTopX, rTopZ] = radiusAt(totalM);
   add('crown-ring', hollowRingLoft(
-    superellipseRing(cx, cz, rBotX, rBotZ, 3.1, segs, angle),
-    superellipseRing(cx, cz, rTopX, rTopZ, 3.1, segs, angle),
-    superellipseRing(cx, cz, rBotX * 0.78, rBotZ * 0.78, 3.1, segs, angle),
-    superellipseRing(cx, cz, rTopX * 0.78, rTopZ * 0.78, 3.1, segs, angle),
+    superellipseRing(cx, cz, rBotX, rBotZ, exp, segs, angle),
+    superellipseRing(cx, cz, rTopX, rTopZ, exp, segs, angle),
+    superellipseRing(cx, cz, rBotX * 0.78, rBotZ * 0.78, exp, segs, angle),
+    superellipseRing(cx, cz, rTopX * 0.78, rTopZ * 0.78, exp, segs, angle),
     y(crownRingBaseM), y(totalM),
-  ), '#cbd5de', { roughness: 0.28, metalness: 0.55 });
+  ), '#cbd5de', { roughness: 0.28, metalness: 0.58 });
 
-  const [rGlowBotX, rGlowBotZ] = radiusAt(crownRingBaseM + 1.2);
-  const [rGlowTopX, rGlowTopZ] = radiusAt(totalM - 0.8);
+  const [rGlowBotX, rGlowBotZ] = radiusAt(totalM - 1.4);
+  const [rGlowTopX, rGlowTopZ] = radiusAt(totalM - 0.2);
   add('crown-ring-glow', loftSections([
-    { y: y(crownRingBaseM + 1.2), ring: superellipseRing(cx, cz, rGlowBotX + 0.36, rGlowBotZ + 0.36, 3.1, segs, angle) },
-    { y: y(totalM - 0.8), ring: superellipseRing(cx, cz, rGlowTopX + 0.36, rGlowTopZ + 0.36, 3.1, segs, angle) },
-  ], { capTop: false, capBottom: false, smooth: lod >= 2 }), '#ffcf86',
-  { emission: { color: '#ffcf86', strength: 1.15 }, roughness: 0.25 });
+    { y: y(totalM - 1.4), ring: superellipseRing(cx, cz, rGlowBotX + 0.34, rGlowBotZ + 0.34, exp, segs, angle) },
+    { y: y(totalM - 0.2), ring: superellipseRing(cx, cz, rGlowTopX + 0.34, rGlowTopZ + 0.34, exp, segs, angle) },
+  ], { capTop: false, capBottom: false, smooth: lod >= 2 }), '#b7c8ff',
+  { emission: { color: '#9ab4ff', strength: 1.05 }, roughness: 0.24 });
 
   if (lod >= 2) {
     // Emissive scattered warm/cool office window bands along the curved tapered obelisk
@@ -259,71 +389,100 @@ export function salesforceTowerModel({ rings: [footprint], base, heightScale, lo
       id: 'salesforce-tower',
       ringAt: h => {
         const [rx, rz] = radiusAt(h);
-        return superellipseRing(cx, cz, rx, rz, 3.1, segs, angle);
+        return superellipseRing(cx, cz, rx, rz, exp, segs, angle);
       },
       lowM: podiumM + 8,
-      highM: crownBaseM - 4,
+      highM: ohanaBaseM - 3,
       y,
-      floorStepM: 5.2,
-      windowHeightM: 1.65,
+      floorStepM: 4.8,
+      windowHeightM: 1.55,
       occupancy: 0.42,
-      offset: 0.24,
+      offset: 0.22,
       warmStrength: 1.55,
       coolStrength: 1.15,
     })) {
       add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
     }
 
-    // Horizontal aluminum spandrel bands wrapping the curved profile
+    // Fine horizontal silver aluminum spandrel & sunshade bands wrapping the curved profile
     const bands = [];
-    for (let h = 36; h <= 316; h += 20) {
+    for (let h = 26; h <= 281; h += 9.5) {
       const [rx, rz] = radiusAt(h);
-      const bandLo = superellipseRing(cx, cz, rx + 0.42, rz + 0.42, 3.1, segs, angle);
-      const bandHi = superellipseRing(cx, cz, rx + 0.42, rz + 0.42, 3.1, segs, angle);
-      bands.push(loftSections([{ y: y(h - 0.55), ring: bandLo }, { y: y(h + 0.55), ring: bandHi }],
+      const ring = superellipseRing(cx, cz, rx + 0.38, rz + 0.38, exp, segs, angle);
+      bands.push(loftSections([{ y: y(h - 0.36), ring }, { y: y(h + 0.36), ring }],
         { capTop: false, capBottom: false }));
     }
-    add('spandrel-bands', mergedGeometry(bands), '#bfc9d3', { roughness: 0.3, metalness: 0.55 });
+    // Horizontal perforated louver tiers across the 30 m LED crown (296 m -> 325 m)
+    for (let h = crownBaseM; h <= 324.5; h += 3.2) {
+      const [rx, rz] = radiusAt(h);
+      const ring = superellipseRing(cx, cz, rx + 0.42, rz + 0.42, exp, segs, angle);
+      bands.push(loftSections([{ y: y(h - 0.22), ring }, { y: y(h + 0.22), ring }],
+        { capTop: false, capBottom: false }));
+    }
+    add('spandrel-bands', mergedGeometry(bands), '#cad4de', { roughness: 0.26, metalness: 0.6 });
 
-    // Vertical tapering silver curtain-wall fins following the curved obelisk
-    const finCount = lod === 3 ? 24 : 16;
-    const finStations = [podiumM, 70, 125, 180, 235, crownBaseM, 304, totalM];
+    // Fine vertical curtain-wall mullions following the curved obelisk
+    const finCount = lod === 3 ? 32 : 20;
+    const finStations = [podiumM, 65, 115, 165, 215, 260, ohanaBaseM, roofM, 312, totalM];
     const fins = [];
+    const p = 2 / exp;
     for (let f = 0; f < finCount; f++) {
       const t = -fullTurn * f / finCount;
       const ct = Math.cos(t), st = Math.sin(t);
-      const p = 2 / 3.1;
       const su = Math.sign(ct) * Math.abs(ct) ** p;
       const sv = Math.sign(st) * Math.abs(st) ** p;
       for (let s = 0; s < finStations.length - 1; s++) {
         const h0 = finStations[s], h1 = finStations[s + 1];
         const [rx0, rz0] = radiusAt(h0), [rx1, rz1] = radiusAt(h1);
-        const [x0, z0] = rotatePoint(cx, cz, su * (rx0 + 0.45), sv * (rz0 + 0.45), angle);
-        const [x1, z1] = rotatePoint(cx, cz, su * (rx1 + 0.45), sv * (rz1 + 0.45), angle);
-        const seg = beamPrism([x0, y(h0), z0], [x1, y(h1), z1], 0.32, 0.45);
+        const [x0, z0] = rotatePoint(cx, cz, su * (rx0 + 0.38), sv * (rz0 + 0.38), angle);
+        const [x1, z1] = rotatePoint(cx, cz, su * (rx1 + 0.38), sv * (rz1 + 0.38), angle);
+        const seg = beamPrism([x0, y(h0), z0], [x1, y(h1), z1], 0.22, 0.34);
         if (seg) fins.push(seg);
       }
     }
-    add('curtain-fins', mergedGeometry(fins), '#cfd8e0', { roughness: 0.26, metalness: 0.6 });
+    add('curtain-fins', mergedGeometry(fins), '#cfd8e0', { roughness: 0.25, metalness: 0.62 });
+
+    // Signature paired vertical accent ribs extending above the rim to form the notched top edge
+    const accentRibs = [];
+    const accentStations = [232, 264, ohanaBaseM, roofM, 312, totalM, totalM + 1.8];
+    for (let face = 0; face < 4; face++) {
+      const baseT = -face * (Math.PI / 2);
+      for (const offsetT of [-0.085, 0.085]) {
+        const t = baseT + offsetT;
+        const ct = Math.cos(t), st = Math.sin(t);
+        const su = Math.sign(ct) * Math.abs(ct) ** p;
+        const sv = Math.sign(st) * Math.abs(st) ** p;
+        for (let s = 0; s < accentStations.length - 1; s++) {
+          const h0 = accentStations[s], h1 = accentStations[s + 1];
+          const [rx0, rz0] = radiusAt(h0), [rx1, rz1] = radiusAt(h1);
+          const [x0, z0] = rotatePoint(cx, cz, su * (rx0 + 0.68), sv * (rz0 + 0.68), angle);
+          const [x1, z1] = rotatePoint(cx, cz, su * (rx1 + 0.68), sv * (rz1 + 0.68), angle);
+          const rib = beamPrism([x0, y(h0), z0], [x1, y(h1), z1], 0.42, 0.62);
+          if (rib) accentRibs.push(rib);
+        }
+      }
+    }
+    add('accent-ribs', mergedGeometry(accentRibs), '#dde5ec', { roughness: 0.22, metalness: 0.68 });
   }
 
   return { parts, camera };
 }
 
 // ============================================================================
-// 2. Transamerica Pyramid (600 Montgomery St) — 260 m pyramid + E/W wings + spire
+// 2. Transamerica Pyramid (600 Montgomery St) — 260 m quartz-aggregate pyramid
+//    + X-truss base + recessed window bands + sharp E/W wings + spire
 // ============================================================================
 export const transamericaPyramidAnchor = [-122.402777, 37.795203];
 
 export function transamericaPyramidModel({ rings: [footprint], base, heightScale, lod }) {
   const { cx, cz } = footprintCenter(footprint);
   const y = m => base + heightScale * m;
-  const podiumM = 22;
+  const podiumM = 24;
   const shaftTopM = 196;
-  const lanternTopM = 204;
+  const lanternTopM = 205;
   const spireTopM = 260;
   const baseWidthM = 45;
-  const topWidthM = 11.4;
+  const topWidthM = 11.2;
   const angle = 0.14; // Montgomery St FiDi grid alignment (~+8 deg)
   const camera = { name: 'Transamerica-Pyramid', position: [cx + 220, y(145), cz + 210], target: [cx, y(128), cz] };
   const parts = [];
@@ -334,18 +493,18 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
     return baseWidthM + (topWidthM - baseWidthM) * t;
   };
 
-  // Base footprint slab + fluted structural truss base (0 -> 22m)
-  add('base-plinth', { primitive: 'extrude', footprint, base: y(0), height: 6 * heightScale }, '#cfc9bc',
-    { roughness: 0.72 });
+  // Base footprint slab + recessed dark glazed lobby core behind the perimeter X-truss (0 -> 24 m)
+  add('base-plinth', { primitive: 'extrude', footprint, base: y(0), height: 5 * heightScale }, '#d9d4c7',
+    { roughness: 0.68 });
   add('truss-core', loftSections([
-    { y: y(6), ring: rectRing(cx, cz, baseWidthM * 0.84, baseWidthM * 0.84, angle) },
-    { y: y(podiumM), ring: rectRing(cx, cz, baseWidthM, baseWidthM, angle) },
-  ], { capTop: true }), '#bfb9ac', { roughness: 0.68 });
+    { y: y(5), ring: rectRing(cx, cz, baseWidthM * 0.80, baseWidthM * 0.80, angle) },
+    { y: y(podiumM), ring: rectRing(cx, cz, baseWidthM * 0.90, baseWidthM * 0.90, angle) },
+  ], { capTop: true }), '#2f3b48', { roughness: 0.24, metalness: 0.4 });
 
   if (lod >= 1) {
-    // Diagonal perimeter concrete truss struts around the base (iconic inverted-V piers)
+    // Crisp pale quartz diagonal X-truss base columns + perimeter transfer collar beam (5 -> 24 m)
     const struts = [];
-    const halfBot = baseWidthM * 0.52;
+    const halfBot = baseWidthM * 0.51;
     const halfTop = baseWidthM * 0.50;
     const baysPerSide = 4;
     for (let side = 0; side < 4; side++) {
@@ -354,54 +513,84 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
         const u0 = -halfTop + (b / baysPerSide) * (2 * halfTop);
         const u1 = -halfTop + ((b + 1) / baysPerSide) * (2 * halfTop);
         const uMid = (u0 + u1) / 2;
-        const [bx, bz] = rotatePoint(cx, cz, uMid, halfBot, a);
+        const [bx0, bz0] = rotatePoint(cx, cz, u0, halfBot, a);
+        const [bx1, bz1] = rotatePoint(cx, cz, u1, halfBot, a);
+        const [bMidX, bMidZ] = rotatePoint(cx, cz, uMid, halfBot, a);
         const [tx0, tz0] = rotatePoint(cx, cz, u0, halfTop, a);
         const [tx1, tz1] = rotatePoint(cx, cz, u1, halfTop, a);
-        const s1 = beamPrism([bx, y(4), bz], [tx0, y(podiumM), tz0], 0.9, 1.1);
-        const s2 = beamPrism([bx, y(4), bz], [tx1, y(podiumM), tz1], 0.9, 1.1);
-        if (s1) struts.push(s1);
-        if (s2) struts.push(s2);
+        const [tMidX, tMidZ] = rotatePoint(cx, cz, uMid, halfTop, a);
+        // Primary inverted-V pier legs + crisp X-brace diagonals
+        for (const [p0, p1, w, t] of [
+          [[bMidX, y(4), bMidZ], [tx0, y(podiumM - 1.2), tz0], 0.95, 1.15],
+          [[bMidX, y(4), bMidZ], [tx1, y(podiumM - 1.2), tz1], 0.95, 1.15],
+          [[bx0, y(4), bz0], [tMidX, y(podiumM - 1.2), tMidZ], 0.55, 0.75],
+          [[bx1, y(4), bz1], [tMidX, y(podiumM - 1.2), tMidZ], 0.55, 0.75],
+        ]) {
+          const s = beamPrism(p0, p1, w, t);
+          if (s) struts.push(s);
+        }
       }
     }
-    add('base-truss', mergedGeometry(struts), '#dfd9cd', { roughness: 0.65 });
+    // Precast transfer collar beam where the X-truss meets the sloping pyramid shaft
+    struts.push(loftSections([
+      { y: y(podiumM - 2.2), ring: rectRing(cx, cz, baseWidthM + 1.0, baseWidthM + 1.0, angle) },
+      { y: y(podiumM + 0.4), ring: rectRing(cx, cz, baseWidthM + 0.6, baseWidthM + 0.6, angle) },
+    ], { capTop: true, capBottom: true }));
+    add('base-truss', mergedGeometry(struts), '#e7e2d7', { roughness: 0.6 });
   }
 
-  // Main 4-sided tapered quartz-aggregate pyramid shaft (22m -> 196m)
+  // Main 4-sided tapered pale quartz-aggregate pyramid shaft (24 m -> 196 m)
   add('shaft', loftSections([
     { y: y(podiumM), ring: rectRing(cx, cz, baseWidthM, baseWidthM, angle) },
     { y: y(shaftTopM), ring: rectRing(cx, cz, topWidthM, topWidthM, angle) },
-  ], { capTop: true }), '#e3dfd4', { roughness: 0.62 });
+  ], { capTop: true }), '#ebe7de', { roughness: 0.58 });
 
-  // Iconic East & West vertical elevator/stairwell wings protruding out of the sloping sides!
-  // They rise vertically from ~96m to ~180m on the +/-X (east/west) faces.
+  // Sharp East & West vertical elevator/stairwell wings protruding out of the sloping sides (96 -> 178 m)
   const wingBotM = 96;
   const wingTopM = 178;
-  const wingDepthM = 13.5; // N-S width of each wing
-  const wingOuterX = widthAt(wingBotM) / 2 + 4.2; // Protrudes cleanly past the sloping shaft as it rises
-  const wingInnerX = widthAt(wingTopM) / 2 - 1.5;
+  const wingDepthM = 13.0; // N-S width of each wing
+  const wingOuterX = widthAt(wingBotM) / 2 + 4.4;
+  const wingInnerX = widthAt(wingTopM) / 2 - 1.6;
   const wingSpanX = wingOuterX - wingInnerX;
   const wingCenterOffset = (wingOuterX + wingInnerX) / 2;
   const wings = [];
   for (const side of [-1, 1]) {
     const [wx, wz] = rotatePoint(cx, cz, side * wingCenterOffset, 0, angle);
-    wings.push(extrudedBox(wx, wz, wingSpanX, wingDepthM, y(wingBotM), y(wingTopM), angle));
-    // Crown cap overhang on each wing
-    wings.push(extrudedBox(wx, wz, wingSpanX + 0.8, wingDepthM + 0.8, y(wingTopM - 1.5), y(wingTopM + 0.6), angle));
+    wings.push(extrudedBox(wx, wz, wingSpanX, wingDepthM, y(wingBotM), y(wingTopM - 3.0), angle));
+    // Crisp stepped/chamfered crown cap on each elevator wing
+    wings.push(loftSections([
+      { y: y(wingTopM - 3.0), ring: rectRing(wx, wz, wingSpanX + 0.4, wingDepthM + 0.4, angle) },
+      { y: y(wingTopM), ring: rectRing(wx, wz, wingSpanX - 1.2, wingDepthM - 1.6, angle) },
+    ], { capTop: true, capBottom: false }));
+    if (lod >= 2) {
+      // Horizontal architectural reveal collars up each elevator wing
+      for (let h = wingBotM + 12; h <= wingTopM - 10; h += 14) {
+        wings.push(extrudedBox(wx, wz, wingSpanX + 0.55, wingDepthM + 0.55, y(h), y(h + 0.9), angle));
+      }
+    }
   }
-  add('elevator-wings', mergedGeometry(wings), '#dcd7cb', { roughness: 0.6 });
+  add('elevator-wings', mergedGeometry(wings), '#e4dfd4', { roughness: 0.58 });
 
   if (lod >= 2) {
-    // Horizontal recessed window bands wrapping all 4 sloping pyramid faces
+    // Deeper recessed horizontal window bands framed by projecting pale quartz precast spandrel ledges
     const windowBands = [];
-    for (let h = 30; h <= 186; h += 8) {
-      const w0 = widthAt(h) + 0.35;
-      const w1 = widthAt(h + 2.6) + 0.35;
+    const spandrelLedges = [];
+    for (let h = 28; h <= 188; h += 4.6) {
+      const w0 = widthAt(h) + 0.16;
+      const w1 = widthAt(h + 1.9) + 0.16;
       windowBands.push(loftSections([
         { y: y(h), ring: rectRing(cx, cz, w0, w0, angle) },
-        { y: y(h + 2.6), ring: rectRing(cx, cz, w1, w1, angle) },
+        { y: y(h + 1.9), ring: rectRing(cx, cz, w1, w1, angle) },
+      ], { capTop: false, capBottom: false }));
+      const s0 = widthAt(h + 1.9) + 0.55;
+      const s1 = widthAt(h + 3.1) + 0.55;
+      spandrelLedges.push(loftSections([
+        { y: y(h + 1.9), ring: rectRing(cx, cz, s0, s0, angle) },
+        { y: y(h + 3.1), ring: rectRing(cx, cz, s1, s1, angle) },
       ], { capTop: false, capBottom: false }));
     }
-    add('window-bands', mergedGeometry(windowBands), '#465462', { roughness: 0.22, metalness: 0.35 });
+    add('window-bands', mergedGeometry(windowBands), '#273442', { roughness: 0.18, metalness: 0.42 });
+    add('spandrel-ledges', mergedGeometry(spandrelLedges), '#efebe2', { roughness: 0.56 });
 
     // Emissive scattered warm/cool office window clusters nestled inside the recessed window bands
     for (const part of buildLoftedTwilightWindows({
@@ -410,93 +599,93 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
         const w = widthAt(h);
         return rectRing(cx, cz, w, w, angle);
       },
-      lowM: 30,
-      highM: 186,
+      lowM: 28,
+      highM: 188,
       y,
-      floorStepM: 8,
-      windowHeightM: 2.1,
-      occupancy: 0.44,
-      offset: 0.34,
-      warmStrength: 1.55,
-      coolStrength: 1.15,
+      floorStepM: 4.6,
+      windowHeightM: 1.55,
+      occupancy: 0.40,
+      offset: 0.24,
+      warmStrength: 1.45,
+      coolStrength: 1.1,
     })) {
       add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
     }
 
-    // Corner concrete ribs accentuating the four edges of the pyramid
+    // Crisp corner precast ribs accentuating the four sloping edges of the pyramid
     const cornerRibs = [];
-    const botCorner = baseWidthM / 2 + 0.4;
-    const topCorner = topWidthM / 2 + 0.3;
+    const botCorner = baseWidthM / 2 + 0.45;
+    const topCorner = topWidthM / 2 + 0.35;
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
       const [bx, bz] = rotatePoint(cx, cz, sx * botCorner, sz * botCorner, angle);
       const [tx, tz] = rotatePoint(cx, cz, sx * topCorner, sz * topCorner, angle);
-      const rib = beamPrism([bx, y(podiumM), bz], [tx, y(shaftTopM), tz], 0.65, 0.65);
+      const rib = beamPrism([bx, y(podiumM), bz], [tx, y(shaftTopM), tz], 0.72, 0.72);
       if (rib) cornerRibs.push(rib);
     }
-    add('corner-ribs', mergedGeometry(cornerRibs), '#ebe7dc', { roughness: 0.58 });
+    add('corner-ribs', mergedGeometry(cornerRibs), '#f3efe7', { roughness: 0.55 });
   }
 
-  // Crown lantern band (196m -> 204m)
+  // Clean crown lantern band (196 m -> 205 m)
   add('crown-lantern', loftSections([
     { y: y(shaftTopM), ring: rectRing(cx, cz, topWidthM, topWidthM, angle) },
     { y: y(lanternTopM), ring: rectRing(cx, cz, topWidthM * 0.84, topWidthM * 0.84, angle) },
-  ], { capTop: true }), '#d8e0e6', { emission: { color: '#ffe6c4', strength: 0.35 }, roughness: 0.28, metalness: 0.55 });
+  ], { capTop: true }), '#dde4ea', { emission: { color: '#ffe8c8', strength: 0.32 }, roughness: 0.26, metalness: 0.55 });
 
-  // Tall louvered aluminum spire (204m -> 260m)
+  // Tall louvered aluminum spire (205 m -> 260 m)
   const spireWidthAt = h => {
     if (h <= 246) {
       const t = Math.max(0, Math.min(1, (h - lanternTopM) / (246 - lanternTopM)));
-      return topWidthM * 0.82 + (2.2 - topWidthM * 0.82) * t;
+      return topWidthM * 0.82 + (2.0 - topWidthM * 0.82) * t;
     }
     const t = Math.max(0, Math.min(1, (h - 246) / (spireTopM - 246)));
-    return 2.2 + (0.35 - 2.2) * t;
+    return 2.0 + (0.32 - 2.0) * t;
   };
   add('spire', loftSections([
     { y: y(lanternTopM), ring: rectRing(cx, cz, topWidthM * 0.82, topWidthM * 0.82, angle) },
-    { y: y(246), ring: rectRing(cx, cz, 2.2, 2.2, angle) },
-    { y: y(spireTopM), ring: rectRing(cx, cz, 0.35, 0.35, angle) },
-  ], { capTop: true }), '#d4dce3', { roughness: 0.25, metalness: 0.65 });
+    { y: y(246), ring: rectRing(cx, cz, 2.0, 2.0, angle) },
+    { y: y(spireTopM), ring: rectRing(cx, cz, 0.32, 0.32, angle) },
+  ], { capTop: true }), '#dde4ea', { roughness: 0.24, metalness: 0.66 });
 
-  // Illuminated rainbow/prismatic crown lighting elements on the crown lantern and spire
+  // Subtle rainbow/prismatic crown accent on the crown lantern and spire
   const prismSpectrum = [
-    { name: 'crown-prism-rose', color: '#ff3b6f', strength: 1.85 },
-    { name: 'crown-prism-amber', color: '#ff8c24', strength: 1.85 },
-    { name: 'crown-prism-gold', color: '#ffd933', strength: 1.75 },
-    { name: 'crown-prism-emerald', color: '#26e086', strength: 1.75 },
-    { name: 'crown-prism-cyan', color: '#24c4ff', strength: 1.85 },
-    { name: 'crown-prism-violet', color: '#8a5cff', strength: 2.0 },
+    { name: 'crown-prism-rose', color: '#ff3b6f', strength: 1.55 },
+    { name: 'crown-prism-amber', color: '#ff8c24', strength: 1.55 },
+    { name: 'crown-prism-gold', color: '#ffd933', strength: 1.45 },
+    { name: 'crown-prism-emerald', color: '#26e086', strength: 1.45 },
+    { name: 'crown-prism-cyan', color: '#24c4ff', strength: 1.55 },
+    { name: 'crown-prism-violet', color: '#8a5cff', strength: 1.65 },
   ];
   const prismBandCount = prismSpectrum.length;
   for (let i = 0; i < prismBandCount; i++) {
     const { name, color, strength } = prismSpectrum[i];
     const pieces = [];
-    // Stacked prismatic light band wrapping the crown lantern (196.2m -> 203.8m)
-    const l0 = shaftTopM + 0.2 + (i / prismBandCount) * (lanternTopM - shaftTopM - 0.4);
-    const l1 = shaftTopM + 0.2 + ((i + 1) / prismBandCount) * (lanternTopM - shaftTopM - 0.4);
-    const lw0 = topWidthM * (1 - 0.16 * ((l0 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.36;
-    const lw1 = topWidthM * (1 - 0.16 * ((l1 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.36;
+    // Stacked prismatic light band wrapping the crown lantern (196.4 m -> 204.6 m)
+    const l0 = shaftTopM + 0.4 + (i / prismBandCount) * (lanternTopM - shaftTopM - 0.8);
+    const l1 = shaftTopM + 0.4 + ((i + 1) / prismBandCount) * (lanternTopM - shaftTopM - 0.8);
+    const lw0 = topWidthM * (1 - 0.16 * ((l0 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.32;
+    const lw1 = topWidthM * (1 - 0.16 * ((l1 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.32;
     pieces.push(loftSections([
       { y: y(l0), ring: rectRing(cx, cz, lw0, lw0, angle) },
       { y: y(l1), ring: rectRing(cx, cz, lw1, lw1, angle) },
     ], { capTop: false, capBottom: false }));
 
-    // Ascending prismatic light collar + glowing corner ribs up the tapered spire (205m -> 250m)
-    const s0 = 205 + (i / prismBandCount) * 44;
-    const s1 = s0 + 44 / prismBandCount;
-    const collarH = Math.min(2.6, (s1 - s0) * 0.42);
-    const cw0 = spireWidthAt(s0 + 1.0) + 0.32;
-    const cw1 = spireWidthAt(s0 + 1.0 + collarH) + 0.32;
+    // Ascending subtle prismatic collar + slender glowing corner accents up the tapered spire (206 -> 248 m)
+    const s0 = 206 + (i / prismBandCount) * 42;
+    const s1 = s0 + 42 / prismBandCount;
+    const collarH = Math.min(2.0, (s1 - s0) * 0.34);
+    const cw0 = spireWidthAt(s0 + 1.0) + 0.26;
+    const cw1 = spireWidthAt(s0 + 1.0 + collarH) + 0.26;
     pieces.push(loftSections([
       { y: y(s0 + 1.0), ring: rectRing(cx, cz, cw0, cw0, angle) },
       { y: y(s0 + 1.0 + collarH), ring: rectRing(cx, cz, cw1, cw1, angle) },
     ], { capTop: false, capBottom: false }));
 
-    const rBot = spireWidthAt(s0) / 2 + 0.22;
-    const rTop = spireWidthAt(s1) / 2 + 0.22;
+    const rBot = spireWidthAt(s0) / 2 + 0.18;
+    const rTop = spireWidthAt(s1) / 2 + 0.18;
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
       const [bx, bz] = rotatePoint(cx, cz, sx * rBot, sz * rBot, angle);
       const [tx, tz] = rotatePoint(cx, cz, sx * rTop, sz * rTop, angle);
-      const rib = beamPrism([bx, y(s0), bz], [tx, y(s1), tz], 0.26, 0.26);
+      const rib = beamPrism([bx, y(s0), bz], [tx, y(s1), tz], 0.20, 0.20);
       if (rib) pieces.push(rib);
     }
     add(name, mergedGeometry(pieces), color, { emission: { color, strength }, roughness: 0.2 });
