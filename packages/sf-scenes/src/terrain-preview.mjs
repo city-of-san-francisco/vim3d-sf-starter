@@ -1,4 +1,5 @@
 import { createContextRegistry } from '@vim3d/core';
+import { buildDepthBandedFloodMeshes } from './flood/surface.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 import { plinthMesh, seatFoundation, shiftMesh as shift } from './foundation.mjs';
@@ -135,8 +136,11 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
     const meshes = layer.meshes.flatMap(mesh => {
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
         terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain,
-        absoluteElevationM } = mesh;
+        absoluteElevationM, floodDepthSpec } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
+      if (floodDepthSpec) {
+        return buildDepthBandedFloodMeshes(mesh, { datumM, ground, shoreline, exaggeration });
+      }
       if (absoluteElevationM !== undefined) {
         const refDatum = shoreline ? 0 : (datumM ?? 0);
         return shift(mesh, (absoluteElevationM - refDatum) * exaggeration);

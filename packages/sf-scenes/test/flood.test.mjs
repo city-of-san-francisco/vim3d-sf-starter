@@ -104,6 +104,15 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   for (let i = 1; i < barrierPositions.length; i += 3) ys.push(barrierPositions[i]);
   assert.ok(Math.min(...ys) <= -5.5, `expected seawall base to drop into valley dip, got min y=${Math.min(...ys)}`);
 
+  // Depth-banded flood surface splits water into scientific depth bands and omits dry terrain
+  const [banded] = buildFloodSurface(frame, { scenario: 'slr-66-storm', depthBands: true, gridStepM: 50 });
+  const bandedPlaced = placeTerrainLayers({ grid, datumM: 2, tiles: 1, bytes: 0 }, [{ meshes: [banded] }], []);
+  const bandNames = bandedPlaced.layers[0].meshes.map(m => m.name);
+  assert.ok(bandNames.includes('flood-surface-slr-66-storm-deep-surge'), `expected deep-surge band, got ${bandNames}`);
+  assert.ok(bandNames.includes('flood-surface-slr-66-storm-shallow-overlap'), `expected shallow-overlap band, got ${bandNames}`);
+  const totalFloodQuads = bandedPlaced.layers[0].meshes.reduce((n, m) => n + m.geometry.indices.length / 6, 0);
+  assert.ok(totalFloodQuads < 16, `expected dry west cells to be omitted, got ${totalFloodQuads} quads`);
+
   assert.equal(classifyAssetRisk(2.0), 'submerged');
   assert.equal(classifyAssetRisk(0.4), 'inundated');
   assert.equal(classifyAssetRisk(-0.2, 0.5), 'threatened');
@@ -146,9 +155,13 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
   const fetchTile = async () => new Response(terrariumTile(() => 2));
 
   for (const [name, expectedObjects] of [
-    ['bayview-hunters-point', ['bayview-surge-unmitigated', 'bayview-seawall-unbuilt-alignment', 'infra-sep-sedimentation-north-rim', 'infra-flynn-pump-station-station']],
-    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk']],
-    ['bayview-hunters-point-seawall', ['bayview-surge-bayward', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim']],
+    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'infra-sep-sedimentation-north-rim', 'infra-flynn-pump-station-station']],
+    ['bayview-hunters-point-storm-42', ['bayview-surge-42-shallow-overlap', 'bayview-seawall-unbuilt-alignment']],
+    ['bayview-hunters-point-slr-66', ['bayview-surge-66-moderate-overlap', 'bayview-seawall-unbuilt-alignment']],
+    ['bayview-hunters-point-extreme-144', ['bayview-surge-144-deep-surge', 'bayview-seawall-unbuilt-alignment']],
+    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk']],
+    ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim']],
+    ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest']],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
     assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);

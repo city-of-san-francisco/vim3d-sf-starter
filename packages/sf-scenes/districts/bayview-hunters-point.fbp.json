@@ -7,18 +7,34 @@
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "groundColor", "value": "#9d9c8e" }
     ] },
+    { "name": "flood-surge-42", "type": "geo:flood-surface", "props": [
+      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "origin", "value": [-122.3910, 37.7415] },
+      { "name": "options", "value": { "scenario": "storm-100yr", "name": "bayview-surge-42", "depthBands": true, "gridStepM": 22 } }
+    ] },
+    { "name": "flood-surge-66", "type": "geo:flood-surface", "props": [
+      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "origin", "value": [-122.3910, 37.7415] },
+      { "name": "options", "value": { "scenario": "slr-24-storm", "name": "bayview-surge-66", "depthBands": true, "gridStepM": 22 } }
+    ] },
     { "name": "flood-surge-unmitigated", "type": "geo:flood-surface", "props": [
       { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "extreme-surge", "name": "bayview-surge-unmitigated", "color": "#165778" } }
+      { "name": "options", "value": { "scenario": "slr-66-storm", "name": "bayview-surge-unmitigated", "depthBands": true, "gridStepM": 22 } }
+    ] },
+    { "name": "flood-surge-144", "type": "geo:flood-surface", "props": [
+      { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
+      { "name": "origin", "value": [-122.3910, 37.7415] },
+      { "name": "options", "value": { "scenario": "extreme-surge", "name": "bayview-surge-144", "depthBands": true, "gridStepM": 22 } }
     ] },
     { "name": "flood-surge-bayward", "type": "geo:flood-surface", "props": [
       { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
-        "scenario": "extreme-surge",
+        "scenario": "slr-66-storm",
         "name": "bayview-surge-bayward",
-        "color": "#165778",
+        "depthBands": true,
+        "gridStepM": 22,
         "polygon": [
           [-122.3810, 37.7520],
           [-122.3640, 37.7520],
@@ -224,8 +240,12 @@
       { "name": "options", "value": { "color": "#d5d0c4", "fallbackHeightM": 8 } }
     ] },
     { "name": "district", "type": "scene:compose" },
+    { "name": "scene-storm-42", "type": "scene:compose" },
+    { "name": "scene-slr-66", "type": "scene:compose" },
+    { "name": "scene-extreme-144", "type": "scene:compose" },
     { "name": "scene-treatment-plant", "type": "scene:compose" },
     { "name": "scene-seawall", "type": "scene:compose" },
+    { "name": "scene-seawall-corridor", "type": "scene:compose" },
     { "name": "live-map", "type": "scene:live" }
   ],
   "edges": [
@@ -234,12 +254,29 @@
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
 
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+    { "src": { "node": "flood-surge-42", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+    { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+    { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+    { "src": { "node": "flood-surge-66", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+    { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+    { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-slr-66", "port": "layers" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+    { "src": { "node": "flood-surge-144", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+    { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+    { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-extreme-144", "port": "layers" } },
+
     { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-treatment-plant", "port": "base" } },
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "flood-surge-bayward", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "seawall-built", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
     { "src": { "node": "critical-infrastructure-protected", "port": "layer" }, "dst": { "node": "scene-seawall", "port": "layers" } },
+
+    { "src": { "node": "scene-seawall", "port": "layers" }, "dst": { "node": "scene-seawall-corridor", "port": "base" } },
 
     { "src": { "node": "data-slr-108-zones", "port": "dataset" }, "dst": { "node": "slr-108-zones", "port": "dataset" } },
     { "src": { "node": "slr-108-zones", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } },

@@ -184,18 +184,95 @@ function ribbonAlongPath(points, widthM, baseY, heightM = 0) {
   return parts.length ? mergedGeometry(parts) : null;
 }
 
+export const DEFAULT_DEPTH_BANDS = Object.freeze([
+  { id: 'open-bay', minDepthM: 3.0, color: '#0b3554', liftM: 0 },
+  { id: 'deep-surge', minDepthM: 1.5, color: '#145f8f', liftM: 0.04 },
+  { id: 'moderate-overlap', minDepthM: 0.5, color: '#1e99bd', liftM: 0.08 },
+  { id: 'shallow-overlap', minDepthM: 0.0, color: '#4ee0d6', liftM: 0.14 },
+]);
+
+function pointInRing(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i];
+    const [xj, zj] = ring[j];
+    const intersects = ((zi > z) !== (zj > z))
+      && (x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-12) + xi);
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+export function buildDepthBandedFloodMeshes(mesh, { datumM = 0, ground, shoreline = false, exaggeration = 1 }) {
+  const { floodDepthSpec } = mesh;
+  if (!floodDepthSpec || !ground) return [mesh];
+  const { waterElevationMslM, box, polygon, bands = DEFAULT_DEPTH_BANDS, stepM = 24 } = floodDepthSpec;
+  const sortedBands = [...bands].sort((a, b) => b.minDepthM - a.minDepthM);
+  const buckets = sortedBands.map(band => ({ band, positions: [], indices: [] }));
+  const refDatum = shoreline ? 0 : (datumM ?? 0);
+  const waterY = (waterElevationMslM - refDatum) * exaggeration;
+  const [minX, minZ, maxX, maxZ] = box;
+  const cols = Math.max(1, Math.ceil((maxX - minX) / stepM));
+  const rows = Math.max(1, Math.ceil((maxZ - minZ) / stepM));
+  const dx = (maxX - minX) / cols;
+  const dz = (maxZ - minZ) / rows;
+
+  for (let r = 0; r < rows; r++) {
+    const z0 = minZ + r * dz;
+    const z1 = z0 + dz;
+    const cz = (z0 + z1) / 2;
+    for (let c = 0; c < cols; c++) {
+      const x0 = minX + c * dx;
+      const x1 = x0 + dx;
+      const cx = (x0 + x1) / 2;
+      if (polygon && !pointInRing(cx, cz, polygon)) continue;
+      const groundY = ground.sampleHeight(cx, cz);
+      if (groundY == null) continue;
+      const depthM = (waterY - groundY) / (exaggeration || 1);
+      if (depthM <= 0) continue;
+      const bucket = buckets.find(({ band }) => depthM >= band.minDepthM) ?? buckets[buckets.length - 1];
+      const y = waterY + (bucket.band.liftM ?? 0);
+      const base = bucket.positions.length / 3;
+      bucket.positions.push(
+        x0, y, z0,
+        x1, y, z0,
+        x1, y, z1,
+        x0, y, z1,
+      );
+      bucket.indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+
+  const out = [];
+  for (const { band, positions, indices } of buckets) {
+    if (!indices.length) continue;
+    const { floodDepthSpec: _ignored, absoluteElevationM: _abs, ...rest } = mesh;
+    out.push({
+      ...rest,
+      name: `${mesh.name}-${band.id}`,
+      color: band.color,
+      geometry: { primitive: 'mesh', positions, indices },
+    });
+  }
+  return out.length ? out : [];
+}
+
 export function buildFloodSurface(frame, options = {}) {
   const scenario = resolveFloodScenario(options);
   const projection = localProjection(frame.origin);
   const name = options.name ?? `flood-surface-${scenario.id}`;
   const color = options.color ?? scenario.waterColor;
+  let box = sceneBounds(frame.bounds);
+  let ring = null;
   let geometry;
 
   if (Array.isArray(options.polygon) && options.polygon.length >= 3) {
-    const ring = options.polygon.map(pt => projectPoint(projection, pt));
+    ring = options.polygon.map(pt => projectPoint(projection, pt));
     geometry = surfaceMesh([ring], 0);
+    const xs = ring.map(p => p[0]);
+    const zs = ring.map(p => p[1]);
+    box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
   } else {
-    let box = sceneBounds(frame.bounds);
     if (Array.isArray(options.waterBounds) && options.waterBounds.length === 4) {
       const [w, s, e, n] = options.waterBounds;
       const sw = projectPoint(projection, [w, s]);
@@ -204,6 +281,16 @@ export function buildFloodSurface(frame, options = {}) {
     }
     geometry = quadMesh(box, 0);
   }
+
+  const floodDepthSpec = options.depthBands
+    ? {
+        waterElevationMslM: scenario.waterElevationMslM,
+        box,
+        polygon: ring,
+        bands: Array.isArray(options.depthBands) ? options.depthBands : DEFAULT_DEPTH_BANDS,
+        stepM: options.gridStepM ?? 24,
+      }
+    : undefined;
 
   return [{
     name,
@@ -215,6 +302,7 @@ export function buildFloodSurface(frame, options = {}) {
     shininess: options.shininess ?? 84,
     absoluteElevationM: scenario.waterElevationMslM,
     floodScenario: scenario.id,
+    ...(floodDepthSpec ? { floodDepthSpec } : {}),
   }];
 }
 

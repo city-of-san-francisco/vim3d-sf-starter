@@ -10,7 +10,25 @@
   "groundColor": "#9d9c8e",
   "cameras": {
     "district": {
-      "name": "Bayview-Overview",
+      "name": "Bayview-Overview-108in",
+      "position": [2050, 980, 1450],
+      "target": [-80, 0, -120],
+      "znear": 8
+    },
+    "scene-storm-42": {
+      "name": "Bayview-Overview-42in",
+      "position": [2050, 980, 1450],
+      "target": [-80, 0, -120],
+      "znear": 8
+    },
+    "scene-slr-66": {
+      "name": "Bayview-Overview-66in",
+      "position": [2050, 980, 1450],
+      "target": [-80, 0, -120],
+      "znear": 8
+    },
+    "scene-extreme-144": {
+      "name": "Bayview-Overview-144in",
       "position": [2050, 980, 1450],
       "target": [-80, 0, -120],
       "znear": 8
@@ -26,6 +44,12 @@
       "position": [2050, 980, 1450],
       "target": [-80, 0, -120],
       "znear": 8
+    },
+    "scene-seawall-corridor": {
+      "name": "Bayview-Seawall-Corridor",
+      "position": [1480, 380, 1240],
+      "target": [480, 8, -280],
+      "znear": 4
     }
   }
 }
