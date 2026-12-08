@@ -25,6 +25,7 @@ function buildStreetStage({
   baseY = 0,
   bays = 6,
   bayPitchM = 3.5,
+  bayCenterX = 0,
   bayYawDeg = 28,
   asphaltColor = '#3f444c',
   lineColor = '#d8d2bf',
@@ -41,7 +42,7 @@ function buildStreetStage({
   addBox('street-curb', [widthM, 0.17, 0.3], [0, baseY, -depthM / 2 + 3.2], curbColor);
   addBox('street-sidewalk', [widthM, 0.15, 4], [0, baseY, -depthM / 2 + 1.05], sidewalkColor);
   for (let i = 0; i <= bays; i++) {
-    const x = (i - bays / 2) * bayPitchM;
+    const x = bayCenterX + (i - bays / 2) * bayPitchM;
     addBox(`street-bay-line-${i + 1}`, [0.1, 0.006, 5.6], [x, baseY, -0.6], lineColor, [0, bayYawDeg, 0]);
   }
   return meshes;

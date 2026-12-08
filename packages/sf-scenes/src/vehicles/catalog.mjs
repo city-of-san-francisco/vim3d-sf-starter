@@ -35,6 +35,14 @@ export const BODY_STYLES = {
     cabin: { rearBase: 0.012, rearTop: 0.03, frontTop: 0.74, frontBase: 0.86 },
     noseTaper: 0.93, tailTaper: 0.97, roofInset: 0.9, windows: 'panel',
   },
+  'high-roof-cargo-van': {
+    kind: 'car',
+    lengthM: 6.95, widthM: 2.05, heightM: 2.65,
+    wheelbaseM: 4.32, wheelRadiusM: 0.36, wheelWidthM: 0.24, clearanceM: 0.25,
+    hoodM: 1.2, beltM: 1.25, deckM: 1.25,
+    cabin: { rearBase: 0.01, rearTop: 0.025, frontTop: 0.77, frontBase: 0.88 },
+    noseTaper: 0.89, tailTaper: 0.98, roofInset: 0.94, windows: 'cargo',
+  },
   motorcycle: {
     kind: 'bike',
     lengthM: 2.3, widthM: 0.82, heightM: 1.16,
@@ -112,6 +120,10 @@ export const ARCHETYPES = {
     body: 'van', palette: 'mission-van', wheels: 'steel', livery: 'side-band',
     roof: 'rack', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
   },
+  'high-roof-cargo-van': {
+    body: 'high-roof-cargo-van', palette: 'fog-sedan', wheels: 'steel', livery: 'two-tone',
+    roof: 'rack', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
   'twin-peaks-chopper': {
     body: 'motorcycle', palette: 'twin-peaks-chopper', wheels: 'wire', livery: 'pinstripe',
     roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
@@ -125,4 +137,5 @@ export const SHOWCASE_LINEUP = [
   { id: 'fog-city-taxi', archetype: 'fog-city-taxi', position: [1.9, 0], yawDeg: 28 },
   { id: 'mission-van', archetype: 'mission-van', position: [5.5, 0], yawDeg: 28 },
   { id: 'twin-peaks-chopper', archetype: 'twin-peaks-chopper', position: [8.6, 0.4], yawDeg: 28, steerDeg: 14 },
+  { id: 'high-roof-cargo-van', archetype: 'high-roof-cargo-van', position: [12.25, 0], yawDeg: 28 },
 ];

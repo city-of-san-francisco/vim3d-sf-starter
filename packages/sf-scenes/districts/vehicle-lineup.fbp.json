@@ -9,7 +9,11 @@
         {
           "name": "options",
           "value": {
-            "stage": "street",
+            "stage": {
+              "style": "street",
+              "bays": 7,
+              "bayCenterX": 1.75
+            },
             "vehicles": [
               {
                 "id": "mission-lowrider",
@@ -66,6 +70,15 @@
                 ],
                 "yawDeg": 28,
                 "steerDeg": 14
+              },
+              {
+                "id": "high-roof-cargo-van",
+                "archetype": "high-roof-cargo-van",
+                "position": [
+                  12.25,
+                  0
+                ],
+                "yawDeg": 28
               }
             ]
           }

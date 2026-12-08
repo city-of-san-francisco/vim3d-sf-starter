@@ -121,7 +121,45 @@ test('gen:vehicle FBP node grounds a vehicle on an optional heightfield', async 
     `vehicle should seat on ~12m terrain, got ${placed.bounds.min[1]}`);
 });
 
-test('showcase vehicle-lineup scenes compile and evaluate with all six vehicles', async () => {
+test('high-roof cargo van is longer and taller than the panel van and has an optional rack', () => {
+  const archetype = 'high-roof-cargo-van';
+  const bare = buildVehicle({ archetype, roof: 'none' });
+  const rack = buildVehicle({ archetype });
+  const panel = buildVehicle({ archetype: 'mission-van' });
+  assert.ok(bare.stats.heightM > panel.stats.heightM + 0.4);
+  assert.ok(bare.stats.lengthM > panel.stats.lengthM + 1.5);
+  assert.ok(rack.stats.heightM > bare.stats.heightM);
+  assert.equal(rack.spec.roof, 'rack');
+});
+
+test('the unbranded cargo van has a raked windshield across the full cab', () => {
+  const { meshes } = buildVehicle({ archetype: 'high-roof-cargo-van', roof: 'none' });
+  const { positions } = meshes.find(({ name }) => name.endsWith('--glass')).geometry;
+  const windshield = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y, z] = positions.slice(i, i + 3);
+    if (Math.abs(x) < 0.8) windshield.push({ x, y, z });
+  }
+  assert.ok(windshield.some(({ x }) => x < -0.68) && windshield.some(({ x }) => x > 0.68));
+  const lowest = windshield.reduce((a, b) => a.y < b.y ? a : b);
+  const highest = windshield.reduce((a, b) => a.y > b.y ? a : b);
+  assert.ok(highest.y - lowest.y > 0.75 && lowest.z - highest.z > 0.65);
+});
+
+test('the high-roof van two-tone livery paints both rockers without changing the trim', () => {
+  const options = { archetype: 'high-roof-cargo-van', colors: { accent: '#78613e' } };
+  const plain = buildVehicle({ ...options, livery: 'none' });
+  const dressed = buildVehicle({ ...options, livery: 'two-tone' });
+  const part = (van, slot) => van.meshes.find(({ name }) => name.endsWith(`--${slot}`));
+  assert.equal(part(plain, 'accent'), undefined);
+  const accent = part(dressed, 'accent');
+  assert.equal(accent?.color, '#78613e');
+  assert.ok(accent.boundsMeters.min[0] < -0.8 && accent.boundsMeters.max[0] > 0.8);
+  assert.ok(accent.boundsMeters.max[1] < 1, 'accent stays on the lower body');
+  assert.deepEqual(part(dressed, 'trim'), part(plain, 'trim'));
+});
+
+test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
     assert.ok(entries.has(name), `missing scene entry ${name}`);
@@ -132,5 +170,5 @@ test('showcase vehicle-lineup scenes compile and evaluate with all six vehicles'
     }
   }
   const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
-  assert.equal(lineup.vehicles.length, 6);
+  assert.equal(lineup.vehicles.length, 7);
 });

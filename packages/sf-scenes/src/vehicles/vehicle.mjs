@@ -22,6 +22,7 @@ import {
   SPOILER_STYLES,
   WHEEL_STYLES,
 } from './catalog.mjs';
+import { highRoofVan } from './high-roof-van.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -236,21 +237,8 @@ function buildWheel(add, spec, { radius, width, side, hubOffset }) {
 
 /* ---------- four-wheel bodies ---------- */
 
-function buildCar(add, spec) {
-  const b = spec.body;
-  const L = b.lengthM;
-  const halfW = b.widthM / 2;
-  const lift = spec.rideHeightM;
-  const y0 = Math.max(0.06, b.clearanceM + lift);
-  const hood = b.hoodM + lift;
-  const belt = b.beltM + lift;
-  const deck = b.deckM + lift;
-  const top = b.heightM + lift;
-  const zR = -L / 2;
-  const zF = L / 2;
-  const sillY = y0 + 0.36 * (belt - y0);
-  const at = frac => zR + frac * L;
-
+function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
+  z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }) {
   // Hull: 8-point cross-sections from tail to nose, with the classic angular shoulder chamfer.
   const section = (z, w, yb, yt) => {
     const ch = 0.05;
@@ -261,13 +249,6 @@ function buildCar(add, spec) {
       [wt - ch, yt, z], [-(wt - ch), yt, z], [-wt, yt - ch, z], [-w, sillY, z],
     ];
   };
-  const z1 = at(Math.min(0.05, b.cabin.rearBase * 0.6));
-  const zr0 = at(b.cabin.rearBase);
-  const zr1 = at(b.cabin.rearTop);
-  const zf1 = at(b.cabin.frontTop);
-  const zf0 = at(b.cabin.frontBase);
-  const z4 = zF - 0.06 * L;
-  const noseTop = hood - 0.03;
   add('paint', loftPoints([
     section(zR, halfW * b.tailTaper, y0 + 0.1, deck - 0.1),
     section(z1, halfW * 0.995, y0, deck),
@@ -285,8 +266,6 @@ function buildCar(add, spec) {
   }
 
   // Greenhouse.
-  const bx = halfW * 0.93;
-  const tx = halfW * b.roofInset * 0.93;
   const gy = belt - 0.02;
   add('paint', loftPoints([
     [[bx, gy, zr0], [bx, gy, zf0], [-bx, gy, zf0], [-bx, gy, zr0]],
@@ -294,7 +273,8 @@ function buildCar(add, spec) {
   ]));
   add('glass', quadSlab([[-bx, gy, zf0], [bx, gy, zf0], [tx, top, zf1], [-tx, top, zf1]], [0, 0.3, 1],
     { u: [0.06, 0.94], v: [0.1, 0.9] }));
-  add('glass', quadSlab([[-bx, gy, zr0], [bx, gy, zr0], [tx, top, zr1], [-tx, top, zr1]], [0, 0.3, -1],
+  const rearQuad = [[-bx, gy, zr0], [bx, gy, zr0], [tx, top, zr1], [-tx, top, zr1]];
+  add('glass', quadSlab(rearQuad, [0, 0.3, -1],
     b.windows === 'panel' ? { u: [0.1, 0.9], v: [0.42, 0.86] } : { u: [0.07, 0.93], v: [0.12, 0.88] }));
   const panes = {
     full: [[0.06, 0.47], [0.53, 0.95]],
@@ -332,26 +312,65 @@ function buildCar(add, spec) {
   }
   add('plate', box(0.32, 0.13, 0.02, [0, y0 + 0.16, zF + 0.095]));
   add('plate', box(0.32, 0.13, 0.02, [0, deck - 0.24, zR - 0.012]));
+}
+
+function buildCar(add, spec) {
+  const b = spec.body;
+  const L = b.lengthM;
+  const halfW = b.widthM / 2;
+  const lift = spec.rideHeightM;
+  const y0 = Math.max(0.06, b.clearanceM + lift);
+  const hood = b.hoodM + lift;
+  const belt = b.beltM + lift;
+  const deck = b.deckM + lift;
+  const top = b.heightM + lift;
+  const zR = -L / 2;
+  const zF = L / 2;
+  const sillY = y0 + 0.36 * (belt - y0);
+  const at = frac => zR + frac * L;
+
+  const z1 = at(Math.min(0.05, b.cabin.rearBase * 0.6));
+  const zr0 = at(b.cabin.rearBase);
+  const zr1 = at(b.cabin.rearTop);
+  const zf1 = at(b.cabin.frontTop);
+  const zf0 = at(b.cabin.frontBase);
+  const z4 = zF - 0.06 * L;
+  const noseTop = hood - 0.03;
+  const bx = halfW * 0.93;
+  const tx = halfW * b.roofInset * 0.93;
+  const cargo = b.windows === 'cargo';
+  const axleOffset = cargo ? Math.min(0.04 * L, (L - b.wheelbaseM) / 2 - b.wheelRadiusM) : 0.04 * L;
+  const frontZ = b.wheelbaseM / 2 + axleOffset;
+  const rearZ = frontZ - b.wheelbaseM;
+  if (cargo) {
+    for (const { slot, geometry } of highRoofVan({
+      length: L, width: b.widthM, height: b.heightM, clearance: y0 - lift,
+      axles: [rearZ, frontZ], radius: b.wheelRadiusM, lift, twoTone: spec.livery === 'two-tone',
+    })) add(slot, geometry);
+  } else {
+    buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
+      z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx });
+  }
 
   // Wheels with dark painted arches.
-  const frontZ = b.wheelbaseM / 2 + (zF + zR) / 2 + 0.04 * L;
-  const rearZ = frontZ - b.wheelbaseM;
   const rearScale = b.rearWheelScale ?? 1;
   for (const [z, scale, steer] of [[frontZ, 1, spec.steerDeg], [rearZ, rearScale, 0]]) {
     const r = b.wheelRadiusM * scale;
     const width = b.wheelWidthM * scale;
     const archR = r * 1.2;
     for (const s of [-1, 1]) {
-      const arch = [[z + archR, y0 + 0.005]];
-      for (let i = 0; i <= 5; i++) {
-        const a = (Math.PI * i) / 5;
-        arch.push([z + archR * Math.cos(a), r + archR * Math.sin(a)]);
+      if (!cargo) {
+        const arch = [[z + archR, y0 + 0.005]];
+        for (let i = 0; i <= 5; i++) {
+          const a = (Math.PI * i) / 5;
+          arch.push([z + archR * Math.cos(a), r + archR * Math.sin(a)]);
+        }
+        arch.push([z - archR, y0 + 0.005]);
+        add('shadow', loftPoints([
+          arch.map(([pz, py]) => [s * (halfW - 0.3), py, pz]),
+          arch.map(([pz, py]) => [s * (halfW + 0.004), py, pz]),
+        ]));
       }
-      arch.push([z - archR, y0 + 0.005]);
-      add('shadow', loftPoints([
-        arch.map(([pz, py]) => [s * (halfW - 0.3), py, pz]),
-        arch.map(([pz, py]) => [s * (halfW + 0.004), py, pz]),
-      ]));
       const local = [];
       buildWheel((slot, mesh) => local.push([slot, mesh]), spec, { radius: r, width, side: s });
       const m = mat4FromTRS({ translate: [s * (halfW - width / 2 + 0.03), r, z], rotate: [0, steer, 0] });
@@ -374,7 +393,7 @@ function buildCar(add, spec) {
   } else if (spec.livery === 'pinstripe') {
     sideBand('accent', sillY + (belt - sillY) * 0.55, 0.035, z1 + 0.25, z4 - 0.15);
     sideBand('accent', sillY + (belt - sillY) * 0.42, 0.018, z1 + 0.45, z4 - 0.35);
-  } else if (spec.livery === 'two-tone') {
+  } else if (spec.livery === 'two-tone' && !cargo) {
     sideBand('accent', sillY + (belt - sillY) * 0.28, (belt - sillY) * 0.5, z1 + 0.1, z4 - 0.05);
   } else if (spec.livery === 'side-band') {
     sideBand('accent', belt - 0.2, 0.2, z1 + 0.1, z4 - 0.1);
@@ -392,18 +411,21 @@ function buildCar(add, spec) {
   }
 
   if (spec.hoodScoop) {
-    const zc = (zf0 + z4) / 2;
+    const zc = cargo ? L * 2.55 / 5.90 : (zf0 + z4) / 2;
+    const scoopBase = cargo ? b.heightM * 1.31 / 2.60 + lift : hood;
     add('accent', loftPoints([
-      [[0.26, hood - 0.04, zc - 0.34], [0.26, hood - 0.04, zc + 0.3], [-0.26, hood - 0.04, zc + 0.3], [-0.26, hood - 0.04, zc - 0.34]],
-      [[0.2, hood + 0.09, zc - 0.3], [0.2, hood + 0.06, zc + 0.2], [-0.2, hood + 0.06, zc + 0.2], [-0.2, hood + 0.09, zc - 0.3]],
+      [[0.26, scoopBase - 0.04, zc - 0.34], [0.26, scoopBase - 0.04, zc + 0.3], [-0.26, scoopBase - 0.04, zc + 0.3], [-0.26, scoopBase - 0.04, zc - 0.34]],
+      [[0.2, scoopBase + 0.09, zc - 0.3], [0.2, scoopBase + 0.06, zc + 0.2], [-0.2, scoopBase + 0.06, zc + 0.2], [-0.2, scoopBase + 0.09, zc - 0.3]],
     ]));
   }
 
+  const tailW = halfW * (cargo ? 0.78 : b.tailTaper);
+  const spoilerBase = cargo ? top - 0.07 : deck;
   if (spec.spoiler === 'ducktail') {
-    add('paint', box(tailW * 1.9, 0.05, 0.26, [0, deck + 0.035, zR + 0.13], [14, 0, 0]));
+    add('paint', box(tailW * 1.9, 0.05, 0.26, [0, spoilerBase + 0.035, zR + 0.13], [14, 0, 0]));
   } else if (spec.spoiler === 'wing') {
-    for (const s of [-1, 1]) add('trim', box(0.04, 0.2, 0.1, [s * tailW * 0.7, deck + 0.1, zR + 0.2]));
-    add('trim', box(tailW * 2, 0.035, 0.24, [0, deck + 0.21, zR + 0.18], [8, 0, 0]));
+    for (const s of [-1, 1]) add('trim', box(0.04, 0.2, 0.1, [s * tailW * 0.7, spoilerBase + 0.1, zR + 0.2]));
+    add('trim', box(tailW * 2, 0.035, 0.24, [0, spoilerBase + 0.21, zR + 0.18], [8, 0, 0]));
   }
 
   const roofZ = (zr1 + zf1) / 2;
