@@ -148,9 +148,9 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
         ? resolveInfrastructureRisk(rawMesh, { datumM, ground, shoreline, exaggeration, sceneWaterElevationMslM })
         : rawMesh;
       if (!mesh) return [];
-      const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
-        terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain,
-        absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
+      const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainMinElevationM,
+        terrainSolidParts, terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing,
+        projectTerrain, absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (floodDepthSpec) {
         return buildDepthBandedFloodMeshes(mesh, { datumM, ground, shoreline, exaggeration });
@@ -161,7 +161,14 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
       }
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));
-      if (terrainSolidAnchor) return shift(mesh, ground.sampleHeight(...terrainSolidAnchor) ?? 0);
+      if (terrainSolidAnchor) {
+        const sampled = ground.sampleHeight(...terrainSolidAnchor) ?? 0;
+        if (terrainMinElevationM !== undefined) {
+          const refDatum = shoreline ? 0 : (datumM ?? 0);
+          return shift(mesh, Math.max(sampled, (terrainMinElevationM - refDatum) * exaggeration));
+        }
+        return shift(mesh, sampled);
+      }
       if (terrainLedge) {
         const ledge = drapeLedge(terrainLedge, ground);
         return ledge ? { ...mesh, geometry: ledge } : [];

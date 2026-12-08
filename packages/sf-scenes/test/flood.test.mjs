@@ -245,23 +245,35 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
   const entries = await sceneEntries();
   const fetchTile = async () => new Response(terrariumTile(() => 2));
 
-  for (const [name, expectedObjects, expectBuildings] of [
-    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-sep-sedimentation-north-rim', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true],
-    ['bayview-hunters-point-terrain-108', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false],
+  const FLOOD_108_DATASETS = ['/resource/6ann-usi8.geojson', '/resource/92e4-7ptg.geojson'];
+
+  for (const [name, expectedObjects, expectBuildings, extraDatasets = []] of [
+    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-sep-sedimentation-north-rim', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-baseline', ['bayview-surge-baseline', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline'], true],
+    ['bayview-hunters-point-terrain-108', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false, FLOOD_108_DATASETS],
     ['bayview-hunters-point-storm-42', ['bayview-surge-42-shallow-overlap', 'bayview-seawall-unbuilt-alignment'], true],
     ['bayview-hunters-point-slr-66', ['bayview-surge-66-moderate-overlap', 'bayview-seawall-unbuilt-alignment'], true],
     ['bayview-hunters-point-extreme-144', ['bayview-surge-144-deep-surge', 'bayview-seawall-unbuilt-alignment'], true],
-    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk'], true],
+    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk'], true, FLOOD_108_DATASETS],
     ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim'], true],
     ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest'], true],
-    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-terrain', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false],
+    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-terrain', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false, FLOOD_108_DATASETS],
     ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
     ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
+    ['bayview-hunters-point-shipyard-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
     ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-gantry-crane-450t-truss'], true],
-    ['bayview-hunters-point-shipyard-waterfront', ['bayview-surge-unmitigated-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-pier-crane-d1-steel', 'shipyard-ship-drydock-4-hull', 'shipyard-tugboat-south-cabin'], true],
+    ['bayview-hunters-point-shipyard-waterfront', ['bayview-surge-unmitigated-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-pier-crane-d1-steel', 'shipyard-ship-drydock-4-hull', 'shipyard-tugboat-south-cabin'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-waterfront-baseline', ['bayview-surge-baseline', 'shipyard-gantry-crane-450t-truss', 'shipyard-drydock-4-walls', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-42', ['bayview-surge-42-shallow-overlap', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-66', ['bayview-surge-66-moderate-overlap', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
+    ['bayview-hunters-point-shipyard-waterfront-144', ['bayview-surge-144-deep-surge', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
     ['bayview-hunters-point-shipyard-waterfront-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-gantry-crane-450t-truss', 'shipyard-ship-drydock-4-hull'], true],
-    ['bayview-hunters-point-shipyard-parcel-b', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true],
+    ['bayview-hunters-point-shipyard-parcel-b', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true, FLOOD_108_DATASETS],
+    ['bayview-hunters-point-shipyard-parcel-b-baseline', ['bayview-surge-baseline', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel', 'shipyard-ship-north-pier-hull'], true],
+    ['bayview-hunters-point-shipyard-parcel-b-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel'], true],
+    ['bayview-hunters-point-shipyard-parcel-b-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-pier-crane-b1-steel'], true],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
     assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);
@@ -273,11 +285,9 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
     const datasets = bindings.map(({ config }) => new URL(config.url).pathname).sort();
     assert.deepEqual(datasets, [
       '/resource/3psu-pn9h.geojson',
-      '/resource/6ann-usi8.geojson',
-      '/resource/92e4-7ptg.geojson',
       '/resource/gtr9-ntp6.geojson',
-      '/resource/jzu3-4yxp.geojson',
+      ...extraDatasets,
       ...(expectBuildings ? ['/resource/ynuv-fyni.geojson'] : []),
-    ]);
+    ].sort());
   }
 });

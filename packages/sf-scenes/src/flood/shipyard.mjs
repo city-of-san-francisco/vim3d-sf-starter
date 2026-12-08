@@ -194,10 +194,11 @@ function buildGantryCrane(id, anchor, options = {}) {
   addLocalStrut(steelPos, xf, [3.5, deckY - 6.5, 2.5], [3.5, 16, 2.5], 0.8);
   addLocalBox(accentPos, xf, -5, 13, -3.5, 5, 16.5, 3.5);
 
+  const minElev = options.minElevationM ?? 0.25;
   return [
-    makePart(`${id}-footings`, basePos, baseColor, anchor),
-    makePart(`${id}-truss`, steelPos, steelColor, anchor),
-    makePart(`${id}-cab`, accentPos, accentColor, anchor),
+    makePart(`${id}-footings`, basePos, baseColor, anchor, { terrainMinElevationM: minElev }),
+    makePart(`${id}-truss`, steelPos, steelColor, anchor, { terrainMinElevationM: minElev }),
+    makePart(`${id}-cab`, accentPos, accentColor, anchor, { terrainMinElevationM: minElev }),
   ];
 }
 
@@ -242,9 +243,10 @@ function buildPierCrane(id, anchor, options = {}) {
   addLocalBox(cabPos, xf, -4.2, 12, -3.4, 4.6, 17.5, 3.4);
   addLocalBox(cabPos, xf, boomTip[0] - 1.5, 8.5, -1.5, boomTip[0] + 1.5, 11, 1.5);
 
+  const minElev = options.minElevationM ?? 0.25;
   return [
-    makePart(`${id}-steel`, steelPos, steelColor, anchor),
-    makePart(`${id}-cab`, cabPos, cabColor, anchor),
+    makePart(`${id}-steel`, steelPos, steelColor, anchor, { terrainMinElevationM: minElev }),
+    makePart(`${id}-cab`, cabPos, cabColor, anchor, { terrainMinElevationM: minElev }),
   ];
 }
 
@@ -279,10 +281,11 @@ function buildDrydock(id, anchor, options = {}) {
   // Steel caisson gate at the bayward end (+X)
   addLocalBox(gatePos, xf, halfL - 3.5, 0.5, -halfW, halfL + 1.5, wallHeightM + 0.8, halfW);
 
+  const minElev = options.minElevationM ?? 0.25;
   return [
-    makePart(`${id}-walls`, wallPos, concreteColor, anchor),
-    makePart(`${id}-basin`, basinPos, basinColor, anchor),
-    makePart(`${id}-gate`, gatePos, gateColor, anchor),
+    makePart(`${id}-walls`, wallPos, concreteColor, anchor, { terrainMinElevationM: minElev }),
+    makePart(`${id}-basin`, basinPos, basinColor, anchor, { terrainMinElevationM: minElev }),
+    makePart(`${id}-gate`, gatePos, gateColor, anchor, { terrainMinElevationM: minElev }),
   ];
 }
 
