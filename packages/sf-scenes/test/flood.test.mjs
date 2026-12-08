@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene } from '@vim3d/core';
-import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario } from '../src/flood/scenarios.mjs';
+import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario, SF_MHHW_ABOVE_MSL_M } from '../src/flood/scenarios.mjs';
+import { buildFloodSurface, buildSeawallAlignment } from '../src/flood/surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { loadDataSf, sourceRequest } from '../src/sources.mjs';
+import { placeTerrainLayers } from '../src/terrain-preview.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
@@ -17,9 +19,12 @@ test('flood scenarios resolve presets, custom overrides, and reject invalid inpu
   const slr108 = resolveFloodScenario('slr-66-storm');
   assert.equal(slr108.id, 'slr-66-storm');
   assert.equal(slr108.waterLevelM, 2.74);
+  assert.equal(slr108.baseDatumOffsetM, SF_MHHW_ABOVE_MSL_M);
+  assert.equal(slr108.waterElevationMslM, Number((2.74 + SF_MHHW_ABOVE_MSL_M).toFixed(2)));
 
-  const custom = resolveFloodScenario({ scenario: 'storm-100yr', waterLevelM: 4.5 });
+  const custom = resolveFloodScenario({ scenario: 'storm-100yr', waterLevelM: 4.5, baseDatumOffsetM: 0 });
   assert.equal(custom.waterLevelM, 4.5);
+  assert.equal(custom.waterElevationMslM, 4.5);
   assert.equal(custom.id, 'storm-100yr');
 
   assert.equal(Object.keys(FLOOD_SCENARIOS).length, 5);
@@ -33,12 +38,12 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
     rows: 3,
     origin: [-100, -100],
     spacing: [100, 100],
-    // Absolute elevations (with datumM = 2):
-    // west col = 6 m (dry), center col = 2 m (inundated at 2.74 m), east col = 0.5 m (submerged at 2.74 m)
+    // Absolute MSL elevations (with datumM = 2):
+    // west col = 6 m (dry), center col = 2.5 m (inundated at 3.69 m MSL), east col = 0.5 m (submerged at 3.69 m MSL)
     heights: [
-      4, 0, -1.5,
-      4, 0, -1.5,
-      4, 0, -1.5,
+      4, 0.5, -1.5,
+      4, 0.5, -1.5,
+      4, 0.5, -1.5,
     ],
   };
   const assets = [
@@ -49,8 +54,9 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
 
   const unmitigated = analyzeInundation(grid, { scenario: 'slr-66-storm', datumM: 2, assets });
   assert.equal(unmitigated.seawallProtected, false);
+  assert.equal(unmitigated.waterElevationMslM, 3.69);
   assert.equal(unmitigated.floodedCells, 6);
-  assert.equal(unmitigated.maxDepthM, 2.24);
+  assert.equal(unmitigated.maxDepthM, 3.19);
   assert.deepEqual(
     unmitigated.assets.map(({ id, status }) => [id, status]),
     [['hill-station', 'dry'], ['treatment-plant', 'inundated'], ['shoreline-pump', 'submerged']],
@@ -65,6 +71,13 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   assert.equal(protectedRun.seawallProtected, true);
   assert.equal(protectedRun.floodedCells, 0);
   assert.ok(protectedRun.assets.every(({ status }) => status === 'dry'));
+
+  // Flood surface placement converts MHHW surge to MSL elevation relative to DEM datum
+  const frame = { origin: [-122.391, 37.7415], bounds: [-100, -100, 100, 100] };
+  const [surface] = buildFloodSurface(frame, { scenario: 'slr-66-storm' });
+  assert.equal(surface.absoluteElevationM, 3.69);
+  const placed = placeTerrainLayers({ grid, datumM: 2, tiles: 1, bytes: 0 }, [{ meshes: [surface] }], []);
+  assert.equal(Number(placed.layers[0].meshes[0].geometry.positions[1].toFixed(2)), 1.69);
 
   assert.equal(classifyAssetRisk(2.0), 'submerged');
   assert.equal(classifyAssetRisk(0.4), 'inundated');

@@ -138,7 +138,8 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
         absoluteElevationM } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (absoluteElevationM !== undefined) {
-        return shift(mesh, (absoluteElevationM - (datumM ?? 0)) * exaggeration);
+        const refDatum = shoreline ? 0 : (datumM ?? 0);
+        return shift(mesh, (absoluteElevationM - refDatum) * exaggeration);
       }
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));

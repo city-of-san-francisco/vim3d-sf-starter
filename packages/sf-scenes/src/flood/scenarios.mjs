@@ -1,58 +1,35 @@
 const INCHES_TO_METERS = 0.0254;
+// NOAA Station 9414290 (San Francisco): Mean Higher High Water (MHHW) sits ~0.95 m above Mean Sea Level (Terrarium DEM 0 m).
+export const SF_MHHW_ABOVE_MSL_M = 0.95;
+
+function preset(id, label, seaLevelRiseIn, stormSurgeIn, waterColor, zoneColor) {
+  const waterLevelM = Number(((seaLevelRiseIn + stormSurgeIn) * INCHES_TO_METERS).toFixed(2));
+  return {
+    id,
+    label,
+    seaLevelRiseIn,
+    stormSurgeIn,
+    waterLevelM,
+    baseDatumOffsetM: SF_MHHW_ABOVE_MSL_M,
+    waterElevationMslM: Number((SF_MHHW_ABOVE_MSL_M + waterLevelM).toFixed(2)),
+    waterColor,
+    zoneColor,
+  };
+}
 
 export const FLOOD_SCENARIOS = Object.freeze({
-  baseline: {
-    id: 'baseline',
-    label: 'Baseline MHHW (No Surge)',
-    seaLevelRiseIn: 0,
-    stormSurgeIn: 0,
-    waterLevelM: 0,
-    waterColor: '#2c647d',
-    zoneColor: '#4da3c4',
-  },
-  'storm-100yr': {
-    id: 'storm-100yr',
-    label: '100-Year Coastal Storm (42")',
-    seaLevelRiseIn: 0,
-    stormSurgeIn: 42,
-    waterLevelM: Number((42 * INCHES_TO_METERS).toFixed(2)),
-    waterColor: '#226b8a',
-    zoneColor: '#3f95b8',
-  },
-  'slr-24-storm': {
-    id: 'slr-24-storm',
-    label: '24" Sea Level Rise + 100-Year Storm (66")',
-    seaLevelRiseIn: 24,
-    stormSurgeIn: 42,
-    waterLevelM: Number((66 * INCHES_TO_METERS).toFixed(2)),
-    waterColor: '#1b5f80',
-    zoneColor: '#2f82ab',
-  },
-  'slr-66-storm': {
-    id: 'slr-66-storm',
-    label: '66" Sea Level Rise + 100-Year Storm (108")',
-    seaLevelRiseIn: 66,
-    stormSurgeIn: 42,
-    waterLevelM: Number((108 * INCHES_TO_METERS).toFixed(2)),
-    waterColor: '#164f70',
-    zoneColor: '#236b96',
-  },
-  'extreme-surge': {
-    id: 'extreme-surge',
-    label: 'Unmitigated Extreme Surge (144")',
-    seaLevelRiseIn: 84,
-    stormSurgeIn: 60,
-    waterLevelM: Number((144 * INCHES_TO_METERS).toFixed(2)),
-    waterColor: '#103f5c',
-    zoneColor: '#1a567d',
-  },
+  baseline: preset('baseline', 'Baseline MHHW (No Surge)', 0, 0, '#2c647d', '#4da3c4'),
+  'storm-100yr': preset('storm-100yr', '100-Year Coastal Storm (42")', 0, 42, '#226b8a', '#3f95b8'),
+  'slr-24-storm': preset('slr-24-storm', '24" Sea Level Rise + 100-Year Storm (66")', 24, 42, '#1b5f80', '#2f82ab'),
+  'slr-66-storm': preset('slr-66-storm', '66" Sea Level Rise + 100-Year Storm (108")', 66, 42, '#164f70', '#236b96'),
+  'extreme-surge': preset('extreme-surge', 'Unmitigated Extreme Surge (144")', 84, 60, '#103f5c', '#1a567d'),
 });
 
 export function resolveFloodScenario(input = 'slr-66-storm') {
   if (typeof input === 'string') {
-    const preset = FLOOD_SCENARIOS[input];
-    if (!preset) throw new Error(`Unknown flood scenario: ${input}`);
-    return { ...preset };
+    const found = FLOOD_SCENARIOS[input];
+    if (!found) throw new Error(`Unknown flood scenario: ${input}`);
+    return { ...found };
   }
   if (!input || typeof input !== 'object') {
     throw new Error('Flood scenario must be a preset name or options object');
@@ -61,15 +38,22 @@ export function resolveFloodScenario(input = 'slr-66-storm') {
   const seaLevelRiseIn = input.seaLevelRiseIn ?? base.seaLevelRiseIn;
   const stormSurgeIn = input.stormSurgeIn ?? base.stormSurgeIn;
   const waterLevelM = input.waterLevelM ?? Number(((seaLevelRiseIn + stormSurgeIn) * INCHES_TO_METERS).toFixed(2));
+  const baseDatumOffsetM = input.baseDatumOffsetM ?? base.baseDatumOffsetM ?? SF_MHHW_ABOVE_MSL_M;
   if (!Number.isFinite(waterLevelM) || waterLevelM < -5 || waterLevelM > 30) {
     throw new Error(`Invalid flood waterLevelM: ${waterLevelM}`);
   }
+  if (!Number.isFinite(baseDatumOffsetM) || baseDatumOffsetM < -5 || baseDatumOffsetM > 10) {
+    throw new Error(`Invalid flood baseDatumOffsetM: ${baseDatumOffsetM}`);
+  }
+  const waterElevationMslM = Number((baseDatumOffsetM + waterLevelM).toFixed(2));
   return {
     ...base,
     ...input,
     seaLevelRiseIn,
     stormSurgeIn,
     waterLevelM,
+    baseDatumOffsetM,
+    waterElevationMslM,
   };
 }
 
@@ -83,6 +67,7 @@ export function classifyAssetRisk(depthM, freeboardM = 0.5) {
 export function analyzeInundation(grid, {
   scenario = 'slr-66-storm',
   waterLevelM,
+  baseDatumOffsetM,
   datumM = 0,
   seawall = null,
   assets = [],
@@ -90,11 +75,17 @@ export function analyzeInundation(grid, {
   if (!grid || !Array.isArray(grid.heights) || !Number.isInteger(grid.columns) || !Number.isInteger(grid.rows)) {
     throw new Error('analyzeInundation requires a valid DEM heightfield grid');
   }
-  const resolved = resolveFloodScenario(waterLevelM !== undefined ? { scenario, waterLevelM } : scenario);
+  const scenarioInput = { scenario };
+  if (waterLevelM !== undefined) scenarioInput.waterLevelM = waterLevelM;
+  if (baseDatumOffsetM !== undefined) scenarioInput.baseDatumOffsetM = baseDatumOffsetM;
+  const resolved = resolveFloodScenario(scenarioInput);
   const { columns, rows, origin: [x0, z0], spacing: [dx, dz], heights } = grid;
-  const effectiveWaterM = seawall?.built && Number.isFinite(seawall.crestElevationM) && seawall.crestElevationM >= resolved.waterLevelM
-    ? Math.min(resolved.waterLevelM, seawall.interiorLevelM ?? 0)
-    : resolved.waterLevelM;
+  const seawallProtected = Boolean(
+    seawall?.built && Number.isFinite(seawall.crestElevationM) && seawall.crestElevationM >= resolved.waterElevationMslM,
+  );
+  const effectiveWaterM = seawallProtected
+    ? Math.min(resolved.waterElevationMslM, seawall.interiorLevelM ?? 0)
+    : resolved.waterElevationMslM;
 
   const cellAreaM2 = Math.abs(dx * dz);
   let floodedCells = 0;
@@ -150,8 +141,10 @@ export function analyzeInundation(grid, {
   return {
     scenario: resolved.id,
     waterLevelM: resolved.waterLevelM,
+    baseDatumOffsetM: resolved.baseDatumOffsetM,
+    waterElevationMslM: resolved.waterElevationMslM,
     effectiveWaterM,
-    seawallProtected: Boolean(seawall?.built && seawall.crestElevationM >= resolved.waterLevelM),
+    seawallProtected,
     totalCells: heights.length,
     floodedCells,
     floodedFraction: heights.length ? Number((floodedCells / heights.length).toFixed(4)) : 0,

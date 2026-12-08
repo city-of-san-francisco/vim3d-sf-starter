@@ -197,7 +197,7 @@ export function buildFloodSurface(frame, options = {}) {
     metalness: options.metalness ?? 0.06,
     surfaceSpecular: options.surfaceSpecular ?? [0.62, 0.78, 0.88],
     shininess: options.shininess ?? 84,
-    absoluteElevationM: scenario.waterLevelM,
+    absoluteElevationM: scenario.waterElevationMslM,
     floodScenario: scenario.id,
   }];
 }
