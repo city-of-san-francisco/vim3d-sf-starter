@@ -1,0 +1,64 @@
+{
+  "name": "San Francisco — Bay Bridge Winter Sunset",
+  "graph": true,
+  "bbox": [
+    -122.416,
+    37.781,
+    -122.365,
+    37.809
+  ],
+  "origin": [
+    -122.3778765,
+    37.7981193
+  ],
+  "terrain": {
+    "bridgeApproaches": [
+      -122.6,
+      37.735,
+      -122.35,
+      37.95
+    ],
+    "zoom": 12,
+    "spacingM": 70,
+    "waterColor": "#23394d",
+    "waterRoughness": 0.12,
+    "groundColor": "#353d34"
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "elevationM": 0,
+    "datetime": "2026-01-15T17:15:00-08:00"
+  },
+  "sceneLighting": {
+    "district": {
+      "skyLighting": true,
+      "sunIntensity": 0.9,
+      "environment": { "mode": "nishita", "intensity": 0.92, "air": 1.35, "dust": 1.45, "ozone": 4.2 },
+      "pathTracing": {
+        "bounces": { "max": 8, "diffuse": 4, "glossy": 4, "transmission": 4 },
+        "clamp": { "direct": 10, "indirect": 5 }
+      },
+      "viewTransform": "agx",
+      "ao": { "radius": 4, "strength": 0.65 }
+    }
+  },
+  "heightScale": 1,
+  "cameras": {
+    "district": {
+      "name": "Bay-Bridge-Sunset",
+      "position": [
+        -92,
+        80,
+        118
+      ],
+      "target": [
+        -1620,
+        150,
+        610
+      ],
+      "fovy": 44,
+      "znear": 1,
+      "zfar": 32000
+    }
+  }
+}

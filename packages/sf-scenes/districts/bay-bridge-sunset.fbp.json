@@ -1,0 +1,287 @@
+{
+  "name": "bay-bridge-sunset",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "bridge",
+      "type": "gen:bridge",
+      "props": [
+        {
+          "name": "origin",
+          "value": [
+            -122.3778765,
+            37.7981193
+          ]
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.416,
+            37.781,
+            -122.365,
+            37.809
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "structureColor": "#7c8793",
+            "deckColor": "#46525c",
+            "cableWidthM": 1.15,
+            "hangerWidthM": 0.36,
+            "hangerSpacingM": 28,
+            "sections": [
+              {
+                "id": "bay-west",
+                "start": [
+                  -122.3882252,
+                  37.7884034
+                ],
+                "end": [
+                  -122.3675251,
+                  37.8078342
+                ],
+                "deck": {
+                  "heightM": 72,
+                  "widthM": 24,
+                  "depthM": 12
+                },
+                "supports": [
+                  {
+                    "cableM": 74
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 704,
+                    "sagM": 73,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 89,
+                    "tower": {
+                      "heightM": 88,
+                      "depthM": 61,
+                      "widthM": 36
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 704,
+                    "sagM": 73,
+                    "cableM": 158,
+                    "tower": {
+                      "heightM": 160,
+                      "depthM": 9,
+                      "widthM": 5,
+                      "crossbarsM": [
+                        48,
+                        92,
+                        122,
+                        148
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 354,
+                    "sagM": 18,
+                    "cableM": 74
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "geo:buildings",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        {
+          "name": "excludeLandmarks",
+          "value": [
+            "salesforce-tower",
+            "transamerica-pyramid",
+            "181-fremont",
+            "555-california",
+            "345-california",
+            "one-rincon-hill",
+            "ferry-building",
+            "coit-tower"
+          ]
+        },
+        {
+          "name": "options",
+          "value": { "kind": "buildings", "color": "#8b929b", "fallbackHeightM": 10 }
+        }
+      ]
+    },
+    {
+      "name": "landmark-salesforce-tower",
+      "type": "landmark:salesforce-tower",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 326 } }
+      ]
+    },
+    {
+      "name": "landmark-transamerica-pyramid",
+      "type": "landmark:transamerica-pyramid",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 260 } }
+      ]
+    },
+    {
+      "name": "landmark-181-fremont",
+      "type": "landmark:181-fremont",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 245 } }
+      ]
+    },
+    {
+      "name": "landmark-555-california",
+      "type": "landmark:555-california",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 237 } }
+      ]
+    },
+    {
+      "name": "landmark-345-california",
+      "type": "landmark:345-california",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 212 } }
+      ]
+    },
+    {
+      "name": "landmark-one-rincon-hill",
+      "type": "landmark:one-rincon-hill",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 3 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 195 } }
+      ]
+    },
+    {
+      "name": "landmark-ferry-building",
+      "type": "landmark:ferry-building",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 2 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 15.2 } }
+      ]
+    },
+    {
+      "name": "landmark-coit-tower",
+      "type": "landmark:coit-tower",
+      "props": [
+        { "name": "bbox", "value": [-122.416, 37.781, -122.383, 37.806] },
+        { "name": "origin", "value": [-122.3778765, 37.7981193] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "lod", "value": 2 },
+        { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 64 } }
+      ]
+    },
+    {
+      "name": "district",
+      "type": "scene:compose"
+    }
+  ],
+  "edges": [
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-salesforce-tower", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-transamerica-pyramid", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-181-fremont", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-555-california", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-345-california", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-one-rincon-hill", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-ferry-building", "port": "dataset" } },
+    { "src": { "node": "data-building-footprints", "port": "dataset" }, "dst": { "node": "landmark-coit-tower", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-salesforce-tower", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-transamerica-pyramid", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-181-fremont", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-555-california", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-345-california", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-one-rincon-hill", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-ferry-building", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "landmark-coit-tower", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "bridge", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}
