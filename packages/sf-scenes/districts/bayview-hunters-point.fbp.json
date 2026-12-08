@@ -329,15 +329,6 @@
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": { "prefix": "slr-108-line", "color": "#f59e0b", "widthM": 8, "liftM": 0.95 } }
     ] },
-    { "name": "data-storm-100yr", "type": "source:datasf-live", "props": [
-      { "name": "dataset", "value": "flood-risk-100yr" },
-      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
-    ] },
-    { "name": "storm-100yr", "type": "geo:flood-zones", "props": [
-      { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] },
-      { "name": "origin", "value": [-122.3910, 37.7415] },
-      { "name": "options", "value": { "scenario": "storm-100yr", "prefix": "storm-100yr", "color": "#38a3d1", "liftM": 0.28 } }
-    ] },
     { "name": "data-roads", "type": "source:datasf-live", "props": [
       { "name": "dataset", "value": "street-centerlines" },
       { "name": "bbox", "value": [-122.405, 37.716, -122.354, 37.752] }
@@ -452,7 +443,6 @@
 
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "flood-surge-42", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
-    { "src": { "node": "storm-100yr", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "seawall-unbuilt", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "shipyard-parcels", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
     { "src": { "node": "critical-infrastructure", "port": "layer" }, "dst": { "node": "scene-storm-42", "port": "layers" } },
@@ -515,7 +505,6 @@
 
     { "src": { "node": "data-slr-108-zones", "port": "dataset" }, "dst": { "node": "slr-108-zones", "port": "dataset" } },
     { "src": { "node": "data-slr-108-line", "port": "dataset" }, "dst": { "node": "slr-108-line", "port": "dataset" } },
-    { "src": { "node": "data-storm-100yr", "port": "dataset" }, "dst": { "node": "storm-100yr", "port": "dataset" } },
     { "src": { "node": "data-roads", "port": "dataset" }, "dst": { "node": "roads", "port": "dataset" } },
     { "src": { "node": "roads", "port": "layer" }, "dst": { "node": "live-map", "port": "layers" } },
     { "src": { "node": "data-parks", "port": "dataset" }, "dst": { "node": "parks", "port": "dataset" } },
