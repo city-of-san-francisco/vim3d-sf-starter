@@ -288,25 +288,37 @@ function buildCar(add, spec) {
   const bx = halfW * 0.93;
   const tx = halfW * b.roofInset * 0.93;
   const gy = belt - 0.02;
+  const cargo = b.windows === 'cargo';
   add('paint', loftPoints([
     [[bx, gy, zr0], [bx, gy, zf0], [-bx, gy, zf0], [-bx, gy, zr0]],
     [[tx, top, zr1], [tx, top, zf1], [-tx, top, zf1], [-tx, top, zr1]],
   ]));
   add('glass', quadSlab([[-bx, gy, zf0], [bx, gy, zf0], [tx, top, zf1], [-tx, top, zf1]], [0, 0.3, 1],
-    { u: [0.06, 0.94], v: [0.1, 0.9] }));
-  add('glass', quadSlab([[-bx, gy, zr0], [bx, gy, zr0], [tx, top, zr1], [-tx, top, zr1]], [0, 0.3, -1],
-    b.windows === 'panel' ? { u: [0.1, 0.9], v: [0.42, 0.86] } : { u: [0.07, 0.93], v: [0.12, 0.88] }));
+    { u: [0.06, 0.94], v: [0.1, cargo ? 0.65 : 0.9] }));
+  const rearQuad = [[-bx, gy, zr0], [bx, gy, zr0], [tx, top, zr1], [-tx, top, zr1]];
+  if (cargo) {
+    add('trim', quadSlab(rearQuad, [0, 0, -1], { u: [0.495, 0.505], v: [0, 0.96] }));
+  } else {
+    add('glass', quadSlab(rearQuad, [0, 0.3, -1],
+      b.windows === 'panel' ? { u: [0.1, 0.9], v: [0.42, 0.86] } : { u: [0.07, 0.93], v: [0.12, 0.88] }));
+  }
   const panes = {
     full: [[0.06, 0.47], [0.53, 0.95]],
     coupe: [[0.1, 0.36], [0.42, 0.95]],
     panel: [[0.8, 0.97]],
+    cargo: [[0.79, 0.98]],
   }[b.windows] ?? [[0.06, 0.95]];
   for (const s of [-1, 1]) {
     const sideQuad = [[s * bx, gy, zr0], [s * bx, gy, zf0], [s * tx, top, zf1], [s * tx, top, zr1]];
-    for (const u of panes) add('glass', quadSlab(sideQuad, [s, 0, 0], { u, v: [0.14, 0.86] }));
+    for (const u of panes) add('glass', quadSlab(sideQuad, [s, 0, 0], { u, v: cargo ? [0.1, 0.58] : [0.14, 0.86] }));
+    if (cargo) {
+      for (const u of [[0.48, 0.483], [0.765, 0.768]]) {
+        add('trim', quadSlab(sideQuad, [s, 0, 0], { u, v: [0, 0.91] }));
+      }
+    }
     // Wing mirrors, door seams and handles.
     add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
-    const seams = b.windows === 'panel' ? [zf0 - 0.04, zf0 - 1.05] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
+    const seams = b.windows === 'panel' || cargo ? [zf0 - 0.04, zf0 - 1.05] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
     for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
     for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
   }
@@ -318,7 +330,7 @@ function buildCar(add, spec) {
   add('chrome', box(tailW * 2.04, 0.13, 0.14, [0, y0 + 0.16, zR - 0.02]));
   const lampY = hood - 0.25;
   add('trim', box(noseW * 1.16, 0.15, 0.03, [0, lampY, zF + 0.004]));
-  const quadLamps = b.lengthM > 5.2;
+  const quadLamps = b.lengthM > 5.2 && !cargo;
   for (const s of [-1, 1]) {
     if (quadLamps) {
       for (const k of [0.6, 0.84]) add('light', box(0.17, 0.13, 0.04, [s * noseW * k, lampY, zF + 0.012]));
@@ -326,8 +338,12 @@ function buildCar(add, spec) {
       add('light', box(0.3, 0.14, 0.04, [s * noseW * 0.74, lampY, zF + 0.012]));
     }
     add('signal', box(0.16, 0.05, 0.03, [s * noseW * 0.74, y0 + 0.16, zF + 0.085]));
-    add('tail', box(0.36, 0.12, 0.04, [s * tailW * 0.7, deck - 0.23, zR - 0.012]));
-    add('signal', box(0.1, 0.12, 0.04, [s * (tailW * 0.7 - 0.25), deck - 0.23, zR - 0.011]));
+    if (cargo) {
+      add('tail', box(0.13, 0.53, 0.11, [s * tailW * 0.87, deck - 0.33, zR + 0.02]));
+    } else {
+      add('tail', box(0.36, 0.12, 0.04, [s * tailW * 0.7, deck - 0.23, zR - 0.012]));
+      add('signal', box(0.1, 0.12, 0.04, [s * (tailW * 0.7 - 0.25), deck - 0.23, zR - 0.011]));
+    }
     add('chrome', strut([s * halfW * 0.55, y0 + 0.02, zR + 0.3], [s * halfW * 0.55, y0 + 0.02, zR - 0.06], 0.035, 5));
   }
   add('plate', box(0.32, 0.13, 0.02, [0, y0 + 0.16, zF + 0.095]));

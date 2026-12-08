@@ -38,7 +38,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `bay-bridge`, `bay-bridge-sunset`, `golden-gate-bridge` | Procedural bridge geometry with daytime and winter sunset views; `bay-bridge-sunset` frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
-| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicle templates (lowrider, sedan, muscle car, taxi, van, motorcycle) and showcase lineup |
+| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicle templates (lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
 
 ## Repository structure
 

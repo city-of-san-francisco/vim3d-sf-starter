@@ -121,7 +121,18 @@ test('gen:vehicle FBP node grounds a vehicle on an optional heightfield', async 
     `vehicle should seat on ~12m terrain, got ${placed.bounds.min[1]}`);
 });
 
-test('showcase vehicle-lineup scenes compile and evaluate with all six vehicles', async () => {
+test('high-roof cargo van is longer and taller than the panel van and has an optional rack', () => {
+  const archetype = 'high-roof-cargo-van';
+  const bare = buildVehicle({ archetype, roof: 'none' });
+  const rack = buildVehicle({ archetype });
+  const panel = buildVehicle({ archetype: 'mission-van' });
+  assert.ok(bare.stats.heightM > panel.stats.heightM + 0.4);
+  assert.ok(bare.stats.lengthM > panel.stats.lengthM + 1.5);
+  assert.ok(rack.stats.heightM > bare.stats.heightM);
+  assert.equal(rack.spec.roof, 'rack');
+});
+
+test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
     assert.ok(entries.has(name), `missing scene entry ${name}`);
@@ -132,5 +143,5 @@ test('showcase vehicle-lineup scenes compile and evaluate with all six vehicles'
     }
   }
   const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
-  assert.equal(lineup.vehicles.length, 6);
+  assert.equal(lineup.vehicles.length, 7);
 });
