@@ -12,5 +12,12 @@
   "ps2-outerwear": { "color": "#8c8f92", "baseColorTexture": "characters/ps2-outerwear.png" },
   "ps2-denim": { "color": "#55606e", "baseColorTexture": "characters/ps2-denim.png" },
   "ps2-hair": { "color": "#2a2320", "baseColorTexture": "characters/ps2-hair.png" },
-  "ps2-leather": { "color": "#423a35", "baseColorTexture": "characters/ps2-leather.png" }
+  "ps2-leather": { "color": "#423a35", "baseColorTexture": "characters/ps2-leather.png" },
+  "hps-glazing-curtainwall-aqua": { "color": "#86a9ad", "baseColorTexture": "hunters-point/hps-glazing-curtainwall-aqua.jpg", "tileSizeM": 5, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-glazing-curtainwall-blue": { "color": "#7e9aa6", "baseColorTexture": "hunters-point/hps-glazing-curtainwall-blue.jpg", "tileSizeM": 8, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-corrugated-metal-rust-streaks": { "color": "#a8a39a", "baseColorTexture": "hunters-point/hps-corrugated-metal-rust-streaks.jpg", "tileSizeM": 3, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-steel-sash-windows": { "color": "#5b6670", "baseColorTexture": "hunters-point/hps-steel-sash-windows.jpg", "tileSizeM": 4, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-painted-concrete-peeling": { "color": "#d8d0bf", "baseColorTexture": "hunters-point/hps-painted-concrete-peeling.jpg", "tileSizeM": 4, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-painted-concrete-plain": { "color": "#d8d0bf", "baseColorTexture": "hunters-point/hps-painted-concrete-plain.jpg", "tileSizeM": 4, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" },
+  "hps-plywood-boarding": { "color": "#b59c78", "baseColorTexture": "hunters-point/hps-plywood-boarding.jpg", "tileSizeM": 2.4, "license": "CC-BY-SA-4.0", "source": "https://github.com/city-of-san-francisco/vim3d-sf-starter/blob/main/research/hunters-point-shipyard/textures.md" }
 }

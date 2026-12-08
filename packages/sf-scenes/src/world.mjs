@@ -60,8 +60,8 @@ export function mapMetadata(world, bbox, materials, featureSources, scenes, proj
   const frame = { projection: 'WGS84 local tangent plane', unit: 'metre', axes: { east: '+X', up: '+Y', north: '-Z' }, bbox };
   const textureMaterials = Object.fromEntries(Object.entries(materials).map(([key, material]) => [key, {
     ...material, baseColorTexture: `../materials/${material.baseColorTexture}`,
-    source: `https://ambientcg.com/view?id=${material.baseColorTexture.replace(/\.jpg$/, '')}`,
-    license: 'CC0-1.0',
+    source: material.source ?? `https://ambientcg.com/view?id=${material.baseColorTexture.replace(/\.jpg$/, '')}`,
+    license: material.license ?? 'CC0-1.0',
   }]));
   const lines = [
     '{',
