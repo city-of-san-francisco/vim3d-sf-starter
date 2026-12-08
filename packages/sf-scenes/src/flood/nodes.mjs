@@ -1,4 +1,5 @@
 import { extent, localProjection } from '../geometry.mjs';
+import { buildParcelOutlines } from './parcels.mjs';
 import {
   buildCriticalInfrastructure,
   buildFloodLine,
@@ -59,6 +60,15 @@ export const floodLayers = {
     render(_, settings) {
       return {
         meshes: buildCriticalInfrastructure(frameFromSettings(settings), settings.options ?? {}),
+        sources: [],
+      };
+    },
+  },
+  'geo:parcel-outlines': {
+    inputs: [],
+    render(_, settings) {
+      return {
+        meshes: buildParcelOutlines(frameFromSettings(settings), settings.options ?? {}),
         sources: [],
       };
     },

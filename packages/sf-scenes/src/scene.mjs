@@ -32,6 +32,7 @@ export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
   if (entry.landmark) return buildLandmarkScene(name, options);
   const { offline, flat, terraform, fetchTile } = options;
+  const bakeLive = Boolean(options.bakeLive ?? options['bake-live']) && !offline;
   if (name === neighborhoods) {
     const scene = file(`scenes/${name}.vim3d`);
     const origin = [-122.446, 37.755];
@@ -64,7 +65,7 @@ export async function buildScene(name, entry, options = {}) {
       } else {
         const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
         terrain = await execute(graph, materials, {
-          config, base: target, exaggeration: 1, terraform, fetchTile, offline: true, includeLive: true,
+          config, base: target, exaggeration: 1, terraform, fetchTile, offline: !bakeLive, includeLive: true,
         });
         vectorTerrain = { grid: terrain.ground.descriptor };
       }
@@ -73,7 +74,7 @@ export async function buildScene(name, entry, options = {}) {
       console.warn(`${name}: terrain unavailable; generating flat scene (${error.message})`);
     }
   }
-  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, { target, offline: true, includeLive: !offline }))
+  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, { target, offline: !bakeLive, includeLive: !offline }))
     .scenes.values()].flat();
   const meshes = uniqueMeshNames(layers.flatMap(layer => layer.meshes));
   const [w, s, e, n] = mapFrame(config).bounds;
@@ -99,13 +100,14 @@ export async function buildScene(name, entry, options = {}) {
   });
   const { commands, datasets } = offline ? { commands: [], datasets: [] }
     : districtTileCommands(graph, target, config.origin, vectorTerrain);
+  const liveCommands = bakeLive ? [] : commands;
   const sources = [...datasets].map(id => {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: worldCommands(world, config.sceneLighting?.[target]),
-  }, materials), commands);
+  }, materials), liveCommands);
 }
 
 export function checkScene(name, text) {

@@ -8,7 +8,7 @@ import { buildScene, checkScene, sceneEntries } from './scene.mjs';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { offline: { type: 'boolean' }, flat: { type: 'boolean' }, terraform: { type: 'boolean' },
-    check: { type: 'boolean' }, list: { type: 'boolean' } },
+    'bake-live': { type: 'boolean' }, check: { type: 'boolean' }, list: { type: 'boolean' } },
 });
 const entries = await sceneEntries();
 if (values.list) {

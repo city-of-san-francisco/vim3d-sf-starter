@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene } from '@vim3d/core';
 import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario, SF_MHHW_ABOVE_MSL_M } from '../src/flood/scenarios.mjs';
+import { analyzeParcelFloodImpact, buildParcelOutlines } from '../src/flood/parcels.mjs';
 import { buildCriticalInfrastructure, buildFloodSurface, buildSeawallAlignment } from '../src/flood/surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { loadDataSf, sourceRequest } from '../src/sources.mjs';
@@ -158,6 +159,31 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   assert.equal(classifyAssetRisk(0.4), 'inundated');
   assert.equal(classifyAssetRisk(-0.2, 0.5), 'threatened');
   assert.equal(classifyAssetRisk(-1.0, 0.5), 'dry');
+
+  // Reusable parcel outlines and live DEM per-parcel flood impact
+  const sampleParcels = [
+    {
+      id: 'hill-parcel',
+      label: 'Hill Parcel',
+      color: '#facc15',
+      polygon: [[-122.3924, 37.7405], [-122.3915, 37.7405], [-122.3915, 37.7425], [-122.3924, 37.7425]],
+    },
+    {
+      id: 'shore-parcel',
+      label: 'Shore Parcel',
+      color: '#f97316',
+      polygon: [[-122.3904, 37.7405], [-122.3896, 37.7405], [-122.3896, 37.7425], [-122.3904, 37.7425]],
+    },
+  ];
+  const parcelMeshes = buildParcelOutlines(frame, { parcels: sampleParcels, prefix: 'test-parcel' });
+  assert.equal(parcelMeshes.length, 2);
+  assert.equal(parcelMeshes[0].name, 'test-parcel-hill-parcel-outline');
+  assert.equal(parcelMeshes[0].terrainVertexGrade, true);
+  const parcelImpact = analyzeParcelFloodImpact(grid, frame, sampleParcels, { scenario: 'slr-66-storm', datumM: 2 });
+  assert.equal(parcelImpact.parcels[0].floodedPct, 0);
+  assert.equal(parcelImpact.parcels[0].status, 'dry');
+  assert.ok(parcelImpact.parcels[1].floodedPct > 50);
+  assert.notEqual(parcelImpact.parcels[1].status, 'dry');
 });
 
 test('DataSF flood and sea-level rise sources format live Socrata GeoJSON queries', async () => {
@@ -195,14 +221,20 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
   const entries = await sceneEntries();
   const fetchTile = async () => new Response(terrariumTile(() => 2));
 
-  for (const [name, expectedObjects] of [
-    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'infra-sep-sedimentation-north-rim', 'infra-flynn-pump-station-station']],
-    ['bayview-hunters-point-storm-42', ['bayview-surge-42-shallow-overlap', 'bayview-seawall-unbuilt-alignment']],
-    ['bayview-hunters-point-slr-66', ['bayview-surge-66-moderate-overlap', 'bayview-seawall-unbuilt-alignment']],
-    ['bayview-hunters-point-extreme-144', ['bayview-surge-144-deep-surge', 'bayview-seawall-unbuilt-alignment']],
-    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk']],
-    ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim']],
-    ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest']],
+  for (const [name, expectedObjects, expectBuildings] of [
+    ['bayview-hunters-point', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-sep-sedimentation-north-rim', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true],
+    ['bayview-hunters-point-terrain-108', ['bayview-surge-unmitigated-deep-surge', 'bayview-seawall-unbuilt-alignment', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false],
+    ['bayview-hunters-point-storm-42', ['bayview-surge-42-shallow-overlap', 'bayview-seawall-unbuilt-alignment'], true],
+    ['bayview-hunters-point-slr-66', ['bayview-surge-66-moderate-overlap', 'bayview-seawall-unbuilt-alignment'], true],
+    ['bayview-hunters-point-extreme-144', ['bayview-surge-144-deep-surge', 'bayview-seawall-unbuilt-alignment'], true],
+    ['bayview-hunters-point-treatment-plant', ['bayview-surge-unmitigated-deep-surge', 'infra-sep-digester-east-1-digester', 'infra-corridor-islais-sewer-trunk'], true],
+    ['bayview-hunters-point-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest', 'infra-sep-sedimentation-north-rim'], true],
+    ['bayview-hunters-point-seawall-corridor', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'bayview-seawall-crest'], true],
+    ['bayview-hunters-point-shipyard', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-a-outline', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline', 'infra-navy-building-101-station', 'infra-navy-building-115-station'], true],
+    ['bayview-hunters-point-shipyard-terrain', ['bayview-surge-unmitigated-deep-surge', 'shipyard-parcel-parcel-b-outline', 'shipyard-parcel-parcel-g-outline'], false],
+    ['bayview-hunters-point-shipyard-seawall', ['bayview-surge-bayward-deep-surge', 'bayview-seawall-barrier', 'shipyard-parcel-parcel-b-outline'], true],
+    ['bayview-hunters-point-shipyard-42', ['bayview-surge-42-shallow-overlap', 'shipyard-parcel-parcel-b-outline'], true],
+    ['bayview-hunters-point-shipyard-144', ['bayview-surge-144-deep-surge', 'shipyard-parcel-parcel-b-outline'], true],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
     assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);
@@ -218,7 +250,7 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
       '/resource/92e4-7ptg.geojson',
       '/resource/gtr9-ntp6.geojson',
       '/resource/jzu3-4yxp.geojson',
-      '/resource/ynuv-fyni.geojson',
+      ...(expectBuildings ? ['/resource/ynuv-fyni.geojson'] : []),
     ]);
   }
 });
