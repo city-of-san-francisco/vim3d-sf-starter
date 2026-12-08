@@ -1,5 +1,5 @@
 import { createContextRegistry } from '@vim3d/core';
-import { buildDepthBandedFloodMeshes } from './flood/surface.mjs';
+import { buildDepthBandedFloodMeshes, resolveInfrastructureRisk } from './flood/surface.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 import { plinthMesh, seatFoundation, shiftMesh as shift } from './foundation.mjs';
@@ -132,8 +132,22 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
   const ground = (!shoreline && dem.ground) || groundSampler(grid);
   const foundations = new Map();
   let projectionGrid;
-  const layers = (shoreline ? live : [...base, ...live]).map(layer => {
-    const meshes = layer.meshes.flatMap(mesh => {
+  const inputLayers = shoreline ? live : [...base, ...live];
+  let sceneWaterElevationMslM = null;
+  for (const layer of inputLayers) {
+    for (const m of layer.meshes) {
+      const level = m.floodDepthSpec?.waterElevationMslM ?? m.absoluteElevationM;
+      if (Number.isFinite(level) && (sceneWaterElevationMslM === null || level > sceneWaterElevationMslM)) {
+        sceneWaterElevationMslM = level;
+      }
+    }
+  }
+  const layers = inputLayers.map(layer => {
+    const meshes = layer.meshes.flatMap(rawMesh => {
+      const mesh = rawMesh.floodRiskSpec
+        ? resolveInfrastructureRisk(rawMesh, { datumM, ground, shoreline, exaggeration, sceneWaterElevationMslM })
+        : rawMesh;
+      if (!mesh) return [];
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainSolidParts,
         terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing, projectTerrain,
         absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;

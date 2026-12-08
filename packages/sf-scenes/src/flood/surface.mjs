@@ -2,7 +2,7 @@ import { toSceneFills, toSceneRibbons } from '@vim3d/geojson';
 import { localProjection } from '../geometry.mjs';
 import { clipSurfaceMesh, geometryBounds, surfaceMesh } from '../meshes.mjs';
 import { mergedGeometry } from '../landmark-shapes.mjs';
-import { resolveFloodScenario } from './scenarios.mjs';
+import { classifyAssetRisk, resolveFloodScenario } from './scenarios.mjs';
 
 const geoOrigin = ([lon, lat]) => ({ lat, lon, elevation: 0 });
 const sceneBounds = ([minX, minN, maxX, maxN]) => [minX, -maxN, maxX, -minN];
@@ -470,8 +470,27 @@ const RISK_COLORS = {
   dry: '#3b9c6e',
 };
 
+export function resolveInfrastructureRisk(mesh, { datumM = 0, ground, shoreline = false, exaggeration = 1, sceneWaterElevationMslM = null }) {
+  const { floodRiskSpec } = mesh;
+  if (!floodRiskSpec || !ground) return mesh;
+  const { waterElevationMslM: specWater, anchor, freeboardM = 0.5, hideWhenDry = false } = floodRiskSpec;
+  const waterElevationMslM = specWater === 'auto' ? sceneWaterElevationMslM : specWater;
+  if (!Number.isFinite(waterElevationMslM)) return mesh;
+  const groundY = ground.sampleHeight(...anchor);
+  if (groundY == null) return mesh;
+  const refDatum = shoreline ? 0 : (datumM ?? 0);
+  const absGroundM = groundY / (exaggeration || 1) + refDatum;
+  const status = classifyAssetRisk(waterElevationMslM - absGroundM, freeboardM);
+  if (hideWhenDry && status === 'dry') return null;
+  const riskColor = RISK_COLORS[status] ?? RISK_COLORS.inundated;
+  const { floodRiskSpec: _ignored, ...rest } = mesh;
+  return { ...rest, color: riskColor, ambient: riskColor };
+}
+
 export function buildCriticalInfrastructure(frame, options = {}) {
-  const { facilities = [], corridors = [], showRiskRings = true } = options;
+  const { facilities = [], corridors = [], showRiskRings = true, scenario: scenarioInput } = options;
+  const isAutoScenario = scenarioInput === 'auto';
+  const resolvedScenario = scenarioInput && !isAutoScenario ? resolveFloodScenario(scenarioInput) : null;
   const projection = localProjection(frame.origin);
   const meshes = [];
 
@@ -487,9 +506,13 @@ export function buildCriticalInfrastructure(frame, options = {}) {
       yaw = 0,
       color,
       risk = 'inundated',
+      freeboardM = 0.5,
     } = facility;
     const [cx, cz] = projectPoint(projection, coordinates);
     const riskColor = RISK_COLORS[risk] ?? RISK_COLORS.inundated;
+    const riskSpec = (isAutoScenario || resolvedScenario)
+      ? { waterElevationMslM: isAutoScenario ? 'auto' : resolvedScenario.waterElevationMslM, anchor: [cx, cz], freeboardM, hideWhenDry: false }
+      : undefined;
 
     if (kind === 'clarifier') {
       const rim = cylinderGeometry(cx, cz, radiusM, 0, heightM, 20, 0);
@@ -536,6 +559,7 @@ export function buildCriticalInfrastructure(frame, options = {}) {
           color: riskColor,
           ambient: riskColor,
           terrainSolidAnchor: [cx, cz],
+          ...(riskSpec ? { floodRiskSpec: riskSpec } : {}),
         },
       );
     } else {
@@ -555,11 +579,12 @@ export function buildCriticalInfrastructure(frame, options = {}) {
           color: riskColor,
           ambient: riskColor,
           terrainSolidAnchor: [cx, cz],
+          ...(riskSpec ? { floodRiskSpec: riskSpec } : {}),
         },
       );
     }
 
-    if (showRiskRings && risk !== 'dry') {
+    if (showRiskRings && (isAutoScenario || resolvedScenario || risk !== 'dry')) {
       const ringR = kind === 'clarifier' || kind === 'digester'
         ? radiusM + 6
         : Math.hypot(widthM, depthM) / 2 + 5;
@@ -569,6 +594,7 @@ export function buildCriticalInfrastructure(frame, options = {}) {
         color: riskColor,
         ambient: riskColor,
         terrainOffset: 1.15,
+        ...(riskSpec ? { floodRiskSpec: { ...riskSpec, hideWhenDry: true } } : {}),
       });
     }
   }

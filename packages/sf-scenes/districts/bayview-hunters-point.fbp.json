@@ -93,6 +93,7 @@
       { "name": "bbox", "value": [-122.405, 37.720, -122.364, 37.752] },
       { "name": "origin", "value": [-122.3910, 37.7415] },
       { "name": "options", "value": {
+        "scenario": "auto",
         "showRiskRings": true,
         "facilities": [
           { "id": "sep-sedimentation-north", "kind": "clarifier", "coordinates": [-122.3911, 37.7433], "radiusM": 26, "heightM": 7, "risk": "inundated" },

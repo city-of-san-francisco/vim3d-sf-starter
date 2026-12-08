@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene } from '@vim3d/core';
 import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario, SF_MHHW_ABOVE_MSL_M } from '../src/flood/scenarios.mjs';
-import { buildFloodSurface, buildSeawallAlignment } from '../src/flood/surface.mjs';
+import { buildCriticalInfrastructure, buildFloodSurface, buildSeawallAlignment } from '../src/flood/surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { loadDataSf, sourceRequest } from '../src/sources.mjs';
 import { placeTerrainLayers } from '../src/terrain-preview.mjs';
@@ -133,6 +133,26 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
       assert.ok(m.geometry.positions[i] >= -0.01, `expected no vertex west of x=0 seawall, got x=${m.geometry.positions[i]}`);
     }
   }
+
+  // Dynamic infrastructure risk adapts to each scene's flood elevation on terrain (hiding rings for dry facilities)
+  const infraMeshes = buildCriticalInfrastructure(frame, {
+    scenario: 'auto',
+    showRiskRings: true,
+    facilities: [
+      { id: 'dry-hill', kind: 'pump-station', coordinates: [-122.3921, 37.7415], risk: 'submerged' },
+      { id: 'wet-shore', kind: 'pump-station', coordinates: [-122.3899, 37.7415], risk: 'dry' },
+    ],
+  });
+  const placedInfra = placeTerrainLayers(
+    { grid, datumM: 2, tiles: 1, bytes: 0 },
+    [{ meshes: [storm42] }, { meshes: infraMeshes }],
+    [],
+  );
+  const placedInfraNames = placedInfra.layers[1].meshes.map(m => m.name);
+  assert.ok(!placedInfraNames.includes('infra-dry-hill-risk-ring'), 'dry facility should omit risk ring');
+  assert.ok(placedInfraNames.includes('infra-wet-shore-risk-ring'), 'flooded facility should show risk ring');
+  assert.equal(placedInfra.layers[1].meshes.find(m => m.name === 'infra-dry-hill-status').color, '#3b9c6e');
+  assert.equal(placedInfra.layers[1].meshes.find(m => m.name === 'infra-wet-shore-status').color, '#e67e22');
 
   assert.equal(classifyAssetRisk(2.0), 'submerged');
   assert.equal(classifyAssetRisk(0.4), 'inundated');
