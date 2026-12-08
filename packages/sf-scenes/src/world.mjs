@@ -27,7 +27,7 @@ function pathTraceCommands(settings) {
 }
 
 export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, environment, ao, viewTransform, pathTracing } = {}) {
-  for (const value of [skyIntensity, sunIntensity, environment?.intensity, ao?.radius, ao?.strength]) {
+  for (const value of [skyIntensity, sunIntensity, environment?.intensity, environment?.air, environment?.dust, environment?.ozone, ao?.radius, ao?.strength]) {
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
       throw new Error('Scene lighting requires nonnegative finite values');
     }
@@ -47,6 +47,9 @@ export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, 
     ...(sunIntensity !== undefined ? [`world sun intensity ${sunIntensity}`] : []),
     ...(environment ? [`world environment ${environment.mode}`] : []),
     ...(environment?.intensity !== undefined ? [`world environment intensity ${environment.intensity}`] : []),
+    ...(environment?.air !== undefined ? [`world environment air ${environment.air}`] : []),
+    ...(environment?.dust !== undefined ? [`world environment dust ${environment.dust}`] : []),
+    ...(environment?.ozone !== undefined ? [`world environment ozone ${environment.ozone}`] : []),
     ...(ao ? ['ao on', `ao radius ${ao.radius ?? 1}`, `ao strength ${ao.strength ?? 1}`] : []),
     ...(viewTransform !== undefined ? [`view transform ${viewTransform}`] : []),
     ...(pathTracing ? pathTraceCommands(pathTracing) : []),

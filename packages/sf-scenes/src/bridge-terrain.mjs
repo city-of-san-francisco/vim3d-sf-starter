@@ -19,9 +19,12 @@ export async function executeBridgeTerrain(graph, materials, { config, base, fet
     [west - margin, south - margin], [east + margin, south - margin],
     [east + margin, north + margin], [west - margin, north + margin],
   ]], 0.02);
+  const waterColor = config.terrain.waterColor ?? '#416b83';
+  const groundColor = config.terrain.groundColor ?? '#849575';
+  const waterExtra = config.terrain.waterRoughness !== undefined ? { roughness: config.terrain.waterRoughness } : {};
   const layers = [{ meshes: [
-    { name: 'bridge-water', color: '#416b83', geometry: water },
-    { name: groundMeshName, color: '#849575', geometry: terrainGeometry(ground) },
+    { name: 'bridge-water', color: waterColor, geometry: water, ...waterExtra },
+    { name: groundMeshName, color: groundColor, geometry: terrainGeometry(ground) },
   ] }, ...scenes.get(base)];
   return { ...dem, layers, grid, ground };
 }

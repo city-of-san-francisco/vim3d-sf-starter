@@ -458,3 +458,57 @@ test('ground cover patches are closed longitude-first rings', () => {
   assert.throws(() => groundCoverFeatures('example-lawn', 'lawn', [[square.slice(0, 3)]]), /Invalid ground cover patch 1/);
   assert.throws(() => groundCoverFeatures('Example', 'lawn', [[square]]), /dataset ID/);
 });
+
+test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita twilight lighting', async () => {
+  const entries = await sceneEntries();
+  const fetchTile = async () => new Response(terrariumTile(() => 25));
+  const text = await buildScene('bay-bridge-sunset', entries.get('bay-bridge-sunset'), { fetchTile });
+  assert.doesNotMatch(text, /bay.lights|@wavegrid\/|includeIds|buildingIdsByProperty|City of San Francisco|^expr /im);
+  const frame = checkScene('bay-bridge-sunset', text);
+  assert.equal(frame.world.environment.kind, 'nishita');
+  assert.ok(frame.world.environment.ozone > 1, 'twilight sky uses elevated ozone');
+  assert.ok(frame.world.sun.elevation < 0 && frame.world.sun.elevation > -3, 'sun sits just below the horizon at 5:15 pm');
+  assert.ok(frame.objects.some(({ path }) => path === '/obj/bay-west--deck'));
+  assert.ok(frame.objects.some(({ path }) => path === '/obj/bridge-water'));
+
+  const [binding] = tileBuilders.bindings(streamScene('bay-bridge-sunset', text));
+  assert.equal(new URL(binding.config.url).pathname, '/resource/ynuv-fyni.geojson');
+  assert.ok(binding.props.settings.terrain.grid.heights.length);
+
+  const footprint = (lon, lat, id) => ({
+    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 12 },
+    geometry: { type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]
+      .map(([x, y]) => [lon + x * 0.00018, lat + y * 0.00018])] },
+  });
+  const built = await binding.build({
+    features: [
+      footprint(-122.396907, 37.789794, 'syn-salesforce'),
+      footprint(-122.402777, 37.795203, 'syn-transamerica'),
+      footprint(-122.395345, 37.789809, 'syn-fremont'),
+      footprint(-122.403758, 37.792108, 'syn-555cal'),
+      footprint(-122.40045, 37.792595, 'syn-345cal'),
+      footprint(-122.392052, 37.786402, 'syn-rincon'),
+      footprint(-122.398, 37.791, 'syn-neighbor'),
+    ],
+  }, { origin: binding.config.origin, props: binding.props });
+
+  for (const part of [
+    'salesforce-tower--shaft',
+    'salesforce-tower--crown-ring',
+    'salesforce-tower--curtain-fins',
+    'transamerica-pyramid--shaft',
+    'transamerica-pyramid--elevator-wings',
+    'transamerica-pyramid--spire',
+    '181-fremont--diagrid',
+    '181-fremont--spire',
+    '555-california--bay-ribs',
+    '345-california--twin-spires',
+    'one-rincon-hill--wind-crown',
+    'building-syn-neighbor--facade',
+  ]) {
+    assert.ok(built.getObjectByName(part), `Missing ${part}`);
+  }
+  for (const replaced of ['syn-salesforce', 'syn-transamerica', 'syn-fremont', 'syn-555cal', 'syn-345cal', 'syn-rincon']) {
+    assert.equal(built.getObjectByName(`building-${replaced}--facade`), undefined, `${replaced} should be replaced by landmark`);
+  }
+});

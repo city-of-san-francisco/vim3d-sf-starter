@@ -92,10 +92,12 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
               const { parts: modelParts, camera } = model.build({
                 lod, rings: sceneRings, height, base: groundTopM, heightScale: config.heightScale, projection,
               });
-              const models = modelParts.map(({ suffix, geometry, color, material, roofMaterial, emission }) => ({
+              const models = modelParts.map(({ suffix, geometry, color, material, roofMaterial, emission, roughness, metalness }) => ({
                 ...founded(meshName({ id, landmark: model.id, part: i + 1, count: parts.length, suffix }),
                   geometry, undefined, undefined, color, feature, material, roofMaterial, true),
                 ...(emission && { emission }),
+                ...(roughness !== undefined && { roughness }),
+                ...(metalness !== undefined && { metalness }),
               }));
               if (lod === model.lod) meshes.push(...models);
               if (landmarkVariants) {
