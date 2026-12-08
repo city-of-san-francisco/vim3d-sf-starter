@@ -54,8 +54,8 @@ export async function buildScene(name, entry, options = {}) {
   }
 
   const { config, graph, target } = entry;
-  if (bakeLive && (config.terrain?.bridgeApproaches || config.terrain?.shoreline)) {
-    throw new Error(`--bake-live is not supported for ${name}`);
+  if (bakeLive && !flat && (config.terrain?.bridgeApproaches || config.terrain?.shoreline)) {
+    throw new Error(`--bake-live is not supported with terrain for ${name}; pass --flat`);
   }
   const materials = await readJson(file('materials/catalog.json'));
   let terrain;
