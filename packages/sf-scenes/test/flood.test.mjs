@@ -193,7 +193,7 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
       { id: 'crane', kind: 'gantry-crane', coordinates: [-122.391, 37.7415] },
       { id: 'dock', kind: 'drydock', coordinates: [-122.3905, 37.7415] },
       { id: 'jib', kind: 'pier-crane', coordinates: [-122.3902, 37.7416] },
-      { id: 'vessel', kind: 'ship', coordinates: [-122.3900, 37.7415] },
+      { id: 'vessel', kind: 'ship', coordinates: [-122.3900, 37.7415], waterlineM: 2.6 },
       { id: 'tug', kind: 'tugboat', coordinates: [-122.3898, 37.7414] },
     ],
   });
@@ -206,7 +206,7 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   const truss = shipyardMeshes.find(m => m.name === 'test-shipyard-crane-truss');
   const hull = shipyardMeshes.find(m => m.name === 'test-shipyard-vessel-hull');
   assert.ok(Array.isArray(truss.terrainSolidAnchor));
-  assert.ok(Number.isFinite(hull.absoluteElevationM));
+  assert.equal(hull.absoluteElevationM, 2.6);
   assert.equal(hull.terrainSolidAnchor, undefined);
 });
 
