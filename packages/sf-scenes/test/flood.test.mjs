@@ -200,6 +200,11 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
       { id: 'pumphouse', kind: 'navy-building', roof: 'gable', heightM: 6, ridgeM: 9, material: 'brick-facade',
         towers: [{ sizeM: [4, 4], heightM: 20 }],
         footprint: [[-122.3914, 37.7416], [-122.3913, 37.7416], [-122.3913, 37.74165], [-122.3914, 37.74165]] },
+      { id: 'tiered', kind: 'navy-building', heightM: 5.6, material: 'hps-painted-concrete-peeling',
+        footprint: [[-122.36719, 37.728604], [-122.367074, 37.728724], [-122.366663, 37.728488], [-122.366787, 37.728359]],
+        plan: { upperFraction: 0.5, firstFloorM: 3, secondFloorM: 2.6, ridgeM: 6.1,
+          windows: [{ side: 'south', level: 1, at: [0.1, 0.3] }], doors: [{ side: 'east', at: [0.5] }, { side: 'upper-east', level: 1, at: 0.3 }],
+          landings: [{ side: 'west', level: 1, at: 0.5, stair: true }] } },
       { id: 'vessel', kind: 'ship', coordinates: [-122.3900, 37.7415], waterlineM: 2.6 },
       { id: 'tug', kind: 'tugboat', coordinates: [-122.3898, 37.7414] },
     ],
@@ -227,6 +232,13 @@ test('inundation analysis quantifies flooded area, depths, and seawall mitigatio
   const ridge = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-pumphouse-roof')));
   assert.ok(Math.abs(ridge - 9) < 1e-6);
   assert.ok(shipyardNames.includes('test-shipyard-pumphouse-tower-1'));
+  // Tiered building: full first floor, second-floor volume over the west part, flat roof east, facade parts.
+  for (const part of ['walls', 'roof-flat', 'roof', 'windows', 'doors', 'landings', 'stair']) {
+    assert.ok(shipyardNames.includes(`test-shipyard-tiered-${part}`), `tiered ${part}`);
+  }
+  const tieredWalls = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-tiered-walls')));
+  const tieredFlat = Math.max(...heightsOf(shipyardMeshes.find(m => m.name === 'test-shipyard-tiered-roof-flat')));
+  assert.ok(Math.abs(tieredWalls - 5.6) < 1e-6 && Math.abs(tieredFlat - 3) < 1e-6);
   assert.throws(() => buildShipyardLandmarks(frame, { items: [{ id: 'x', kind: 'navy-building', coordinates: [-122.391, 37.7415] }] }),
     /needs a footprint/);
   assert.equal(hull.absoluteElevationM, 2.6);

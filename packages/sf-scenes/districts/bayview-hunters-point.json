@@ -177,6 +177,12 @@
       "target": [2282, 4, 1540],
       "znear": 3
     },
+    "scene-shipyard-building-115": {
+      "name": "Hunters-Point-Building-115",
+      "position": [2080, 9, 1447],
+      "target": [2118, 3.5, 1436],
+      "znear": 1
+    },
     "scene-shipyard-wharf": {
       "name": "Hunters-Point-Wharf-Buildings-211-231-253",
       "position": [2985, 95, 1745],

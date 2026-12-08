@@ -7,3 +7,4 @@ CONFIRMED
 - GIS: 451 Galvez polygon (OSM way 679292684) 505 m2, ~16.7 x 30.8 m - possibly only one part of the compound (unconfirmed).
 - The current public studio directory lists studios in Bldgs 101, 104, 117 only - 115/116 do NOT appear (status unknown; maybe vacated). Artist page shipyardartists.com blocked curl (Cloudflare).
 - No evidence found on construction date (WWII-era Navy submarine base inferred), materials, window grid, roof. NOTE: unrelated "Building 115/116, 1916-17 foundry" results belong to Pier 70 (Dogpatch), NOT Hunters Point.
+- Floor plan: a printed tenant floor plan gives the first/second-floor split, room names and street sides; see [building-115-floor-plan.md](building-115-floor-plan.md).

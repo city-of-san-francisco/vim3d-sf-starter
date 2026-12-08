@@ -130,12 +130,119 @@ function concatMeshes(meshes) {
 }
 
 /**
+ * Tiered Navy building: a full-footprint first floor plus a second-floor volume over one end only,
+ * with a flat roof over the rest. Layout is described in the plan's own terms (west / east along the
+ * long axis, north / south across it) and mapped onto the real DataSF footprint, so the footprint
+ * stays ground truth for size and orientation while `plan` supplies proportions, doors and windows.
+ *
+ * plan: { upperFraction, firstFloorM, secondFloorM, ridgeM, parapetM, windows: [{ side, at: [..],
+ *   level, widthM }], doors: [{ side, at, level, widthM, heightM }], landings: [{ side, at, level,
+ *   widthM, depthM, stair }] }. For `north`/`south` sides `at` is a 0..1 fraction from the west end;
+ * for `west`/`east`/`upper-east` sides it is a 0..1 fraction from the north edge. Level 0 is the first floor.
+ */
+function buildTieredBuilding(id, projection, options, outer, meta, part) {
+  const { plan, color = '#c9c0ae', roofColor = '#6d7176', material, roofMaterial, plinthM = 2.5 } = options;
+  const [lon, lat] = options.footprint[0];
+  const origin = projection.scene(projection.eastNorth([lon, lat]));
+  const delta = to => {
+    const p = projection.scene(projection.eastNorth(to));
+    const d = [p[0] - origin[0], p[1] - origin[1]];
+    const len = Math.hypot(...d);
+    return [d[0] / len, d[1] / len];
+  };
+  const east = delta([lon + 1e-4, lat]);
+  const south = delta([lon, lat - 1e-4]);
+  const box = orientedBox(outer);
+  const flip = box.axis[0] * east[0] + box.axis[1] * east[1] < 0 ? -1 : 1;
+  const axis = [box.axis[0] * flip, box.axis[1] * flip];
+  const cross = [-axis[1], axis[0]];
+  const southSign = cross[0] * south[0] + cross[1] * south[1] >= 0 ? 1 : -1;
+  const at = boxFrame({ center: box.center, axis, cross });
+  // Rectangle with the footprint's own area (the bounding box overshoots a slightly skewed ring).
+  const length = box.length, width = Math.abs(ringArea(outer)) / box.length;
+  const hl = length / 2, hw = width / 2;
+  const h1 = plan.firstFloorM ?? 3.4, h2 = h1 + (plan.secondFloorM ?? 3), parapetM = plan.parapetM ?? 0.5;
+  const aSplit = -hl + length * (plan.upperFraction ?? 0.575);
+  const ring = (a0, a1) => {
+    const r = [[a0, -hw], [a1, -hw], [a1, hw], [a0, hw]].map(([a, c]) => { const p = at(a, 0, c); return [p[0], p[2]]; });
+    return ringArea(r) > 0 ? r.reverse() : r;
+  };
+  const full = ring(-hl, hl), upper = ring(-hl, aSplit), lowerEast = ring(aSplit, hl);
+  const cs = side => side === 'south' ? southSign * hw : -southSign * hw; // across-axis position of a N/S wall
+  const meshes = [];
+  const add = (suffix, positions, partColor, partMaterial, extra) => {
+    if (positions.length) meshes.push(part(suffix, { primitive: 'mesh', positions }, partColor, partMaterial, extra));
+  };
+
+  // Walls: first floor (below grade plinth to h1) around the full footprint, second floor around the west volume.
+  const walls = [...footprintWalls([full], -plinthM, h1 + plinthM).positions,
+    ...footprintWalls([upper], h1, h2 - h1).positions];
+  add('walls', walls, color, material);
+
+  // Roofs: flat deck over the east first floor with a parapet; low-slope gable over the second-floor volume.
+  meshes.push(part('roof-flat', surfaceMesh([lowerEast], h1), roofColor, roofMaterial));
+  const parapet = [];
+  for (const [a0, c0, a1, c1] of [[aSplit, -hw, hl, -hw + 0.25], [aSplit, hw - 0.25, hl, hw],
+    [hl - 0.25, -hw, hl, hw]]) addBox(parapet, at, a0, h1, c0, a1, h1 + parapetM, c1);
+  add('parapet', parapet, color, material);
+  const upperBox = { center: at((-hl + aSplit) / 2, 0, 0).filter((_, i) => i !== 1), axis, cross,
+    length: aSplit + hl, width };
+  const { roof: slopes, gables } = gableRoof(upperBox, h2, plan.ridgeM ?? h2 + 1.2, 0.4);
+  add('roof', slopes, roofColor, roofMaterial);
+  add('gables', gables, color, material);
+  meshes.push(part('ceiling', surfaceMesh([upper], h2), roofColor));
+
+  // Facade elements.
+  const levelBase = level => level > 0 ? h1 : 0;
+  const placeFacade = (positions, side, pos, widthM, y0, y1, depth = 0.08) => {
+    if (side === 'north' || side === 'south') {
+      const a = -hl + pos * length, c = cs(side), dir = Math.sign(c);
+      addBox(positions, at, a - widthM / 2, y0, Math.min(c, c + dir * depth), a + widthM / 2, y1, Math.max(c, c + dir * depth));
+    } else {
+      // `upper-east` is the east face of the second-floor volume, which looks onto the flat roof.
+      const a = side === 'west' ? -hl : side === 'east' ? hl : aSplit, dir = side === 'west' ? -1 : 1;
+      const c = (-southSign) * hw + southSign * pos * width; // 0 = north edge, 1 = south edge
+      addBox(positions, at, Math.min(a, a + dir * depth), y0, c - widthM / 2, Math.max(a, a + dir * depth), y1, c + widthM / 2);
+    }
+  };
+  const windows = [], doors = [], landings = [], steps = [];
+  for (const spec of plan.windows ?? []) {
+    const base = levelBase(spec.level ?? 0);
+    for (const pos of spec.at) placeFacade(windows, spec.side, pos, spec.widthM ?? 1.5, base + 0.9, base + (spec.heightM ?? 1.6) + 0.9);
+  }
+  for (const spec of plan.doors ?? []) {
+    const base = levelBase(spec.level ?? 0);
+    for (const pos of Array.isArray(spec.at) ? spec.at : [spec.at]) placeFacade(doors, spec.side, pos, spec.widthM ?? 1.6, base, base + (spec.heightM ?? 2.1), 0.1);
+  }
+  for (const spec of plan.landings ?? []) {
+    const base = levelBase(spec.level ?? 0), w = spec.widthM ?? 2.4, d = spec.depthM ?? 1.6;
+    const a = spec.side === 'west' ? -hl : hl, dir = spec.side === 'west' ? -1 : 1;
+    const c = (-southSign) * hw + southSign * spec.at * width;
+    addBox(landings, at, Math.min(a, a + dir * d), base - 0.2, c - w / 2, Math.max(a, a + dir * d), base, c + w / 2);
+    if (spec.stair) {
+      // Straight stair running along the wall, southwards from the landing, down to grade.
+      const count = Math.ceil(base / 0.19), tread = 0.27, step = southSign;
+      for (let i = 0; i < count; i++) {
+        const top = base - (i + 1) * (base / count);
+        const c0 = c + step * (w / 2 + i * tread), c1 = c0 + step * tread;
+        addBox(steps, at, Math.min(a, a + dir * 1.1), -0.3, Math.min(c0, c1), Math.max(a, a + dir * 1.1), Math.max(top, 0.05), Math.max(c0, c1));
+      }
+    }
+  }
+  add('windows', windows, '#5b6670', 'hps-steel-sash-windows');
+  add('doors', doors, '#3f3b36');
+  add('landings', landings, '#8d8a84');
+  add('stair', steps, '#8d8a84');
+  return meshes;
+}
+
+/**
  * Build one Navy building from its footprint.
  *
  * Options: footprint ([lon, lat] ring), heightM (eave / wall top), roof ('flat' | 'gable' |
  * 'sawtooth'), ridgeM, toothM, toothPitchM, parapetM, plinthM, material, roofMaterial, color,
  * roofColor, bands ([{ fromM, toM, material, color }]), towers ([{ sizeM: [w, d], heightM,
- * offsetM: [along, across], color, material }]), roofRail ({ heightM, color }).
+ * offsetM: [along, across], color, material }]), roofRail ({ heightM, color }), plan (tiered first-floor + west second-floor layout, see buildTieredBuilding).
  */
 export function buildNavyBuilding(id, frame, projection, options = {}) {
   const {
@@ -167,6 +274,8 @@ export function buildNavyBuilding(id, frame, projection, options = {}) {
     ...meta,
     ...extra,
   });
+
+  if (options.plan) return buildTieredBuilding(id, projection, options, outer, meta, part);
 
   const meshes = [];
   const intervals = wallIntervals(-plinthM, heightM + parapetM, bands);

@@ -394,7 +394,29 @@
           { "id": "portal-crane-dd3", "kind": "portal-crane", "coordinates": [-122.360273, 37.729341], "headingDeg": -16.7, "slewDeg": 90, "baseM": 1.15 },
           { "id": "ship-drydock-4", "kind": "ship", "coordinates": [-122.363684, 37.724728], "headingDeg": 36.2, "lengthM": 205, "beamM": 29, "dockedSinkM": 3.5 },
           { "id": "building-101", "kind": "navy-building", "footprint": [[-122.364791, 37.72768], [-122.364673, 37.727613], [-122.364734, 37.727542], [-122.364883, 37.727627], [-122.364915, 37.727591], [-122.36475, 37.727497], [-122.364865, 37.727367], [-122.365031, 37.727461], [-122.36505, 37.727441], [-122.364891, 37.727353], [-122.364982, 37.727254], [-122.365137, 37.727344], [-122.365156, 37.727323], [-122.364991, 37.727229], [-122.365106, 37.7271], [-122.365272, 37.727193], [-122.365396, 37.727055], [-122.365231, 37.726962], [-122.365346, 37.726832], [-122.365512, 37.726925], [-122.365571, 37.726859], [-122.365627, 37.726891], [-122.36565, 37.726865], [-122.365674, 37.726879], [-122.365651, 37.726904], [-122.365707, 37.726936], [-122.365648, 37.727002], [-122.36579, 37.727083], [-122.365674, 37.727212], [-122.365532, 37.727132], [-122.365408, 37.72727], [-122.36555, 37.72735], [-122.365434, 37.72748], [-122.365292, 37.7274], [-122.365167, 37.727539], [-122.36531, 37.72762], [-122.365194, 37.727749], [-122.365051, 37.727668], [-122.364926, 37.727808], [-122.365068, 37.727889], [-122.364953, 37.728018], [-122.36481, 37.727937], [-122.364686, 37.728076], [-122.364827, 37.728156], [-122.364713, 37.728284], [-122.364571, 37.728204], [-122.364511, 37.72827], [-122.364375, 37.728193], [-122.364435, 37.728127], [-122.364269, 37.728034], [-122.364383, 37.727906], [-122.364431, 37.727933], [-122.364443, 37.72792], [-122.36456, 37.727987], [-122.364674, 37.72786], [-122.364508, 37.727766], [-122.364624, 37.727636], [-122.36479, 37.727731], [-122.364821, 37.727696]], "heightM": 8.5, "roof": "flat", "parapetM": 0.6, "material": "hps-painted-concrete-plain", "roofMaterial": "flat-roof", "color": "#d8d0bf", "bands": [{ "fromM": 1.1, "toM": 2.6, "material": "hps-steel-sash-windows" }, { "fromM": 5.3, "toM": 6.8, "material": "hps-steel-sash-windows" }] },
-          { "id": "building-115", "kind": "navy-building", "footprint": [[-122.36719, 37.728604], [-122.367074, 37.728724], [-122.366663, 37.728488], [-122.366787, 37.728359]], "heightM": 6, "roof": "gable", "ridgeM": 7.6, "material": "hps-painted-concrete-peeling", "color": "#cfc4ad", "roofColor": "#5f6366", "bands": [{ "fromM": 1.0, "toM": 2.2, "material": "hps-steel-sash-windows" }, { "fromM": 3.9, "toM": 5.1, "material": "hps-steel-sash-windows" }] },
+          { "id": "building-115", "kind": "navy-building", "footprint": [[-122.36719, 37.728604], [-122.367074, 37.728724], [-122.366663, 37.728488], [-122.366787, 37.728359]], "heightM": 5.6, "material": "hps-painted-concrete-peeling", "color": "#cfc4ad", "roofColor": "#5f6366",
+            "plan": {
+              "upperFraction": 0.575, "firstFloorM": 3.0, "secondFloorM": 2.6, "ridgeM": 6.1, "parapetM": 0.5,
+              "windows": [
+                { "side": "south", "level": 0, "at": [0.17, 0.25, 0.33, 0.62, 0.70, 0.80, 0.90] },
+                { "side": "south", "level": 1, "heightM": 1.3, "at": [0.06, 0.13, 0.20, 0.27, 0.34, 0.41, 0.47] },
+                { "side": "north", "level": 0, "at": [0.06, 0.14, 0.22, 0.30, 0.38, 0.46, 0.54, 0.64, 0.74, 0.88], "widthM": 1.4 },
+                { "side": "north", "level": 1, "heightM": 1.3, "at": [0.06, 0.13, 0.20, 0.27, 0.34, 0.41, 0.48, 0.54] },
+                { "side": "west", "level": 0, "at": [0.08], "widthM": 1.4 },
+                { "side": "west", "level": 1, "heightM": 1.3, "at": [0.15, 0.85] }
+              ],
+              "doors": [
+                { "side": "south", "level": 0, "at": 0.09, "widthM": 2.4, "heightM": 2.4 },
+                { "side": "south", "level": 0, "at": 0.50, "widthM": 1.52, "heightM": 2.03 },
+                { "side": "west", "level": 0, "at": 0.25, "widthM": 2.4, "heightM": 2.4 },
+                { "side": "west", "level": 1, "at": 0.50, "widthM": 1.2 },
+                { "side": "east", "level": 0, "at": [0.20, 0.50, 0.80], "widthM": 2.4, "heightM": 2.4 },
+                { "side": "upper-east", "level": 1, "at": 0.30, "widthM": 1.2 }
+              ],
+              "landings": [
+                { "side": "west", "level": 1, "at": 0.50, "widthM": 2.4, "depthM": 1.4, "stair": true }
+              ]
+            } },
           { "id": "building-140", "kind": "navy-building", "footprint": [[-122.360599, 37.729342], [-122.360846, 37.729282], [-122.360899, 37.729429], [-122.360657, 37.729485], [-122.360612, 37.729481], [-122.36057, 37.729456], [-122.360551, 37.729417], [-122.360553, 37.729387]], "heightM": 8, "roof": "gable", "ridgeM": 12, "material": "brick-facade", "color": "#9c5b45", "roofColor": "#4f5559" },
           { "id": "building-204", "kind": "navy-building", "footprint": [[-122.358506, 37.729125], [-122.358596, 37.729087], [-122.358643, 37.729156], [-122.358553, 37.729194]], "heightM": 4.6, "roof": "gable", "ridgeM": 6.5, "material": "brick-facade", "color": "#9c5b45", "roofColor": "#4f5559" },
           { "id": "building-205", "kind": "navy-building", "footprint": [[-122.358187, 37.729038], [-122.358863, 37.728811], [-122.358951, 37.728974], [-122.358665, 37.729063], [-122.35864, 37.729018], [-122.358245, 37.729152]], "heightM": 8.8, "roof": "gable", "ridgeM": 13.2, "material": "brick-facade", "color": "#9c5b45", "roofColor": "#55595c" },
@@ -437,6 +459,7 @@
     { "name": "scene-shipyard-waterfront-seawall", "type": "scene:compose" },
     { "name": "scene-shipyard-crane", "type": "scene:compose" },
     { "name": "scene-shipyard-building-101", "type": "scene:compose" },
+    { "name": "scene-shipyard-building-115", "type": "scene:compose" },
     { "name": "scene-shipyard-wharf", "type": "scene:compose" },
     { "name": "scene-shipyard-drydock-4", "type": "scene:compose" },
     { "name": "scene-shipyard-parcel-b", "type": "scene:compose" },
@@ -530,6 +553,10 @@
     { "src": { "node": "flood-surge-baseline", "port": "layer" }, "dst": { "node": "scene-shipyard-building-101", "port": "layers" } },
     { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-shipyard-building-101", "port": "layers" } },
     { "src": { "node": "shipyard-landmarks", "port": "layer" }, "dst": { "node": "scene-shipyard-building-101", "port": "layers" } },
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-shipyard-building-115", "port": "layers" } },
+    { "src": { "node": "flood-surge-baseline", "port": "layer" }, "dst": { "node": "scene-shipyard-building-115", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-shipyard-building-115", "port": "layers" } },
+    { "src": { "node": "shipyard-landmarks", "port": "layer" }, "dst": { "node": "scene-shipyard-building-115", "port": "layers" } },
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-shipyard-drydock-4", "port": "layers" } },
     { "src": { "node": "flood-surge-baseline", "port": "layer" }, "dst": { "node": "scene-shipyard-drydock-4", "port": "layers" } },
     { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-shipyard-drydock-4", "port": "layers" } },
