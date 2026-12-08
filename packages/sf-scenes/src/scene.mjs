@@ -34,6 +34,7 @@ export async function buildScene(name, entry, options = {}) {
   const { offline, flat, terraform, fetchTile } = options;
   const bakeLive = Boolean(options.bakeLive ?? options['bake-live']) && !offline;
   if (name === neighborhoods) {
+    if (bakeLive) throw new Error('--bake-live is not supported for sf-neighborhoods');
     const scene = file(`scenes/${name}.vim3d`);
     const origin = [-122.446, 37.755];
     const style = await readJson(file(`scenes/${name}.style.json`));
