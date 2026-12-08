@@ -37,7 +37,10 @@ export function resolveFloodScenario(input = 'slr-66-storm') {
   const base = input.scenario ? resolveFloodScenario(input.scenario) : { ...FLOOD_SCENARIOS['slr-66-storm'] };
   const seaLevelRiseIn = input.seaLevelRiseIn ?? base.seaLevelRiseIn;
   const stormSurgeIn = input.stormSurgeIn ?? base.stormSurgeIn;
-  const waterLevelM = input.waterLevelM ?? Number(((seaLevelRiseIn + stormSurgeIn) * INCHES_TO_METERS).toFixed(2));
+  const hasInchOverride = input.seaLevelRiseIn !== undefined || input.stormSurgeIn !== undefined;
+  const waterLevelM = input.waterLevelM ?? (hasInchOverride
+    ? Number(((seaLevelRiseIn + stormSurgeIn) * INCHES_TO_METERS).toFixed(2))
+    : base.waterLevelM);
   const baseDatumOffsetM = input.baseDatumOffsetM ?? base.baseDatumOffsetM ?? SF_MHHW_ABOVE_MSL_M;
   if (!Number.isFinite(waterLevelM) || waterLevelM < -5 || waterLevelM > 30) {
     throw new Error(`Invalid flood waterLevelM: ${waterLevelM}`);
@@ -75,7 +78,7 @@ export function analyzeInundation(grid, {
   if (!grid || !Array.isArray(grid.heights) || !Number.isInteger(grid.columns) || !Number.isInteger(grid.rows)) {
     throw new Error('analyzeInundation requires a valid DEM heightfield grid');
   }
-  const scenarioInput = { scenario };
+  const scenarioInput = typeof scenario === 'object' && scenario !== null ? { ...scenario } : { scenario };
   if (waterLevelM !== undefined) scenarioInput.waterLevelM = waterLevelM;
   if (baseDatumOffsetM !== undefined) scenarioInput.baseDatumOffsetM = baseDatumOffsetM;
   const resolved = resolveFloodScenario(scenarioInput);

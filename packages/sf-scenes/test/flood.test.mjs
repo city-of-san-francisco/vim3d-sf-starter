@@ -27,6 +27,10 @@ test('flood scenarios resolve presets, custom overrides, and reject invalid inpu
   assert.equal(custom.waterElevationMslM, 4.5);
   assert.equal(custom.id, 'storm-100yr');
 
+  const nestedCustom = resolveFloodScenario({ scenario: custom });
+  assert.equal(nestedCustom.waterLevelM, 4.5);
+  assert.equal(nestedCustom.waterElevationMslM, 4.5);
+
   assert.equal(Object.keys(FLOOD_SCENARIOS).length, 5);
   assert.throws(() => resolveFloodScenario('unknown-preset'), /Unknown flood scenario/);
   assert.throws(() => resolveFloodScenario({ waterLevelM: 99 }), /Invalid flood waterLevelM/);
