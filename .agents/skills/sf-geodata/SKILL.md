@@ -20,6 +20,7 @@ Use `https://data.sf.gov/resource/<id>.geojson` for geometry columns, or `.json`
 | `j2bu-swwd` | Analysis Neighborhoods | `the_geom,:id as source_id,nhood` |
 | `acdm-wktn` | Parcels | `shape,mapblklot,street_name,street_type`; `active=true` |
 | `txuc-3kzm` / `ni2e-vpbg` / `xgse-mjer` | Shoreline / canopy / water | `the_geom` with `objectid`, `:id as canopy_id`, or `objectid`, respectively |
+| `jzu3-4yxp` / `esku-ejgv` / `6ann-usi8` / `92e4-7ptg` / `jyce-e25k` | Flood & SLR maps | `the_geom` with `:id as source_id` (or `objectid` for `92e4-7ptg`): 100-year storm, +24"/+66" SLR, 108" vulnerability line, FEMA coastal zones |
 
 ## SF query defaults and quirks
 
