@@ -475,8 +475,8 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
   assert.equal(new URL(binding.config.url).pathname, '/resource/ynuv-fyni.geojson');
   assert.ok(binding.props.settings.terrain.grid.heights.length);
 
-  const footprint = (lon, lat, id) => ({
-    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 12 },
+  const footprint = (lon, lat, id, heightM = 12) => ({
+    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: heightM },
     geometry: { type: 'Polygon', coordinates: [[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]
       .map(([x, y]) => [lon + x * 0.00018, lat + y * 0.00018])] },
   });
@@ -488,26 +488,42 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
       footprint(-122.403758, 37.792108, 'syn-555cal'),
       footprint(-122.40045, 37.792595, 'syn-345cal'),
       footprint(-122.392052, 37.786402, 'syn-rincon'),
-      footprint(-122.398, 37.791, 'syn-neighbor'),
+      footprint(-122.398, 37.791, 'syn-neighbor', 88),
     ],
   }, { origin: binding.config.origin, props: binding.props });
 
   for (const part of [
     'salesforce-tower--shaft',
     'salesforce-tower--crown-ring',
+    'salesforce-tower--crown-ring-glow',
     'salesforce-tower--curtain-fins',
+    'salesforce-tower--windows-warm',
     'transamerica-pyramid--shaft',
     'transamerica-pyramid--elevator-wings',
     'transamerica-pyramid--spire',
+    'transamerica-pyramid--windows-warm',
+    'transamerica-pyramid--crown-prism-rose',
+    'transamerica-pyramid--crown-prism-emerald',
+    'transamerica-pyramid--crown-prism-cyan',
+    'transamerica-pyramid--crown-prism-violet',
     '181-fremont--diagrid',
     '181-fremont--spire',
+    '181-fremont--lower-windows-warm',
     '555-california--bay-ribs',
+    '555-california--t1-windows-warm',
     '345-california--twin-spires',
+    '345-california--windows-warm',
     'one-rincon-hill--wind-crown',
+    'one-rincon-hill--windows-warm',
     'building-syn-neighbor--facade',
   ]) {
     assert.ok(built.getObjectByName(part), `Missing ${part}`);
   }
+  assert.ok(
+    built.getObjectByName('building-syn-neighbor--windows-warm')
+      || built.getObjectByName('building-syn-neighbor--windows-cool'),
+    'Tall DataSF skyline neighbor should emit twilight lit windows',
+  );
   for (const replaced of ['syn-salesforce', 'syn-transamerica', 'syn-fremont', 'syn-555cal', 'syn-345cal', 'syn-rincon']) {
     assert.equal(built.getObjectByName(`building-${replaced}--facade`), undefined, `${replaced} should be replaced by landmark`);
   }

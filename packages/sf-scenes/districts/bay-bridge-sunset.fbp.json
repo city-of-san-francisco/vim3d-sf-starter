@@ -166,7 +166,18 @@
         },
         {
           "name": "options",
-          "value": { "kind": "buildings", "color": "#8b929b", "fallbackHeightM": 10 }
+          "value": {
+            "kind": "buildings",
+            "color": "#8b929b",
+            "fallbackHeightM": 10,
+            "twilightWindows": {
+              "minHeightM": 28,
+              "warmColor": "#ffbe5c",
+              "coolColor": "#9ecbff",
+              "warmStrength": 1.55,
+              "coolStrength": 1.15
+            }
+          }
         }
       ]
     },

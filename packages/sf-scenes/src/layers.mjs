@@ -6,6 +6,7 @@ import { groundMeshName, layerMeshNamer } from './mesh-names.mjs';
 import { clippedSurfaceMesh, footprintWalls, geometryBounds, openRing, ringArea, surfaceMesh } from './meshes.mjs';
 import { groundTopM, parkTopM, roadTopM } from './surface.mjs';
 import { streetSurfaces, surfaceFootprint, uncoveredSurface } from './street-surfaces.mjs';
+import { buildPolygonTwilightWindows } from './twilight-windows.mjs';
 import { victorianParts } from './victorian.mjs';
 
 function polygons({ type, coordinates }) {
@@ -141,6 +142,16 @@ export function buildLayers(config, projection, bounds, layers, materials = {}, 
               founded(name('roof-1'), surfaceMesh(sceneRings, groundTopM + height), center, groundTopM + height,
                 color, feature, roofMaterial, undefined, tint),
             );
+          }
+          if (layer.twilightWindows) {
+            const winOpts = layer.twilightWindows === true ? {} : layer.twilightWindows;
+            for (const part of buildPolygonTwilightWindows({ id, ring: sceneRings[0], base: groundTopM, height, ...winOpts })) {
+              meshes.push({
+                ...founded(name(part.suffix), part.geometry, undefined, undefined, part.color, feature, undefined, undefined, true),
+                emission: part.emission,
+                ...(part.roughness !== undefined && { roughness: part.roughness }),
+              });
+            }
           }
         }
       }

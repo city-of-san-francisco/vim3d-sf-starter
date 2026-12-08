@@ -1,5 +1,6 @@
 import { surfaceMesh } from './meshes.mjs';
 import { mergedGeometry } from './landmark-shapes.mjs';
+import { buildLoftedTwilightWindows } from './twilight-windows.mjs';
 
 const fullTurn = 2 * Math.PI;
 
@@ -231,9 +232,9 @@ export function salesforceTowerModel({ rings: [footprint], base, heightScale, lo
     return { y: y(h), ring: superellipseRing(cx, cz, rx * 0.82, rz * 0.82, 3.1, segs, angle) };
   });
   add('crown-core', loftSections(coreSections, { capTop: true, smooth: lod >= 2 }), '#d9c5a8',
-    { emission: { color: '#ffd3a0', strength: 0.28 }, roughness: 0.4 });
+    { emission: { color: '#ffc87a', strength: 0.9 }, roughness: 0.4 });
 
-  // Sculpted hollow crown ring parapet (319m -> 326m)
+  // Sculpted hollow crown ring parapet (319m -> 326m) + subtle twilight crown light ring
   const [rBotX, rBotZ] = radiusAt(crownRingBaseM);
   const [rTopX, rTopZ] = radiusAt(totalM);
   add('crown-ring', hollowRingLoft(
@@ -244,7 +245,35 @@ export function salesforceTowerModel({ rings: [footprint], base, heightScale, lo
     y(crownRingBaseM), y(totalM),
   ), '#cbd5de', { roughness: 0.28, metalness: 0.55 });
 
+  const [rGlowBotX, rGlowBotZ] = radiusAt(crownRingBaseM + 1.2);
+  const [rGlowTopX, rGlowTopZ] = radiusAt(totalM - 0.8);
+  add('crown-ring-glow', loftSections([
+    { y: y(crownRingBaseM + 1.2), ring: superellipseRing(cx, cz, rGlowBotX + 0.36, rGlowBotZ + 0.36, 3.1, segs, angle) },
+    { y: y(totalM - 0.8), ring: superellipseRing(cx, cz, rGlowTopX + 0.36, rGlowTopZ + 0.36, 3.1, segs, angle) },
+  ], { capTop: false, capBottom: false, smooth: lod >= 2 }), '#ffcf86',
+  { emission: { color: '#ffcf86', strength: 1.15 }, roughness: 0.25 });
+
   if (lod >= 2) {
+    // Emissive scattered warm/cool office window bands along the curved tapered obelisk
+    for (const part of buildLoftedTwilightWindows({
+      id: 'salesforce-tower',
+      ringAt: h => {
+        const [rx, rz] = radiusAt(h);
+        return superellipseRing(cx, cz, rx, rz, 3.1, segs, angle);
+      },
+      lowM: podiumM + 8,
+      highM: crownBaseM - 4,
+      y,
+      floorStepM: 5.2,
+      windowHeightM: 1.65,
+      occupancy: 0.42,
+      offset: 0.24,
+      warmStrength: 1.55,
+      coolStrength: 1.15,
+    })) {
+      add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
+
     // Horizontal aluminum spandrel bands wrapping the curved profile
     const bands = [];
     for (let h = 36; h <= 316; h += 20) {
@@ -374,6 +403,26 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
     }
     add('window-bands', mergedGeometry(windowBands), '#465462', { roughness: 0.22, metalness: 0.35 });
 
+    // Emissive scattered warm/cool office window clusters nestled inside the recessed window bands
+    for (const part of buildLoftedTwilightWindows({
+      id: 'transamerica-pyramid',
+      ringAt: h => {
+        const w = widthAt(h);
+        return rectRing(cx, cz, w, w, angle);
+      },
+      lowM: 30,
+      highM: 186,
+      y,
+      floorStepM: 8,
+      windowHeightM: 2.1,
+      occupancy: 0.44,
+      offset: 0.34,
+      warmStrength: 1.55,
+      coolStrength: 1.15,
+    })) {
+      add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
+
     // Corner concrete ribs accentuating the four edges of the pyramid
     const cornerRibs = [];
     const botCorner = baseWidthM / 2 + 0.4;
@@ -391,14 +440,67 @@ export function transamericaPyramidModel({ rings: [footprint], base, heightScale
   add('crown-lantern', loftSections([
     { y: y(shaftTopM), ring: rectRing(cx, cz, topWidthM, topWidthM, angle) },
     { y: y(lanternTopM), ring: rectRing(cx, cz, topWidthM * 0.84, topWidthM * 0.84, angle) },
-  ], { capTop: true }), '#d8e0e6', { emission: { color: '#ffe6c4', strength: 0.25 }, roughness: 0.28, metalness: 0.55 });
+  ], { capTop: true }), '#d8e0e6', { emission: { color: '#ffe6c4', strength: 0.35 }, roughness: 0.28, metalness: 0.55 });
 
   // Tall louvered aluminum spire (204m -> 260m)
+  const spireWidthAt = h => {
+    if (h <= 246) {
+      const t = Math.max(0, Math.min(1, (h - lanternTopM) / (246 - lanternTopM)));
+      return topWidthM * 0.82 + (2.2 - topWidthM * 0.82) * t;
+    }
+    const t = Math.max(0, Math.min(1, (h - 246) / (spireTopM - 246)));
+    return 2.2 + (0.35 - 2.2) * t;
+  };
   add('spire', loftSections([
     { y: y(lanternTopM), ring: rectRing(cx, cz, topWidthM * 0.82, topWidthM * 0.82, angle) },
     { y: y(246), ring: rectRing(cx, cz, 2.2, 2.2, angle) },
     { y: y(spireTopM), ring: rectRing(cx, cz, 0.35, 0.35, angle) },
   ], { capTop: true }), '#d4dce3', { roughness: 0.25, metalness: 0.65 });
+
+  // Illuminated rainbow/prismatic crown lighting elements on the crown lantern and spire
+  const prismSpectrum = [
+    { name: 'crown-prism-rose', color: '#ff3b6f', strength: 1.85 },
+    { name: 'crown-prism-amber', color: '#ff8c24', strength: 1.85 },
+    { name: 'crown-prism-gold', color: '#ffd933', strength: 1.75 },
+    { name: 'crown-prism-emerald', color: '#26e086', strength: 1.75 },
+    { name: 'crown-prism-cyan', color: '#24c4ff', strength: 1.85 },
+    { name: 'crown-prism-violet', color: '#8a5cff', strength: 2.0 },
+  ];
+  const prismBandCount = prismSpectrum.length;
+  for (let i = 0; i < prismBandCount; i++) {
+    const { name, color, strength } = prismSpectrum[i];
+    const pieces = [];
+    // Stacked prismatic light band wrapping the crown lantern (196.2m -> 203.8m)
+    const l0 = shaftTopM + 0.2 + (i / prismBandCount) * (lanternTopM - shaftTopM - 0.4);
+    const l1 = shaftTopM + 0.2 + ((i + 1) / prismBandCount) * (lanternTopM - shaftTopM - 0.4);
+    const lw0 = topWidthM * (1 - 0.16 * ((l0 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.36;
+    const lw1 = topWidthM * (1 - 0.16 * ((l1 - shaftTopM) / (lanternTopM - shaftTopM))) + 0.36;
+    pieces.push(loftSections([
+      { y: y(l0), ring: rectRing(cx, cz, lw0, lw0, angle) },
+      { y: y(l1), ring: rectRing(cx, cz, lw1, lw1, angle) },
+    ], { capTop: false, capBottom: false }));
+
+    // Ascending prismatic light collar + glowing corner ribs up the tapered spire (205m -> 250m)
+    const s0 = 205 + (i / prismBandCount) * 44;
+    const s1 = s0 + 44 / prismBandCount;
+    const collarH = Math.min(2.6, (s1 - s0) * 0.42);
+    const cw0 = spireWidthAt(s0 + 1.0) + 0.32;
+    const cw1 = spireWidthAt(s0 + 1.0 + collarH) + 0.32;
+    pieces.push(loftSections([
+      { y: y(s0 + 1.0), ring: rectRing(cx, cz, cw0, cw0, angle) },
+      { y: y(s0 + 1.0 + collarH), ring: rectRing(cx, cz, cw1, cw1, angle) },
+    ], { capTop: false, capBottom: false }));
+
+    const rBot = spireWidthAt(s0) / 2 + 0.22;
+    const rTop = spireWidthAt(s1) / 2 + 0.22;
+    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
+      const [bx, bz] = rotatePoint(cx, cz, sx * rBot, sz * rBot, angle);
+      const [tx, tz] = rotatePoint(cx, cz, sx * rTop, sz * rTop, angle);
+      const rib = beamPrism([bx, y(s0), bz], [tx, y(s1), tz], 0.26, 0.26);
+      if (rib) pieces.push(rib);
+    }
+    add(name, mergedGeometry(pieces), color, { emission: { color, strength }, roughness: 0.2 });
+  }
 
   return { parts, camera };
 }
@@ -475,6 +577,38 @@ export function oneEightyOneFremontModel({ rings: [footprint], base, heightScale
       { y: y(160), ring: chamferedRectRing(cx, cz, w1 + 1.0, d1 + 1.0, ch1, angle) },
     ], { capTop: true, capBottom: true }));
     add('diagrid', mergedGeometry(braces), '#c2cbd4', { roughness: 0.3, metalness: 0.6 });
+
+    // Emissive scattered warm/cool office & residential window strips on 181 Fremont
+    for (const part of buildLoftedTwilightWindows({
+      id: '181-fremont-lower',
+      ringAt: () => chamferedRectRing(cx, cz, w1, d1, ch1, angle),
+      lowM: 22,
+      highM: 152,
+      y,
+      floorStepM: 4.8,
+      windowHeightM: 1.55,
+      occupancy: 0.42,
+      offset: 0.22,
+      warmStrength: 1.5,
+      coolStrength: 1.15,
+    })) {
+      add(`lower-${part.suffix}`, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
+    for (const part of buildLoftedTwilightWindows({
+      id: '181-fremont-upper',
+      ringAt: () => chamferedRectRing(cx, cz, w2, d2, ch2, angle),
+      lowM: 162,
+      highM: 196,
+      y,
+      floorStepM: 4.6,
+      windowHeightM: 1.5,
+      occupancy: 0.38,
+      offset: 0.22,
+      warmStrength: 1.5,
+      coolStrength: 1.15,
+    })) {
+      add(`upper-${part.suffix}`, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
   }
 
   return { parts, camera };
@@ -548,6 +682,29 @@ export function fiveFiftyFiveCaliforniaModel({ rings: [footprint], base, heightS
       ], { capTop: false, capBottom: false }));
     }
     add('window-bands', mergedGeometry(bands), bronzeGlass, { roughness: 0.22, metalness: 0.35 });
+
+    // Emissive scattered warm/cool office windows on 555 California tiers
+    for (const [tierId, low, high, w, d, ch] of [
+      ['t1', 22, 164, 62, 38, 2.0],
+      ['t2', 170, 194, 50, 34, 2.0],
+      ['t3', 198, 218, 38, 28, 1.8],
+    ]) {
+      for (const part of buildLoftedTwilightWindows({
+        id: `555-california-${tierId}`,
+        ringAt: () => chamferedRectRing(cx, cz, w, d, ch, angle),
+        lowM: low,
+        highM: high,
+        y,
+        floorStepM: 5.0,
+        windowHeightM: 1.55,
+        occupancy: 0.4,
+        offset: 0.35,
+        warmStrength: 1.5,
+        coolStrength: 1.15,
+      })) {
+        add(`${tierId}-${part.suffix}`, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+      }
+    }
   }
 
   return { parts, camera };
@@ -605,7 +762,28 @@ export function threeFortyFiveCaliforniaModel({ rings: [footprint], base, height
   if (lod >= 1) {
     // Glass skybridge connecting the twin towers
     add('skybridge', extrudedBox(cx, cz, 18, 9, y(166), y(177), angle), glass,
-      { roughness: 0.2, metalness: 0.45 });
+      { emission: { color: '#ffc87a', strength: 0.95 }, roughness: 0.2, metalness: 0.45 });
+  }
+
+  if (lod >= 2) {
+    for (const part of buildLoftedTwilightWindows({
+      id: '345-california-shaft',
+      ringAt: h => {
+        const t = Math.max(0, Math.min(1, (h - 14) / (162 - 14)));
+        return chamferedRectRing(cx, cz, 68 - 4 * t, 34 - 2 * t, 3.0, angle);
+      },
+      lowM: 22,
+      highM: 158,
+      y,
+      floorStepM: 5.0,
+      windowHeightM: 1.55,
+      occupancy: 0.4,
+      offset: 0.26,
+      warmStrength: 1.5,
+      coolStrength: 1.15,
+    })) {
+      add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
   }
 
   return { parts, camera };
@@ -653,6 +831,25 @@ export function oneRinconHillModel({ rings: [footprint], base, heightScale, lod 
       ], { capTop: false, capBottom: false }));
     }
     add('slab-bands', mergedGeometry(slabs), '#b9c6cf', { roughness: 0.35, metalness: 0.4 });
+
+    for (const part of buildLoftedTwilightWindows({
+      id: 'one-rincon-hill',
+      ringAt: h => {
+        const t = Math.max(0, Math.min(1, (h - 18) / (178 - 18)));
+        return chamferedRectRing(cx, cz, 32 - t, 26 - t, 4.0, angle);
+      },
+      lowM: 26,
+      highM: 172,
+      y,
+      floorStepM: 4.8,
+      windowHeightM: 1.5,
+      occupancy: 0.38,
+      offset: 0.24,
+      warmStrength: 1.5,
+      coolStrength: 1.1,
+    })) {
+      add(part.suffix, part.geometry, part.color, { emission: part.emission, roughness: part.roughness });
+    }
   }
 
   return { parts, camera };

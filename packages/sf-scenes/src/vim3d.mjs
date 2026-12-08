@@ -117,7 +117,7 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
       }
     } else if (emission) {
       const lightRgb = emission.color ? hexRgb(emission.color) : rgb;
-      lines.push(`ambient ${tuple(lightRgb.map(value => value * emission.strength))} 1`);
+      lines.push(`emission ${tuple(lightRgb.map(value => value * emission.strength))} 1`);
     }
     if (mesh.surfaceSpecular) lines.push(`specular ${tuple(mesh.surfaceSpecular)} 1`, `shininess ${round(mesh.shininess)}`);
     for (const field of ['roughness', 'metalness', 'transmission', 'ior']) {
