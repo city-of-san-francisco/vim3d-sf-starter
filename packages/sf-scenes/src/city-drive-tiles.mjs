@@ -52,6 +52,7 @@ export function streamDriveTiles({ bounds, radius, hysteresis = 90, maxConcurren
     get size() { return ready.size; },
     get pending() { return active.size; },
     get(key) { return ready.get(key); },
+    values() { return ready.values(); },
     update(x, z) {
       if (disposed || !Number.isFinite(x) || !Number.isFinite(z)) return;
       const retained = new Set(driveTilesAt(x, z, radius + hysteresis, bounds).map(({ key }) => key));

@@ -6,16 +6,22 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; color: #f5ecd8; background: #151d27; font: 14px system-ui, sans-serif; }
-  canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelated; }
+  #world { display: block; width: 100vw; height: 100dvh; }
   aside { position: fixed; inset: 16px auto auto 16px; background: #191e26e8; border: 1px solid #747b83; padding: 12px 14px; }
   h1 { margin: 0 0 8px; font: bold 16px ui-monospace, monospace; color: #f6cd77; }
   label { margin-right: 4px; }
   select, button { font: inherit; margin: 0 7px 4px 0; }
   p { margin: 5px 0 0; }
   output { font: bold 20px ui-monospace, monospace; }
+  #minimap { position: fixed; inset: 16px 16px auto auto; width: 190px; height: 190px;
+    background: #191e26e8; border: 1px solid #747b83; pointer-events: none; }
+  @media (max-width: 630px) {
+    #minimap { inset: auto 12px 12px auto; width: min(38vw, 32dvh, 165px); height: auto; aspect-ratio: 1; }
+  }
   #message { position: fixed; inset: auto auto 16px 16px; white-space: pre-wrap; background: #191e26e8; padding: 8px; }
 </style>
-<canvas aria-label="Vim3D game world"></canvas>
+<canvas id="world" aria-label="Vim3D game world"></canvas>
+<canvas id="minimap" role="img" aria-label="North-up driving minimap"></canvas>
 <aside aria-label="Game settings">
   <h1>SF / GAME MODE</h1>
   <label for="ride">Mode</label>

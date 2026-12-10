@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import { Heightfield, evaluateFrame, fromStorageGraph } from '@vim3d/core';
-import { Euler, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
+import { Color, Euler, Raycaster, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three';
 import { cityDriveName, cityDriveOrigin } from '../src/city-drive-config.mjs';
+import { createCityDriveMaterials } from '../src/city-drive-materials.mjs';
 import { driveTilesAt, streamDriveTiles } from '../src/city-drive-tiles.mjs';
 import { buildDriveTile, readDriveTile } from '../src/city-drive-world.mjs';
 import { easeCityDriveHeight, seatCityDrive } from '../src/driving.mjs';
@@ -41,6 +42,7 @@ test('tile stream retains a buffer, caps concurrent jobs, and removes stale resu
   await setImmediate();
   pending[0].resolve('west');
   await setImmediate();
+  assert.deepEqual([...stream.values()], ['west']);
   stream.update(375, 100);
   await setImmediate();
   assert.equal(stream.get('0/0'), 'west');
@@ -50,6 +52,7 @@ test('tile stream retains a buffer, caps concurrent jobs, and removes stale resu
   assert.equal(pending.length, 2);
   assert.ok(pending[1].signal.aborted);
   assert.deepEqual(removed, ['west']);
+  assert.deepEqual([...stream.values()], []);
   pending[1].resolve('late');
   await setImmediate();
   assert.equal(pending[2].cell.key, '3/0');
@@ -93,11 +96,10 @@ test('the car samples the rendered terrain; roads drape and crossing shells belo
     geometry: { type: 'Polygon', coordinates: [[[315, 20], [330, 20], [330, 40], [315, 40], [315, 20]].map(wgs84)] } };
   const street = { type: 'Feature', properties: { cnn: '1', streetname: 'Test' },
     geometry: { type: 'LineString', coordinates: [[0, 160], [340, 160]].map(wgs84) } };
-  const material = new MeshStandardMaterial();
-  const materials = { ground: material, building: material, road: material };
+  const materials = createCityDriveMaterials();
   const data = { buildings: [building], streets: [street], warnings: [],
     terrain: { datum: 10, grid: { columns: 2, rows: 2, extent: bounds, heights: [0, 8, 16, 30] } } };
-  const { tile, heightAt } = buildDriveTile({ key: '0/0', bounds }, data, materials);
+  const { tile, heightAt, minimap } = buildDriveTile({ key: '0/0', bounds }, data, materials);
   const neighbor = buildDriveTile({ key: '1/0', bounds: [320, 0, 640, 320] },
     { ...data, terrain: null, streets: [] }, materials);
   try {
@@ -108,9 +110,37 @@ test('the car samples the rendered terrain; roads drape and crossing shells belo
     const hits = ray.intersectObject(tile, true);
     assert.ok(Math.abs(hits.at(-1).point.y - heightAt(150, 160)) < 1e-5);
     assert.ok(hits[0].point.y > heightAt(150, 160));
+    assert.deepEqual(minimap.bounds, bounds);
+    assert.deepEqual(minimap.streets.map(line => line.map(point => point.map(value => Math.round(value) || 0))),
+      [[[0, 160], [320, 160]]]);
+    assert.deepEqual(minimap.buildings[0][0].map(point => point.map(Math.round)),
+      [[315, 20], [330, 20], [330, 40], [315, 40]]);
+    assert.equal(minimap.buildings.length, 1);
+    assert.deepEqual(neighbor.minimap.buildings, []);
+    assert.deepEqual(neighbor.minimap.streets, []);
+
+    const [ground, shell, road] = tile.children.map(mesh => mesh.geometry);
+    const verifyPlanarUV = (geometry, size, start = 0) => {
+      const { position, uv } = geometry.attributes;
+      assert.equal(uv.count, position.count);
+      for (let i = start; i < position.count; i++) {
+        assert.ok(Math.abs(uv.getX(i) - position.getX(i) / size) < 1e-5);
+        assert.ok(Math.abs(uv.getY(i) + position.getZ(i) / size) < 1e-5);
+      }
+    };
+    verifyPlanarUV(ground, 2);
+    verifyPlanarUV(road, 4);
+    const { tileSize } = materials.buildingFor('15');
+    const { position, uv } = shell.attributes;
+    for (let i = 0; i < 24; i += 6) {
+      const side = Math.hypot(position.getX(i + 1) - position.getX(i), position.getZ(i + 1) - position.getZ(i));
+      assert.ok(Math.abs(uv.getX(i + 1) - uv.getX(i) - side / tileSize) < 1e-5);
+      assert.ok(Math.abs(uv.getY(i + 1) - uv.getY(i) - 8 / tileSize) < 1e-5);
+    }
+    verifyPlanarUV(shell, tileSize, 24);
   } finally {
     for (const mesh of [...tile.children, ...neighbor.tile.children]) mesh.geometry.dispose();
-    material.dispose();
+    materials.dispose();
   }
 });
 
@@ -119,8 +149,7 @@ test('each part of a multipart footprint is only rendered by its owning tile', (
   const rectangle = (west, east) => [[[west, 20], [east, 20], [east, 40], [west, 40], [west, 20]].map(wgs84)];
   const building = { type: 'Feature', properties: { sf16_bldgid: '15', hgt_median_m: '8' },
     geometry: { type: 'MultiPolygon', coordinates: [rectangle(315, 330), rectangle(350, 365)] } };
-  const material = new MeshStandardMaterial();
-  const materials = { ground: material, building: material, road: material };
+  const materials = createCityDriveMaterials();
   const data = { buildings: [building], streets: [], terrain: null, warnings: [] };
   const west = buildDriveTile({ key: '0/0', bounds: [0, 0, 320, 320] }, data, materials).tile;
   const east = buildDriveTile({ key: '1/0', bounds: [320, 0, 640, 320] }, data, materials).tile;
@@ -133,8 +162,83 @@ test('each part of a multipart footprint is only rendered by its owning tile', (
     assert.ok(!roofAt(west, 355));
   } finally {
     for (const mesh of [...west.children, ...east.children]) mesh.geometry.dispose();
-    material.dispose();
+    materials.dispose();
   }
+});
+
+test('minimap retains footprint holes and all in-tile parts of a multiline street', () => {
+  const { wgs84 } = localProjection(cityDriveOrigin);
+  const path = points => points.map(wgs84);
+  const outer = path([[10, 10], [100, 10], [100, 100], [10, 100], [10, 10]]);
+  const hole = path([[20, 20], [20, 40], [40, 40], [40, 20], [20, 20]]);
+  const buildings = [{ properties: { sf16_bldgid: 'courtyard' },
+    geometry: { type: 'Polygon', coordinates: [outer, hole] } }];
+  const streets = [{ properties: { cnn: '1' }, geometry: { type: 'MultiLineString',
+    coordinates: [path([[20, 20], [40, 40], [60, 50]]), path([[400, 400], [450, 450]])] } }];
+  const materials = createCityDriveMaterials();
+  const { minimap, tile } = buildDriveTile({ key: '0/0', bounds: [0, 0, 320, 320] },
+    { buildings, streets, terrain: null, warnings: [] }, materials);
+  try {
+    assert.deepEqual(minimap.buildings.map(polygon => polygon.map(ring => ring.length)), [[4, 4]]);
+    assert.deepEqual(minimap.streets.map(line => line.map(point => point.map(Math.round))),
+      [[[20, 20], [40, 40], [60, 50]]]);
+  } finally {
+    for (const mesh of tile.children) mesh.geometry.dispose();
+    materials.dispose();
+  }
+});
+
+test('water keeps its vertex tint without a grass map', () => {
+  const bounds = [0, 0, 320, 320];
+  const materials = createCityDriveMaterials();
+  const { tile } = buildDriveTile({ key: '0/0', bounds }, { buildings: [], streets: [], warnings: [],
+    terrain: { datum: 0, grid: { extent: bounds, columns: 2, rows: 2, heights: [-1, -1, -1, -1] } } }, materials);
+  const [ground] = tile.children;
+  try {
+    assert.equal(ground.material, materials.water);
+    assert.equal(ground.material.map, null);
+    const color = new Color().fromBufferAttribute(ground.geometry.attributes.color, 0);
+    assert.equal(color.getHexString(), '4d8589');
+  } finally {
+    ground.geometry.dispose();
+    materials.dispose();
+  }
+});
+
+test('drive materials share repeating maps, fall back on a load error, and dispose assets', () => {
+  const requests = new Map();
+  let changes = 0;
+  const materials = createCityDriveMaterials({
+    loader: { load(url, success, progress, error) {
+      const texture = new Texture();
+      requests.set(url, { success, error, texture });
+      return texture;
+    } },
+    onChange: () => changes++,
+  });
+  assert.equal(requests.size, 7);
+  const { ground, road } = materials;
+  assert.equal(ground.map, requests.get('/materials/Grass004.jpg').texture);
+  assert.equal(road.map, requests.get('/materials/Asphalt012.jpg').texture);
+  const variants = new Set(Array.from({ length: 30 }, (_, i) => materials.buildingFor(`building-${i}`).material));
+  assert.equal(variants.size, 5);
+  assert.equal(materials.buildingFor('building-1'), materials.buildingFor('building-1'));
+  const disposed = [];
+  for (const { texture } of requests.values()) {
+    assert.equal(texture.wrapS, RepeatWrapping);
+    assert.equal(texture.wrapT, RepeatWrapping);
+    assert.equal(texture.colorSpace, SRGBColorSpace);
+    texture.addEventListener('dispose', () => disposed.push(texture));
+  }
+  for (const material of [ground, road, materials.water, ...variants]) {
+    material.addEventListener('dispose', () => disposed.push(material));
+  }
+  requests.get('/materials/Grass004.jpg').success();
+  requests.get('/materials/Asphalt012.jpg').error();
+  assert.equal(road.map, null);
+  assert.equal(changes, 2);
+  materials.dispose();
+  assert.equal(new Set(disposed).size, 15);
 });
 
 test('vertical easing snaps to rising terrain and eases down using elapsed time', () => {

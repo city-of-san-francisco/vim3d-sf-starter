@@ -92,7 +92,9 @@ pnpm run view dist/market-street.vim3d --game
 
 Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets, and
 **1–5** switch between rear chase, hood, driver POV, left side, and overhead.
-The Mode menu switches between the convertible and Vim3D's free-fly controls.
+The north-up minimap follows the car (or the free-fly camera), shows your recent
+path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
+switches between the convertible and Vim3D's free-fly controls.
 The bridge has deck boundaries; the city and downtown are free-roam demos
 without traffic, building collision, or routing. The city drive covers mainland
 San Francisco and nearby islands in the scene's [coverage bounds](packages/sf-scenes/src/city-drive-config.mjs);
