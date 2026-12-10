@@ -2,7 +2,7 @@ import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { file } from './files.mjs';
+import { file, sceneFilename } from './files.mjs';
 import { buildScene, checkScene, sceneEntries } from './scene.mjs';
 
 const { values, positionals } = parseArgs({
@@ -26,7 +26,7 @@ if (values.list) {
     if (!values.check) {
       await mkdir(file('dist/'), { recursive: true });
       await cp(file('materials/'), file('dist/materials/'), { recursive: true });
-      await writeFile(file(`dist/${name}${values.style === 'ps2' ? '-ps2' : ''}.vim3d`), text);
+      await writeFile(file(`dist/${sceneFilename(name, values.style)}`), text);
     }
     console.log(`${name}: ${values.check ? 'checked' : 'built'}${values.offline ? ' (offline)' : ''}`);
   }

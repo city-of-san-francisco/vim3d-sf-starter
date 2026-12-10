@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { populateCharacters } from '../src/characters/index.mjs';
+import { sceneFilename } from '../src/files.mjs';
 import { surfaceMesh } from '../src/meshes.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 
@@ -49,4 +50,12 @@ test('the PS2 build switch omits street-level haze from the overhead neighborhoo
   const text = await buildScene(name, entry, { offline: true, style: 'ps2' });
   assert.match(text, /view camera Neighborhoods/);
   assert.equal(checkScene(name, text).world.haze?.density ?? 0, 0);
+});
+
+test('PS2 build outputs cannot overwrite a named scene recipe', async () => {
+  const entries = await sceneEntries();
+  const paths = [...entries.keys()].flatMap(name => [sceneFilename(name), sceneFilename(name, 'ps2')]);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.ok(paths.includes('alamo-square.ps2.vim3d'));
+  assert.ok(paths.includes('alamo-square-ps2.vim3d'));
 });

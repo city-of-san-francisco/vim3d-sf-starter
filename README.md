@@ -119,10 +119,10 @@ This recipe fetches six bounded DataSF footprint extrudes when built and adds au
 
 ```sh
 pnpm scene civic-center embarcadero --style ps2
-pnpm render dist/civic-center-ps2.vim3d --ps2 --out dist/civic-ps2
+pnpm render dist/civic-center.ps2.vim3d --ps2 --out dist/civic-ps2
 ```
 
-Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag adds a `-ps2` suffix so it does not overwrite the regular scene. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
+Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag writes `<scene>.ps2.vim3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.vim3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
 
 Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
 
