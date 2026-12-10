@@ -1,6 +1,7 @@
 import { cityHallModel } from './city-hall.mjs';
 import { coitTowerModel } from './coit-tower.mjs';
 import { ferryBuildingModel } from './ferry-building.mjs';
+import { frontierTowerAnchor, frontierTowerModel } from './frontier-tower.mjs';
 import { scanline } from './geometry.mjs';
 import { potreroPowerStationAnchor, potreroPowerStationModel } from './potrero-power-station.mjs';
 import {
@@ -16,6 +17,7 @@ export const landmarkModels = Object.freeze({
   'city-hall': { anchor: [-122.419375, 37.779267], lods: [0, 1, 2, 3], build: cityHallModel },
   'coit-tower': { anchor: [-122.405833, 37.80238], lods: [0, 1, 2, 3], build: coitTowerModel },
   'ferry-building': { anchor: [-122.393599, 37.795445], lods: [0, 1, 2, 3], build: ferryBuildingModel },
+  'frontier-tower': { anchor: frontierTowerAnchor, lods: [1], build: frontierTowerModel },
   'potrero-power-station': { anchor: potreroPowerStationAnchor, lods: [1], build: potreroPowerStationModel },
   'salesforce-tower': { anchor: salesforceTowerAnchor, lods: [0, 1, 2, 3], build: salesforceTowerModel },
   'transamerica-pyramid': { anchor: transamericaPyramidAnchor, lods: [0, 1, 2, 3], build: transamericaPyramidModel },

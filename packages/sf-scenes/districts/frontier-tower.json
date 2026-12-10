@@ -1,0 +1,23 @@
+{
+  "name": "San Francisco — Frontier Tower Sunshine",
+  "bbox": [-122.4115, 37.77995, -122.40735, 37.78325],
+  "origin": [-122.40994, 37.78219],
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-12T15:30:00-07:00" },
+  "heightScale": 1,
+  "groundColor": "#a5a09a",
+  "groundMaterial": "sidewalk",
+  "landmarks": { "frontier-tower": { "lod": 1 } },
+  "layers": [
+    { "kind": "streets", "source": "street-centerlines", "color": "#555b64",
+      "ribbons": true, "widthM": 7, "classWidthsM": { "2": 16, "4": 14, "5": 7 } },
+    { "kind": "buildings", "source": "building-footprints", "color": "#b7b5b2", "fallbackHeightM": 12,
+      "style": { "facades": ["stone-facade", "brick-facade"], "flatRoof": "flat-roof", "tileRoof": "tile-roof", "tileRoofMaxHeightM": 16 } }
+  ],
+  "cameras": {
+    "district": {
+      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [-1.5, 23, 8.3],
+      "travel": { "end": [-22, 1.7, 8.5], "seconds": 8 },
+      "fovy": 55, "znear": 0.25, "zfar": 700
+    }
+  }
+}

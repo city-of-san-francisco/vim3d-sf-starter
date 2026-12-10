@@ -32,6 +32,16 @@ export function serializeScene(config, meshes, camera, provenance, geo, material
     lines.push('');
   }
   lines.push(`view camera ${cameras[0].name}`, '');
+  if (camera.travel) {
+    const { name, position, target, travel: { end, seconds } } = camera;
+    const aim = `${name}-aim`;
+    lines.push('add null', `name ${aim}`, `position ${tuple(target)}`);
+    for (const [i, axis] of ['tx', 'ty', 'tz'].entries()) {
+      if (position[i] === end[i]) continue;
+      lines.push(`expr /obj/${name}/${axis} "${round(position[i])} + (${round(end[i] - position[i])}) * clamp($T / ${round(seconds)}, 0, 1)"`);
+    }
+    lines.push(`lookat ${name} ${aim}`, '');
+  }
   return lines.join('\n');
 }
 

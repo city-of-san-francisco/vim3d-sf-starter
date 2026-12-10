@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { compileScene } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@vim3d/core';
 import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
 import { attachTileBuilders } from '@vim3d/tiles/three.js';
 import { Group, PerspectiveCamera } from 'three';
@@ -92,6 +92,51 @@ test('Potrero Hill and Coit Tower select landmarks from live footprints by posit
     assert.ok(group.getObjectByName(`${landmark}--${part}`));
     assert.equal(group.getObjectByName('building-fixture-landmark--facade'), undefined);
     assert.equal(Boolean(group.getObjectByName('building-fixture-neighbor--facade')), makeOrdinary);
+  }
+});
+
+test('Frontier Tower puts the sun on the Sixth Street side of its live footprint', async () => {
+  const name = 'frontier-tower';
+  const entry = (await sceneEntries()).get(name);
+  const text = await buildScene(name, entry);
+  assert.doesNotMatch(text, /name frontier-tower--sun/);
+  const scene = streamScene(name, text);
+  const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
+  const projection = localProjection(entry.config.origin);
+  const ring = [[8, 17], [-10, -2], [1, -13], [19, 6], [8, 17]];
+  const footprint = (id, shift) => ({
+    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 57 },
+    geometry: { type: 'Polygon', coordinates: [ring.map(([x, z]) => projection.wgs84([x + shift, z]))] },
+  });
+  const group = await binding.build({ features: [footprint('tower', 0), footprint('neighbor', 50)] },
+    { origin: binding.config.origin, props: binding.props });
+  assert.ok(group.getObjectByName('frontier-tower--shell'));
+  assert.ok(group.getObjectByName('building-neighbor--facade'));
+  assert.equal(group.getObjectByName('building-tower--facade'), undefined);
+  const sun = group.getObjectByName('frontier-tower--sun')?.children.find(child => child.isMesh);
+  assert.ok(sun);
+  const position = sun.geometry.getAttribute('position');
+  const [dx, dz] = [-18, -19], length = Math.hypot(dx, dz);
+  for (let i = 0; i < position.count; i++) {
+    const distance = (dz * (position.getX(i) - 8) - dx * (position.getZ(i) - 17)) / length;
+    assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the Sixth Street wall');
+  }
+});
+
+test('Frontier Tower camera moves at constant eye height and looks at the mural', async () => {
+  const name = 'frontier-tower';
+  const entry = (await sceneEntries()).get(name);
+  const scene = streamScene(name, await buildScene(name, entry));
+  const camera = entry.config.cameras.district;
+  for (const fraction of [0, 0.5, 1, 1.5]) {
+    const frame = evaluateFrame(scene, camera.travel.seconds * scene.fps * fraction);
+    assert.equal(frame.diagnostics, undefined);
+    const { position, direction } = frame.value.cameras.find(({ path }) => path === `/obj/${camera.name}`).camera;
+    const expected = camera.position.map((start, i) => start + (camera.travel.end[i] - start) * Math.min(1, fraction));
+    position.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-6));
+    const towardMural = camera.target.map((coordinate, i) => coordinate - position[i]);
+    const length = Math.hypot(...towardMural);
+    direction.forEach((value, i) => assert.ok(Math.abs(value - towardMural[i] / length) < 1e-6));
   }
 });
 
