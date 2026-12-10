@@ -9,8 +9,15 @@ export const CAR_CAMERAS = [
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const toward = (value, target, delta) => value + clamp(target - value, -delta, delta);
 
-export function advanceDrive(state, { throttle, steer, brake }, elapsed, surfaceAt) {
-  const dt = clamp(elapsed, 0, 0.05);
+export function advanceDrive(state, input, elapsed, surfaceAt) {
+  if (!Number.isFinite(elapsed) || elapsed <= 0) return state;
+  const steps = Math.ceil(elapsed * 60);
+  const dt = elapsed / steps;
+  for (let i = 0; i < steps; i++) state = driveStep(state, input, dt, surfaceAt);
+  return state;
+}
+
+function driveStep(state, { throttle, steer, brake }, dt, surfaceAt) {
   let speed = state.speed;
   if (brake || !throttle || (speed && Math.sign(speed) !== throttle)) {
     speed = toward(speed, 0, dt * (brake ? 17 : throttle ? 13 : 2.3));

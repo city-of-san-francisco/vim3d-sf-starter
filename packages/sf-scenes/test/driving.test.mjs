@@ -26,6 +26,21 @@ test('convertible accelerates, follows the surface, steers, brakes and reverses'
   assert.ok(reversed.speed < 0 && reversed.x < stopped.x);
 });
 
+test('slow frames advance the same driving time as 60 fps', () => {
+  const run = fps => {
+    let state = { x: 0, y: 0, z: 0, speed: 0, yaw: 0, steering: 0 };
+    for (let i = 0; i < 2 * fps; i++) {
+      state = advanceDrive(state, { throttle: 1, steer: 0.35 }, 1 / fps, () => 0);
+    }
+    return state;
+  };
+  const smooth = run(60), choppy = run(5);
+  assert.ok(smooth.speed > 10);
+  for (const field of ['x', 'z', 'speed', 'yaw']) {
+    assert.ok(Math.abs(choppy[field] - smooth[field]) < 1e-6, field);
+  }
+});
+
 test('bridge route starts on the generated road and prevents driving off the deck', async () => {
   const entries = await sceneEntries();
   const name = 'golden-gate-bridge';

@@ -110,7 +110,7 @@ async function start() {
     const elapsed = last === undefined ? 0 : (now - last) / 1000;
     last = now;
     const held = action => [...pressed].some(code => motion[code] === action);
-    if (pressed.size || state.speed || state.steering) {
+    if (!document.hidden && (pressed.size || state.speed || state.steering)) {
       state = advanceDrive(state, {
         throttle: Number(held('forward')) - Number(held('reverse')),
         steer: Number(held('left')) - Number(held('right')),
@@ -168,6 +168,10 @@ async function start() {
   }, { signal });
   addEventListener('keyup', event => pressed.delete(event.code), { signal });
   addEventListener('blur', () => pressed.clear(), { signal });
+  document.addEventListener('visibilitychange', () => {
+    last = undefined;
+    pressed.clear();
+  }, { signal });
   addEventListener('resize', resize, { signal });
   ride.addEventListener('change', () => {
     changeMode();
