@@ -15,6 +15,7 @@ const body = BODY_STYLES[ARCHETYPES['coastal-convertible'].body];
 const [frontZ, rearZ] = carAxles(body);
 const halfTrack = carHalfTrack(body);
 const contacts = [[-halfTrack, frontZ], [halfTrack, frontZ], [-halfTrack, rearZ], [halfTrack, rearZ]];
+const chassisMidZ = (frontZ + rearZ) / 2;
 const heightBlend = elapsed => -Math.expm1(-elapsed * 22);
 
 export function easeCityDriveHeight(current, target, elapsed) {
@@ -35,12 +36,14 @@ export function seatCityDrive({ x, y, z, yaw }, previous, elapsed, surfaceAt) {
   const sinPitch = Math.sin(pitch), cosPitch = Math.cos(pitch);
   const sinRoll = Math.sin(roll), cosRoll = Math.cos(roll);
 
-  // Apply roll then pitch (Three.js YXZ order) and keep the lowest wheel clear even during easing.
-  const support = Math.max(...contacts.map(([u, v]) => {
-    const lateralRise = u * sinRoll;
-    const ground = sample(u * cosRoll, lateralRise * sinPitch + v * cosPitch) ?? y;
-    return ground - (lateralRise * cosPitch - v * sinPitch);
-  }));
+  // Apply roll then pitch (Three.js YXZ order) before sampling below each support point.
+  const requiredY = (u, h, v) => {
+    const rolledY = u * sinRoll + h * cosRoll;
+    const ground = sample(u * cosRoll - h * sinRoll, rolledY * sinPitch + v * cosPitch) ?? y;
+    return ground - (rolledY * cosPitch - v * sinPitch);
+  };
+  const support = Math.max(requiredY(0, body.clearanceM, chassisMidZ),
+    ...contacts.map(([u, v]) => requiredY(u, 0, v)));
   return { y: easeCityDriveHeight(previous?.y ?? support, support, elapsed), pitch, roll };
 }
 

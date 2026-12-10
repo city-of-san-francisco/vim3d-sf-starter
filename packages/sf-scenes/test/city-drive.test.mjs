@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { evaluateFrame, fromStorageGraph } from '@vim3d/core';
+import { Heightfield, evaluateFrame, fromStorageGraph } from '@vim3d/core';
 import { Euler, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
 import { cityDriveName, cityDriveOrigin } from '../src/city-drive-config.mjs';
 import { driveTilesAt, streamDriveTiles } from '../src/city-drive-tiles.mjs';
@@ -171,4 +171,19 @@ test('the chassis pitches and rolls to seat all four tires without sinking durin
   assert.ok(Math.abs(first.roll) < Math.abs(settled.roll));
   assert.ok(Math.min(...clearances(first)) >= -1e-10);
   assert.ok(clearances(settled).every(clearance => Math.abs(clearance) < 1e-10));
+});
+
+test('a sharp crest between the axles raises the floor just enough without tilting the car', () => {
+  const midpoint = 0.21;
+  const field = new Heightfield({
+    extent: [-8, midpoint - 8, 8, midpoint + 8], columns: 2, rows: 3,
+    heights: [0, 0, 2.4, 2.4, 0, 0],
+  });
+  const surface = (x, z) => field.sampleHeight(x, z) + 0.08;
+  const state = { x: 0, z: 0, yaw: 0, y: surface(0, 0) };
+  const previous = { y: 2.0255, pitch: 0, roll: 0 };
+  const pose = seatCityDrive(state, previous, 1 / 60, surface);
+  assert.ok(Math.abs(pose.y + 0.18 - surface(0, midpoint)) < 1e-10);
+  assert.ok(Math.abs(pose.pitch) < 1e-10);
+  assert.ok(Math.abs(pose.roll) < 1e-10);
 });

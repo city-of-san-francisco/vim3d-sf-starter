@@ -103,7 +103,8 @@ decks. Leave off `--game` for the standard viewer on the other scenes.
 cells under the four tires and samples the same triangulated Vim3D
 `Heightfield` that draws the ground. Front/rear and left/right height
 differences set pitch and roll; the chassis eases toward that angle and stays
-high enough to clear the road at each tire. The car moves up immediately and
+high enough to clear the road at each tire and under the cabin floor at
+sharp crests. The car moves up immediately and
 eases down using elapsed seconds, including when a new tile arrives while
 parked. There is no building/roof raycast. Where elevation isn't available
 yet, Y falls back to `0`; pass `--flat` to use flat ground throughout.
