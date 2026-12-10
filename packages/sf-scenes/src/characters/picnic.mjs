@@ -3,8 +3,8 @@ import { facetedDome, facetedPrism, transformMesh } from './mesh.mjs';
 
 const origin = (x, y, z) => [x, y, z];
 
-export function picnicBlanket({ point = origin, yawDeg = 0, x = 0, z = 0, height = () => 0 } = {}) {
-  const { add, finish } = paletteMeshes('blanket', point, yawDeg);
+export function picnicBlanket({ id = 'blanket', point = origin, yawDeg = 0, x = 0, z = 0, height = () => 0 } = {}) {
+  const { add, finish } = paletteMeshes(id, point, yawDeg);
   const colors = ['#c54b45', '#e99a83', '#f3d6af'];
   const step = 0.205;
   for (let j = 0; j < 11; j++) for (let i = 0; i < 17; i++) {
@@ -19,8 +19,8 @@ export function picnicBlanket({ point = origin, yawDeg = 0, x = 0, z = 0, height
   return finish();
 }
 
-export function picnicCups({ point = origin, yawDeg = 0, positions = [], height = () => 0 } = {}) {
-  const { add, finish } = paletteMeshes('cups', point, yawDeg);
+export function picnicCups({ id = 'cups', point = origin, yawDeg = 0, positions = [], height = () => 0 } = {}) {
+  const { add, finish } = paletteMeshes(id, point, yawDeg);
   for (const [x, z] of positions) {
     const y = height(x, z) + 0.033;
     for (const [name, color, bottom, top, offset, h] of [

@@ -14,6 +14,7 @@ export {
 export { buildCharacter, buildCharacterLineup, characterStats, resolveCharacterSpec } from './character.mjs';
 export { characterLayers } from './nodes.mjs';
 export { buildCorgi, picnicBlanket, picnicCups } from './picnic.mjs';
+export { populateCharacters } from './population.mjs';
 export {
   applyMat4,
   bakeVertexLighting,

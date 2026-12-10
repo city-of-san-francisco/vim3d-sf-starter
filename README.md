@@ -113,9 +113,18 @@ pnpm render dist/alamo-square-ps2-wide.vim3d --ps2 --out dist/alamo-park
 ffmpeg -i packages/sf-scenes/dist/alamo-picnic/shot-0001.png -vf scale=iw*2:ih*2:flags=neighbor -frames:v 1 alamo-picnic.png
 ```
 
-This recipe fetches six bounded DataSF footprint extrudes when built and adds authored façades. Use `--offline` for approximate rectangular shells. Park elevations and the compressed downtown skyline are illustrative, not survey geometry. The people use the reusable `picnic-seat` and `jog-stride` character poses; the corgi, gingham and cups are exported by the character module.
+This recipe fetches six bounded DataSF footprint extrudes when built and adds authored façades. Use `--offline` for approximate rectangular shells. Park elevations and the compressed downtown skyline are illustrative, not survey geometry.
 
-To reuse the look, set `"look": "ps2-sunset"` in a district config and use the palette and gradient backdrop helpers in `src/ps2-style.mjs`. The style uses flat mesh faces, matte materials, a restricted palette, baked character vertex colors, and native `world haze`; no post-processing shaders or extra renderer are needed. The `--ps2` render option captures one still at 480×270 using Vim3D; the optional FFmpeg command only scales the finished PNG with nearest-neighbor sampling.
+### PS2 style and procedural characters in other scenes
+
+```sh
+pnpm scene civic-center embarcadero --style ps2
+pnpm render dist/civic-center-ps2.vim3d --ps2 --out dist/civic-ps2
+```
+
+Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag adds a `-ps2` suffix so it does not overwrite the regular scene. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
+
+Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
 
 **Vim3D CLI gap (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 

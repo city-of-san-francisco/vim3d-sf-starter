@@ -1,5 +1,6 @@
 import { geometryObject } from './arch/building-base.mjs';
 import { facetedBox, mergeMeshes, transformMesh } from './characters/mesh.mjs';
+import { venueWorld, worldCommands } from './world.mjs';
 
 export const ps2Sunset = {
   capture: { size: [480, 270], shadows: false, ambientOcclusion: false },
@@ -7,6 +8,19 @@ export const ps2Sunset = {
     haze: { color: [0.66, 0.32, 0.23], density: 0.0028 } },
   world: { sky: false, sun: true, timezone: 'America/Los_Angeles', datetime: '2026-09-18T18:08:00-07:00' },
 };
+
+export function ps2WorldCommands(origin, elevationM) {
+  return [...worldCommands(venueWorld({ origin, world: { ...ps2Sunset.world, elevationM } }), {
+    ...ps2Sunset.lighting, environment: { mode: 'off' },
+  }), 'view bgcolor 0.66 0.32 0.23'];
+}
+
+export function ps2Matte(mesh) {
+  if (!mesh.geometry || ['curve', 'points'].includes(mesh.geometry.primitive)
+    || mesh.material?.startsWith('ps2-') || mesh.transmission || mesh.emission) return mesh;
+  return { ...mesh, material: undefined, roofMaterial: undefined, roughness: 1, metalness: 0,
+    surfaceSpecular: [0, 0, 0], shininess: 0 };
+}
 
 export function sunsetSky(point, yawDeg, { depth = 280, width = 1000,
   colors = ['#f8bc7f', '#f09c6a', '#e77c66', '#ce6071', '#a64c73', '#774271'] } = {}) {

@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { populateCharacters } from '../src/characters/index.mjs';
+import { surfaceMesh } from '../src/meshes.mjs';
+import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+
+const square = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const ground = (x, z) => 12 + x * 0.08 - z * 0.04;
+const lawn = surfaceMesh([square(-22, -22, 22, 22)], 0);
+lawn.positions = lawn.positions.map((n, i, coordinates) =>
+  i % 3 === 1 ? ground(coordinates[i - 1], coordinates[i + 1]) : n);
+const layers = [{ meshes: [
+  { name: 'park--grass-0', geometry: lawn },
+  { name: 'building--walls', geometry: { primitive: 'extrude', footprint: square(-10, -10, 10, 10), base: 0, height: 30 } },
+] }];
+
+test('procedural crowds are seeded, capped, separated, and grounded on the rendered slope', () => {
+  const place = seed => populateCharacters(layers, { seed, maxCharacters: 8 });
+  const { spawns, meshes } = place('alamo');
+  assert.equal(spawns.length, 8);
+  assert.deepEqual(spawns, place('alamo').spawns);
+  assert.notDeepEqual(spawns, place('other').spawns);
+  for (const [i, { id, point: [x, z] }] of spawns.entries()) {
+    assert.ok(Math.abs(x) > 10 || Math.abs(z) > 10, `${id} intersects the building`);
+    assert.ok(spawns.slice(i + 1).every(({ point }) => Math.hypot(x - point[0], z - point[1]) >= 1.7));
+    let clearance = Infinity;
+    for (const { geometry: { positions } } of meshes.filter(mesh => mesh.name.startsWith(`${id}--`))) {
+      for (let i = 0; i < positions.length; i += 3) {
+        clearance = Math.min(clearance, positions[i + 1] - ground(positions[i], positions[i + 2]));
+      }
+    }
+    assert.ok(clearance >= -1e-6 && clearance <= 0.04, `${id}: surface clearance is ${clearance}`);
+  }
+});
+
+test('the PS2 build switch adds a crowd to existing plaza scenes without changing the default', async () => {
+  const name = 'embarcadero';
+  const entry = (await sceneEntries()).get(name);
+  const original = checkScene(name, await buildScene(name, entry, { offline: true }));
+  const styled = checkScene(name, await buildScene(name, entry, { offline: true, style: 'ps2' }));
+  assert.ok(!original.objects.some(({ path }) => path.startsWith('/obj/ped-')));
+  assert.ok(styled.objects.some(({ path }) => /^\/obj\/ped-\d+--/.test(path)));
+  assert.ok(styled.world.haze.density > 0);
+});

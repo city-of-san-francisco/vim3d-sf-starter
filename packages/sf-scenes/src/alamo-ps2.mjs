@@ -1,7 +1,5 @@
 import { geometryObject } from './arch/building-base.mjs';
-import { buildCharacter } from './characters/character.mjs';
 import { facetedDome, facetedPrism, transformMesh } from './characters/mesh.mjs';
-import { buildCorgi, picnicBlanket, picnicCups } from './characters/picnic.mjs';
 import { localProjection } from './geometry.mjs';
 import { openRing } from './meshes.mjs';
 import { paletteMeshes, sunsetSky } from './ps2-style.mjs';
@@ -196,34 +194,10 @@ function skyline() {
   return finish();
 }
 
-function picnic() {
-  const x = -0.85, z = 40.9;
-  const props = { point: alamoPoint, yawDeg: yaw, height: lawnHeight };
-  const person = (u, v, direction, options, above = 0.035) => {
-    const [x, baseY, z] = alamoPoint(u, lawnHeight(u, v) + above, v);
-    return buildCharacter({ hat: 'none', backpack: 'none', accessory: 'none', stubble: false, sunglasses: false,
-      ...options, position: [x, z], baseY, yawDeg: yaw + direction }).meshes;
-  };
-  return [
-    ...picnicBlanket({ ...props, x, z }),
-    ...picnicCups({ ...props, positions: [[x - 0.9, z + 0.78], [x + 0.25, z + 0.77]] }),
-    ...person(x - 1.02, z - 0.62, 16, { id: 'nina', archetype: 'mission-skater', hair: 'long',
-      pose: 'picnic-seat', colors: { skin: '#ba7d58', outerwear: '#b88136', shirt: '#eadac3', hair: '#3c2528', pants: '#35354c' } }),
-    ...person(x - 0.08, z - 0.8, -15, { id: 'lea', archetype: 'embarcadero-commuter', hair: 'bob',
-      pose: 'picnic-seat', heightM: 1.68, outerwear: 'jacket', poseOverrides: {
-        elbowL: [-85, -22, -22], head: [-6, -15, 6],
-      }, colors: { skin: '#deab85', outerwear: '#4e7199', shirt: '#eadabc', hair: '#bd8146', pants: '#383649' } }),
-    ...person(-9.5, pathV(-9.5), 82, { id: 'jogger', archetype: 'dolores-wanderer', pose: 'jog-stride', outerwear: 'tee',
-      colors: { shirt: '#b35c53', pants: '#3f4053', shoes: '#e7caac' } }, 0.026),
-    ...buildCorgi({ position: alamoPoint(x + 1.02, lawnHeight(x + 1.02, z + 0.13) + 0.033, z + 0.13), yawDeg: yaw - 57 }),
-  ];
-}
-
 export const alamoLayers = {
   'gen:alamo-park': { inputs: [], render: () => ({
     meshes: [...park(), ...skyline(), sunsetSky(alamoPoint, yaw, { depth: 145 })], sources: [],
   }) },
-  'gen:alamo-picnic': { inputs: [], render: () => ({ meshes: picnic(), sources: [] }) },
   'gen:painted-ladies': {
     inputs: [{ name: 'dataset', type: 'geojson' }],
     render({ dataset }, { origin }) {

@@ -9,21 +9,25 @@ import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 test('PS2 Alamo Square variants share the scene and have distinct cameras', async () => {
   const entries = await sceneEntries();
   const cameras = [];
+  const crowds = [];
   for (const name of ['alamo-square-ps2', 'alamo-square-ps2-wide']) {
     const text = await buildScene(name, entries.get(name), { offline: true });
     const frame = checkScene(name, text);
     const paths = frame.objects.map(({ path }) => path);
     assert.equal(paths.filter(path => /^\/obj\/lady-\d+--walls$/.test(path)).length, 6);
     for (const object of ['lady-1--roof', 'lady-6--stairs', 'city--pyramid', 'city--mid-0', 'city--far-0', 'sunset', 'park--path',
-      'blanket--check-0', 'cups--lid', 'nina--face', 'lea--face', 'jogger--face', 'corgi--fur']) {
+      'ped-1--face']) {
       assert.ok(paths.includes(`/obj/${object}`), `missing ${object}`);
     }
     assert.equal(frame.world.sky, false);
     assert.ok(frame.world.haze.density > 0);
     assert.doesNotMatch(text, /source:tiles/);
+    assert.ok(paths.every(path => !/^\/obj\/(nina|lea|jogger|corgi|blanket|cups)--/.test(path)));
+    crowds.push(paths.filter(path => /^\/obj\/(ped|mat|cups)-/.test(path)));
     cameras.push(text.match(/view camera (\w+)/)[1]);
   }
   assert.deepEqual(cameras, ['Picnic', 'Park']);
+  assert.deepEqual(crowds[0], crowds[1]);
 });
 
 test('the PS2 capture preset keeps flat lighting without shadow maps or AO', () => {
