@@ -158,6 +158,11 @@ async function start() {
 
   const events = new AbortController();
   const { signal } = events;
+  for (const type of ['pointerdown', 'pointermove', 'wheel']) {
+    canvas.addEventListener(type, event => {
+      if (ride.value === 'coastal-convertible') event.stopImmediatePropagation();
+    }, { capture: true, signal });
+  }
   addEventListener('keydown', event => {
     if (ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
       || event.target.closest?.('select, button')) return;
