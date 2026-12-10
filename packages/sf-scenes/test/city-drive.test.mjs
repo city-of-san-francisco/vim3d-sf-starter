@@ -137,10 +137,18 @@ test('each part of a multipart footprint is only rendered by its owning tile', (
   }
 });
 
-test('vertical easing tracks actual elapsed time and settles without overshooting', () => {
+test('vertical easing snaps to rising terrain and eases down using elapsed time', () => {
   let y = 0;
-  for (let i = 0; i < 6; i++) y = easeCityDriveHeight(y, 8, 1 / 60);
+  for (let i = 1; i <= 120; i++) {
+    const road = i / 60 * 31 * 0.1 + 0.055;
+    const target = road + 0.025;
+    y = easeCityDriveHeight(y, target, 1 / 60);
+    assert.equal(y, target);
+  }
+  y = 8;
+  for (let i = 0; i < 6; i++) y = easeCityDriveHeight(y, 0, 1 / 60);
   assert.ok(y > 0 && y < 8);
-  assert.ok(Math.abs(y - easeCityDriveHeight(0, 8, 0.1)) < 1e-10);
+  assert.ok(Math.abs(y - easeCityDriveHeight(8, 0, 0.1)) < 1e-10);
   assert.equal(easeCityDriveHeight(7.999, 8, 1 / 60), 8);
+  assert.equal(easeCityDriveHeight(8.001, 8, 1 / 60), 8);
 });

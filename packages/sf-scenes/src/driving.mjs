@@ -11,7 +11,7 @@ const toward = (value, target, delta) => value + clamp(target - value, -delta, d
 
 export function easeCityDriveHeight(current, target, elapsed) {
   const difference = target - current;
-  return Math.abs(difference) < 0.005 ? target : current + difference * -Math.expm1(-elapsed * 22);
+  return difference > -0.005 ? target : current + difference * -Math.expm1(-elapsed * 22);
 }
 
 export function advanceDrive(state, input, elapsed, surfaceAt) {

@@ -102,8 +102,9 @@ decks. Leave off `--game` for the standard viewer on the other scenes.
 **How does the car stay on the ground?** The city mode finds the loaded terrain
 cell under the car's `(x, z)` and samples the same triangulated Vim3D
 `Heightfield` that draws the ground. Add a small wheel clearance above the
-draped road surface and ease the car's visible Y toward that target using
-elapsed seconds, including while parked as a new tile arrives. There is no
+draped road surface. Move the car up immediately so it never clips into the
+road, and ease it down using elapsed seconds, including when a new tile
+arrives while the car is parked. There is no
 building/roof raycast. Where elevation isn't available yet, Y falls back to
 `0`; pass `--flat` to the viewer to use flat ground throughout.
 
