@@ -1,0 +1,30 @@
+{
+  "name": "San Francisco — Frontier Tower Sunshine",
+  "graph": true,
+  "bbox": [-122.4122, 37.77995, -122.40735, 37.7842],
+  "origin": [-122.40994, 37.78219],
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-12T10:30:00-07:00" },
+  "heightScale": 1,
+  "cameras": {
+    "district": {
+      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [13, 40, 12.7],
+      "travel": { "end": [28, 1.7, 58.8], "seconds": 8 },
+      "fovy": 55, "znear": 0.25, "zfar": 700
+    },
+    "scene-helicopter": {
+      "name": "Helicopter", "position": [24, 155, 154], "target": [13, 34, 12.7],
+      "travel": { "orbitDegrees": -36, "seconds": 7 },
+      "fovy": 26, "znear": 1, "zfar": 700
+    },
+    "scene-street-hero": {
+      "name": "Street-Hero", "position": [27, 1.2, 60], "target": [13, 41, 12.7],
+      "travel": { "end": [13, 1.2, 46], "seconds": 7 },
+      "fovy": 75, "znear": 0.25, "zfar": 700
+    },
+    "scene-rooftop-rise": {
+      "name": "Rooftop-Rise", "position": [13, 5, 44], "target": [13, 36, 12.7],
+      "travel": { "end": [49, 75, 64], "seconds": 7 },
+      "fovy": 64, "znear": 0.25, "zfar": 700
+    }
+  }
+}

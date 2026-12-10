@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { compileScene } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@vim3d/core';
 import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
 import { attachTileBuilders } from '@vim3d/tiles/three.js';
 import { Group, PerspectiveCamera } from 'three';
@@ -92,6 +92,91 @@ test('Potrero Hill and Coit Tower select landmarks from live footprints by posit
     assert.ok(group.getObjectByName(`${landmark}--${part}`));
     assert.equal(group.getObjectByName('building-fixture-landmark--facade'), undefined);
     assert.equal(Boolean(group.getObjectByName('building-fixture-neighbor--facade')), makeOrdinary);
+  }
+});
+
+test('Frontier Tower puts the sun on the live façade facing oncoming Sixth Street traffic', async () => {
+  const name = 'frontier-tower';
+  const entry = (await sceneEntries()).get(name);
+  const text = await buildScene(name, entry);
+  assert.doesNotMatch(text, /name frontier-tower--sun/);
+  const scene = streamScene(name, text);
+  const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
+  const projection = localProjection(entry.config.origin);
+  const ring = [[8, 17], [-10, -2], [1, -13], [11, -3], [8, 0], [19, 6], [8, 17]];
+  const footprint = (id, shift) => ({
+    type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 57 },
+    geometry: { type: 'Polygon', coordinates: [ring.map(([x, z]) => projection.wgs84([x + shift, z]))] },
+  });
+  const group = await binding.build({ features: [footprint('tower', 0), footprint('neighbor', 50)] },
+    { origin: binding.config.origin, props: binding.props });
+  assert.ok(group.getObjectByName('frontier-tower--shell'));
+  assert.ok(group.getObjectByName('building-neighbor--facade'));
+  assert.equal(group.getObjectByName('building-tower--facade'), undefined);
+  const sun = group.getObjectByName('frontier-tower--sun')?.children.find(child => child.isMesh);
+  assert.ok(sun);
+  const position = sun.geometry.getAttribute('position');
+  const [x, z] = ring[5], [nextX, nextZ] = ring[6];
+  const dx = nextX - x, dz = nextZ - z, length = Math.hypot(dx, dz);
+  const [nx, nz] = [dz / length, -dx / length];
+  const camera = entry.config.cameras.district;
+  const [travelX, , travelZ] = camera.travel.end.map((value, i) => value - camera.position[i]);
+  assert.ok((nx * travelX + nz * travelZ) / Math.hypot(travelX, travelZ) < -0.99);
+  for (let i = 0; i < position.count; i++) {
+    const distance = nx * (position.getX(i) - x) + nz * (position.getZ(i) - z);
+    assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the wall facing the approach');
+  }
+  for (const side of [2, 4, 6]) assert.equal(group.getObjectByName(`frontier-tower--windows-${side}`), undefined);
+  for (const side of [1, 3, 5]) assert.ok(group.getObjectByName(`frontier-tower--windows-${side}`));
+});
+
+test('Frontier Tower camera moves at constant eye height and looks at the mural', async () => {
+  const name = 'frontier-tower';
+  const entry = (await sceneEntries()).get(name);
+  const scene = streamScene(name, await buildScene(name, entry));
+  const camera = entry.config.cameras.district;
+  for (const fraction of [0, 0.5, 1, 1.5]) {
+    const frame = evaluateFrame(scene, camera.travel.seconds * scene.fps * fraction);
+    assert.equal(frame.diagnostics, undefined);
+    const { position, direction } = frame.value.cameras.find(({ path }) => path === `/obj/${camera.name}`).camera;
+    const expected = camera.position.map((start, i) => start + (camera.travel.end[i] - start) * Math.min(1, fraction));
+    position.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-6));
+    const towardMural = camera.target.map((coordinate, i) => coordinate - position[i]);
+    const length = Math.hypot(...towardMural);
+    direction.forEach((value, i) => assert.ok(Math.abs(value - towardMural[i] / length) < 1e-6));
+  }
+});
+
+test('Frontier Tower angles share live layers and travel at a constant rate', async () => {
+  const entries = await sceneEntries();
+  for (const shot of ['helicopter', 'street-hero', 'rooftop-rise']) {
+    const name = `frontier-tower-${shot}`;
+    const entry = entries.get(name);
+    const scene = streamScene(name, await buildScene(name, entry));
+    assert.deepEqual(tileBuilders.bindings(scene).map(({ config }) => config.idField).sort(), ['cnn', 'sf16_bldgid']);
+    const { name: cameraName, position: start, target, travel } = entry.config.cameras[entry.target];
+    const samples = [0, 0.5, 1, 1.5].map(fraction => {
+      const frame = evaluateFrame(scene, travel.seconds * scene.fps * fraction);
+      assert.equal(frame.diagnostics, undefined);
+      const { position, direction } = frame.value.cameras.find(({ path }) => path === `/obj/${cameraName}`).camera;
+      const aim = target.map((coordinate, axis) => coordinate - position[axis]);
+      direction.forEach((value, axis) => assert.ok(Math.abs(value - aim[axis] / Math.hypot(...aim)) < 1e-6));
+      return position;
+    });
+    const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]));
+    assert.ok(distance(samples[0], start) < 1e-5);
+    assert.ok(Math.abs(distance(samples[0], samples[1]) - distance(samples[1], samples[2])) < 1e-5);
+    assert.deepEqual(samples[2], samples[3]);
+    if (shot === 'helicopter') {
+      const angle = ([x, , z]) => Math.atan2(z - target[2], x - target[0]);
+      assert.ok(Math.abs(angle(samples[2]) - angle(samples[0]) - travel.orbitDegrees * Math.PI / 180) < 1e-6);
+      for (const sample of samples) {
+        assert.equal(sample[1], start[1]);
+        assert.ok(Math.abs(distance(sample, target) - distance(start, target)) < 1e-5);
+      }
+    } else {
+      assert.ok(distance(samples[2], travel.end) < 1e-6);
+    }
   }
 });
 

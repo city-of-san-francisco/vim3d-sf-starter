@@ -64,6 +64,8 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
+| `frontier-tower` | An eight-second, driver-height approach up Sixth Street to a conceptual sunshine mural on Frontier Tower |
+| `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
@@ -84,6 +86,22 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
 Run `pnpm build`, `pnpm check`, and `pnpm test` for the network-free build, scene compilation/evaluation and tests.
+
+To preview the Frontier Tower mural with live building and street layers, open the scene. Playback starts automatically; press Space to pause or reload to replay the drive:
+
+```sh
+pnpm scene frontier-tower
+pnpm run view dist/frontier-tower.vim3d
+```
+
+Use any of the three variant names in the same commands to play a seven-second alternate view.
+
+For stills with the same DataSF geometry included, bake the bounded layers at scene load time before rendering:
+
+```sh
+pnpm scene frontier-tower --bake-live
+pnpm render dist/frontier-tower.vim3d --fps 24 --frames 0-192:48 --out dist/frontier-stills
+```
 
 The architectural city selects each lot's window profile from `layerOptions.lots.attributesByLot` (explicit `windowStyle`, then `zone`, then seeded position). Its scene declares a Nishita environment and Cycles bounce/clamp settings for the [Vim3D Blender renderer](https://www.npmjs.com/package/@vim3d/blender):
 

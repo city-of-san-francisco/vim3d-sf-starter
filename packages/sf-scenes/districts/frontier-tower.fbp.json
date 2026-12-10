@@ -1,0 +1,57 @@
+{
+  "name": "frontier-tower",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] },
+      { "name": "origin", "value": [-122.40994, 37.78219] },
+      { "name": "groundColor", "value": "#a5a09a" },
+      { "name": "groundMaterial", "value": "sidewalk" }
+    ] },
+    { "name": "data-streets", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "street-centerlines" },
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] }
+    ] },
+    { "name": "roads", "type": "geo:roads", "props": [
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] },
+      { "name": "origin", "value": [-122.40994, 37.78219] },
+      { "name": "options", "value": { "kind": "streets", "color": "#555b64",
+        "ribbons": true, "widthM": 7, "classWidthsM": { "2": 16, "4": 14, "5": 7 } } }
+    ] },
+    { "name": "data-buildings", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "building-footprints" },
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] }
+    ] },
+    { "name": "buildings", "type": "geo:buildings", "props": [
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] },
+      { "name": "origin", "value": [-122.40994, 37.78219] },
+      { "name": "heightScale", "value": 1 },
+      { "name": "excludeLandmarks", "value": ["frontier-tower"] },
+      { "name": "options", "value": { "kind": "buildings", "color": "#b7b5b2", "fallbackHeightM": 12,
+        "style": { "facades": ["stone-facade", "brick-facade"], "flatRoof": "flat-roof", "tileRoof": "tile-roof", "tileRoofMaxHeightM": 16 } } }
+    ] },
+    { "name": "landmark-frontier-tower", "type": "landmark:frontier-tower", "props": [
+      { "name": "bbox", "value": [-122.4122, 37.77995, -122.40735, 37.7842] },
+      { "name": "origin", "value": [-122.40994, 37.78219] },
+      { "name": "heightScale", "value": 1 },
+      { "name": "lod", "value": 1 },
+      { "name": "options", "value": { "kind": "buildings", "fallbackHeightM": 12 } }
+    ] },
+    { "name": "district", "type": "scene:compose" },
+    { "name": "scene-helicopter", "type": "scene:compose" },
+    { "name": "scene-street-hero", "type": "scene:compose" },
+    { "name": "scene-rooftop-rise", "type": "scene:compose" }
+  ],
+  "edges": [
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "roads", "port": "dataset" } },
+    { "src": { "node": "roads", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-buildings", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-buildings", "port": "dataset" }, "dst": { "node": "landmark-frontier-tower", "port": "dataset" } },
+    { "src": { "node": "landmark-frontier-tower", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-helicopter", "port": "base" } },
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-street-hero", "port": "base" } },
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-rooftop-rise", "port": "base" } }
+  ]
+}
