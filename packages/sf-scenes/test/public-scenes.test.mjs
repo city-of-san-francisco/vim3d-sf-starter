@@ -95,7 +95,7 @@ test('Potrero Hill and Coit Tower select landmarks from live footprints by posit
   }
 });
 
-test('Frontier Tower puts the sun on the Sixth Street side of its live footprint', async () => {
+test('Frontier Tower puts the sun on the live façade facing oncoming Sixth Street traffic', async () => {
   const name = 'frontier-tower';
   const entry = (await sceneEntries()).get(name);
   const text = await buildScene(name, entry);
@@ -103,7 +103,7 @@ test('Frontier Tower puts the sun on the Sixth Street side of its live footprint
   const scene = streamScene(name, text);
   const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
   const projection = localProjection(entry.config.origin);
-  const ring = [[8, 17], [-10, -2], [1, -13], [19, 6], [8, 17]];
+  const ring = [[8, 17], [-10, -2], [1, -13], [11, -3], [8, 0], [19, 6], [8, 17]];
   const footprint = (id, shift) => ({
     type: 'Feature', properties: { sf16_bldgid: id, hgt_median_m: 57 },
     geometry: { type: 'Polygon', coordinates: [ring.map(([x, z]) => projection.wgs84([x + shift, z]))] },
@@ -116,13 +116,18 @@ test('Frontier Tower puts the sun on the Sixth Street side of its live footprint
   const sun = group.getObjectByName('frontier-tower--sun')?.children.find(child => child.isMesh);
   assert.ok(sun);
   const position = sun.geometry.getAttribute('position');
-  const [dx, dz] = [-18, -19], length = Math.hypot(dx, dz);
+  const [x, z] = ring[5], [nextX, nextZ] = ring[6];
+  const dx = nextX - x, dz = nextZ - z, length = Math.hypot(dx, dz);
+  const [nx, nz] = [dz / length, -dx / length];
+  const camera = entry.config.cameras.district;
+  const [travelX, , travelZ] = camera.travel.end.map((value, i) => value - camera.position[i]);
+  assert.ok((nx * travelX + nz * travelZ) / Math.hypot(travelX, travelZ) < -0.99);
   for (let i = 0; i < position.count; i++) {
-    const distance = (dz * (position.getX(i) - 8) - dx * (position.getZ(i) - 17)) / length;
-    assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the Sixth Street wall');
+    const distance = nx * (position.getX(i) - x) + nz * (position.getZ(i) - z);
+    assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the wall facing the approach');
   }
-  for (const side of [1, 3]) assert.equal(group.getObjectByName(`frontier-tower--windows-${side}`), undefined);
-  for (const side of [2, 4]) assert.ok(group.getObjectByName(`frontier-tower--windows-${side}`));
+  for (const side of [2, 4, 6]) assert.equal(group.getObjectByName(`frontier-tower--windows-${side}`), undefined);
+  for (const side of [1, 3, 5]) assert.ok(group.getObjectByName(`frontier-tower--windows-${side}`));
 });
 
 test('Frontier Tower camera moves at constant eye height and looks at the mural', async () => {

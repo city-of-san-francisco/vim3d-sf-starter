@@ -1,7 +1,10 @@
+import district from '../districts/frontier-tower.json' with { type: 'json' };
 import { ringArea } from './meshes.mjs';
 
 export const frontierTowerAnchor = [-122.409925, 37.78218];
-const sixthStreet = [-122.41027, 37.78222];
+const { position: start, travel: { end } } = district.cameras.district;
+const drive = [end[0] - start[0], end[2] - start[2]];
+const dot = ([x, z], [u, v]) => x * u + z * v;
 
 function walls(ring) {
   const direction = Math.sign(ringArea(ring));
@@ -11,8 +14,8 @@ function walls(ring) {
     const [dx, dz] = [(nx - x) / width, (nz - z) / width];
     const normal = [direction * dz, -direction * dx];
     return {
-      width, along: [dx, dz], reverseWinding: direction > 0,
-      distance: ([px, pz]) => (px - x) * normal[0] + (pz - z) * normal[1],
+      width, normal, reverseWinding: direction > 0,
+      distance: ([px, pz]) => dot([px - x, pz - z], normal),
       point: (u, y, offset) => [x + u * dx + offset * normal[0], y, z + u * dz + offset * normal[1]],
     };
   });
@@ -35,7 +38,7 @@ const rectangle = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h
 
 function sunshine(wall, base, height) {
   const radius = Math.min(wall.width * 0.46, height * 0.25);
-  const centerY = base + height * 0.41;
+  const centerY = base + height * 0.7;
   const polar = (angle, r, dx = 0, dy = 0) =>
     [wall.width / 2 + (dx + r * Math.cos(angle)) * radius, centerY + (dy + r * Math.sin(angle)) * radius];
   const disk = (r, dx = 0, dy = 0) =>
@@ -57,15 +60,14 @@ function sunshine(wall, base, height) {
   ];
 }
 
-export function frontierTowerModel({ rings: [footprint], base, height, projection }) {
+export function frontierTowerModel({ rings: [footprint], base, height }) {
   const parts = [{ suffix: 'shell', color: '#c7c1ae',
     geometry: { primitive: 'extrude', footprint, base, height } }];
   const faces = walls(footprint).filter(face => face.width >= 3);
-  const street = projection.scene(projection.eastNorth(sixthStreet));
-  const mural = faces.reduce((best, face) => face.distance(street) > 0
-    && (!best || face.width > best.width) ? face : best, undefined);
+  const mural = faces.reduce((best, face) => footprint.every(point => face.distance(point) < 0.1)
+    && (!best || dot(face.normal, drive) < dot(best.normal, drive)) ? face : best, undefined);
   for (const [i, face] of faces.entries()) {
-    if (mural && Math.abs(face.along[0] * mural.along[0] + face.along[1] * mural.along[1]) > 0.8) continue;
+    if (mural && Math.abs(dot(face.normal, mural.normal)) > 0.8) continue;
     const windows = [], trim = [];
     const columns = Math.max(1, Math.round(face.width / 3.5));
     const bay = face.width / columns;
