@@ -42,3 +42,11 @@ test('the PS2 build switch adds a crowd to existing plaza scenes without changin
   assert.ok(styled.objects.some(({ path }) => /^\/obj\/ped-\d+--/.test(path)));
   assert.ok(styled.world.haze.density > 0);
 });
+
+test('the PS2 build switch omits street-level haze from the overhead neighborhoods map', async () => {
+  const name = 'sf-neighborhoods';
+  const entry = (await sceneEntries()).get(name);
+  const text = await buildScene(name, entry, { offline: true, style: 'ps2' });
+  assert.match(text, /view camera Neighborhoods/);
+  assert.equal(checkScene(name, text).world.haze?.density ?? 0, 0);
+});

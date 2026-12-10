@@ -9,9 +9,9 @@ export const ps2Sunset = {
   world: { sky: false, sun: true, timezone: 'America/Los_Angeles', datetime: '2026-09-18T18:08:00-07:00' },
 };
 
-export function ps2WorldCommands(origin, elevationM) {
+export function ps2WorldCommands(origin, { elevationM, haze = true } = {}) {
   return [...worldCommands(venueWorld({ origin, world: { ...ps2Sunset.world, elevationM } }), {
-    ...ps2Sunset.lighting, environment: { mode: 'off' },
+    ...ps2Sunset.lighting, haze: haze ? ps2Sunset.lighting.haze : undefined, environment: { mode: 'off' },
   }), 'view bgcolor 0.66 0.32 0.23'];
 }
 

@@ -57,7 +57,7 @@ export async function buildScene(name, entry, options = {}) {
     }
     const commands = offline ? [] : neighborhoodTileCommands({ ...cityTerrainExtent, origin, style, terrain });
     const text = await readFile(scene, 'utf8');
-    return withLiveTiles(ps2 ? [text.trimEnd(), ...ps2WorldCommands(origin), ''].join('\n') : text, commands);
+    return withLiveTiles(ps2 ? [text.trimEnd(), ...ps2WorldCommands(origin, { haze: false }), ''].join('\n') : text, commands);
   }
 
   const { config, graph, target } = entry;
@@ -131,7 +131,7 @@ export async function buildScene(name, entry, options = {}) {
     return { title, datasetUrl, publisher, license };
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
-    assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, world.elevationM)
+    assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, { elevationM: world.elevationM })
       : worldCommands(world, { ...preset?.lighting, ...config.sceneLighting?.[target] }),
   }, materials), liveCommands);
 }

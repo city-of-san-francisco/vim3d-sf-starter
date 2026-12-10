@@ -37,7 +37,7 @@ export async function buildLandmarkScene(name, { offline, flat, fetchPage, fetch
   const ps2 = style === 'ps2';
   const crowd = ps2 ? populateCharacters([{ meshes }], { seed, sampleHeight: terrain?.ground.sampleHeight }).meshes : [];
   const materials = crowd.length ? await readJson(file('materials/catalog.json')) : {};
-  const origin = ps2 ? ps2WorldCommands(config.origin, terrain?.datumM) : terrain
+  const origin = ps2 ? ps2WorldCommands(config.origin, { elevationM: terrain?.datumM }) : terrain
     ? [`world origin ${config.origin[1]} ${config.origin[0]} ${terrain.datumM.toFixed(3)}`]
     : [];
   return [template.trimEnd(), ...origin, ...provenance,
