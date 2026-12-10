@@ -225,3 +225,14 @@ test('PS2 lineup variants keep the studio floor and populate it procedurally', a
     assert.ok(SHOWCASE_LINEUP.every(({ id }) => !paths.includes(`/obj/${id}--face`)));
   }
 });
+
+test('PS2 lineup cameras share exactly the same seeded character geometry', async () => {
+  const entries = await sceneEntries();
+  const variants = await Promise.all(['character-lineup', 'character-lineup-closeup', 'character-lineup-rear'].map(name =>
+    buildScene(name, entries.get(name), { offline: true, style: 'ps2', seed: 'shared' })));
+  const cameras = variants.map(text => text.match(/^view camera (.+)$/m)[1]);
+  assert.equal(new Set(cameras).size, variants.length);
+  const casts = variants.map(text => text.match(/^node \/geo\/ped-\d+--[^\n]+ geo:mesh\nset positions .+$/gm));
+  assert.ok(casts[0]?.length);
+  for (const cast of casts.slice(1)) assert.deepEqual(cast, casts[0]);
+});

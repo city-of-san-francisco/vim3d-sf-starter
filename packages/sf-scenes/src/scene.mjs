@@ -121,7 +121,6 @@ export async function buildScene(name, entry, options = {}) {
   })) : layers;
   const crowd = ps2 && !liveCommands.length ? populateCharacters(visibleLayers, {
     seed: options.seed ?? config.seed ?? graph.name,
-    camera: customSunset ? config.cameras?.district ?? camera : camera,
     sampleHeight: terrain?.ground.sampleHeight,
   }).meshes : [];
   const baseMeshes = visibleLayers.flatMap(layer => layer.meshes);

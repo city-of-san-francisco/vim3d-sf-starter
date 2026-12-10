@@ -131,7 +131,7 @@ function contactHeight(meshes, support) {
   if (highest - lowest <= 0.16) return highest + 0.005;
 }
 
-export function populateCharacters(layers, { seed, camera, sampleHeight, maxCharacters = 30 } = {}) {
+export function populateCharacters(layers, { seed, sampleHeight, maxCharacters = 30 } = {}) {
   const random = seededRandom(seed);
   const triangles = [], blockers = [];
   for (const { definition, meshes } of layers) {
@@ -158,16 +158,6 @@ export function populateCharacters(layers, { seed, camera, sampleHeight, maxChar
   const available = (point, clearance) => sample(...point)
     && !blockers.some(blocker => intersects(blocker, point, clearance))
     && !occupied.some(({ point: [x, z], radius }) => Math.hypot(point[0] - x, point[1] - z) < clearance + radius);
-  const inView = ([x, z]) => {
-    if (!camera) return true;
-    const [cx, , cz] = camera.position, [tx, , tz] = camera.target;
-    const dx = tx - cx, dz = tz - cz, distance = Math.hypot(dx, dz);
-    if (distance < 1) return true;
-    const along = ((x - cx) * dx + (z - cz) * dz) / distance;
-    const across = ((x - cx) * dz - (z - cz) * dx) / distance;
-    return along > 2 && along < Math.max(70, distance * 1.5)
-      && Math.abs(across) < along * Math.tan((camera.fovy ?? 45) * Math.PI / 360) * 1.45;
-  };
   function add(point, pose, yaw, kind, topOffset = 0) {
     if (spawns.length >= maxCharacters || !available(point, radius)) return false;
     const id = `ped-${spawns.length + 1}`;
@@ -197,7 +187,7 @@ export function populateCharacters(layers, { seed, camera, sampleHeight, maxChar
       const { a, b, c } = group.triangles[lo].triangle;
       const u = Math.sqrt(random()), v = random();
       const point = [0, 2].map(i => a[i] * (1 - u) + b[i] * u * (1 - v) + c[i] * u * v);
-      if (!inView(point) || sample(...point)?.kind !== kind) continue;
+      if (sample(...point)?.kind !== kind) continue;
       const [x, z] = point, yaw = random() * 360;
       if (kind === 'lawn' && spawns.length - start + 1 < quota && spawns.length + 1 < maxCharacters
         && random() < 0.35 && available(point, 2.1)
