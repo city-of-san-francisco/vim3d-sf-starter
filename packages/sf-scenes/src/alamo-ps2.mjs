@@ -20,8 +20,24 @@ const row = [
 ];
 const stone = '#aa927e', ivory = '#ead3aa', glass = '#343943';
 
+function streetFaceDepth(footprint, u, v, halfWidth) {
+  const ring = footprint.map(([x, z]) => [c * x - s * z - u, s * x + c * z - v]);
+  let front = -Infinity;
+  for (const [i, [x, z]] of ring.entries()) {
+    if (Math.abs(x) <= halfWidth) front = Math.max(front, z);
+    const [nextX, nextZ] = ring[(i + 1) % ring.length];
+    for (const edge of [-halfWidth, halfWidth]) {
+      if ((x < edge && edge < nextX) || (nextX < edge && edge < x)) {
+        front = Math.max(front, z + (nextZ - z) * (edge - x) / (nextX - x));
+      }
+    }
+  }
+  return front;
+}
+
 function lady([id, u, v, color], i, footprints) {
   const w = 6.15, h = 8.35 + [0.3, 0, 0.28, -0.2, 0.08, -0.27][i];
+  const hw = w / 2, rise = [2.65, 3.1, 2.45, 2.72, 2.45, 2.72][i];
   const y = streetHeight(u);
   const plan = (x, z) => {
     const [a, , b] = alamoPoint(u + x, 0, v + z);
@@ -29,25 +45,26 @@ function lady([id, u, v, color], i, footprints) {
   };
   const footprint = footprints.get(`201006.${id}`) ??
     [[-w/2, 0], [-w/2, -17], [w/2, -17], [w/2, 0]].map(([x, z]) => plan(x, z));
+  const sidingFront = 0.44;
+  const shift = Math.max(0, streetFaceDepth(footprint, u, v, hw) + 0.01 - sidingFront);
   const name = `lady-${i + 1}`;
   const { box, add, finish } = paletteMeshes(name, alamoPoint, yaw);
   const part = (group, tone, x, level, z, width, height, depth, options) =>
-    box(group, tone, [u + x, y + level, v + z], [width, height, depth], options);
+    box(group, tone, [u + x, y + level, v + z + shift], [width, height, depth], options);
   const trim = (x, level, z, width, height, depth, options) =>
     part('trim', ivory, x, level, z, width, height, depth, options);
   const panel = (group, tone, points, indices) => add(group, tone, { primitive: 'mesh',
-    positions: points.flatMap(([x, level, z]) => [u + x, y + level, v + z]), indices });
+    positions: points.flatMap(([x, level, z]) => [u + x, y + level, v + z + shift]), indices });
 
-  const hw = w / 2, rise = [2.65, 3.1, 2.45, 2.72, 2.45, 2.72][i];
   panel('paint', color, [[-hw, h, 0.42], [hw, h, 0.42], [0, h + rise, 0.42]], [0, 1, 2]);
   for (const side of [-1, 1]) {
     const eave = side * (hw + 0.22), peak = h + rise + 0.18;
-    panel('roof', '#42404b', [[eave, h, 0.67], [0, peak, 0.67], [0, peak, -16.8],
-      [eave, h, -16.8]], side === -1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+    panel('roof', '#42404b', [[eave, h, 0.67], [0, peak, 0.67], [0, peak, -16.8 - shift],
+      [eave, h, -16.8 - shift]], side === -1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
     trim(eave / 2, (h + peak) / 2, 0.69, Math.hypot(eave, peak - h), 0.18, 0.25,
       { rotate: [0, 0, -side * Math.atan2(peak - h, Math.abs(eave)) * 180 / Math.PI] });
   }
-  part('paint', color, 0, h / 2, 0.23, w, h, 0.42);
+  part('paint', color, 0, h / 2, sidingFront - (0.42 + shift) / 2, w, h, 0.42 + shift);
   for (const height of [0.24, 1.27, 4.38, 7.88, h]) trim(0, height, 0.53, w + 0.21, 0.14, 0.32);
   for (let k = 0; k < 26; k++) {
     const level = 0.38 + 0.292 * k;
@@ -80,7 +97,7 @@ function lady([id, u, v, color], i, footprints) {
   part('stairs', stone, 1.87, 0.71, 0.84, 1.79, 1.42, 0.76);
   for (let j = 0; j < 3; j++) add('hedge', ['#465938', '#576841', '#4b5e3a'][i % 3],
     transformMesh(facetedDome(0.81, 0.86, 0.65, { sides: 7, bands: 3, endPitch: 2.35 }),
-      { translate: [u - 2.17 + j * 0.83, y + 0.5, v + 2.54 + (j % 2) * 0.26] }));
+      { translate: [u - 2.17 + j * 0.83, y + 0.5, v + 2.54 + (j % 2) * 0.26 + shift] }));
   return [geometryObject(`${name}--walls`, { primitive: 'extrude', footprint, base: y - 0.22, height: h + 0.22 }, color),
     ...finish()];
 }

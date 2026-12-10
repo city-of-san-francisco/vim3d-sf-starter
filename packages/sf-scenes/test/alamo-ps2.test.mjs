@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { alamoLayers } from '../src/alamo-ps2.mjs';
 import { buildCharacter, buildCorgi } from '../src/characters/index.mjs';
+import { localProjection } from '../src/geometry.mjs';
 import { ps2Sunset } from '../src/ps2-style.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 
@@ -49,6 +51,36 @@ test('the PS2 scene loads bounded DataSF footprints before serializing real extr
   assert.equal(footprint.length, 5);
   assert.match(text, /# Data source:.*DataSF/);
   assert.doesNotMatch(text, /source:tiles/);
+});
+
+test('PS2 facade details and stoop stay in front of a projecting footprint', () => {
+  const origin = [-122.4327, 37.7762];
+  const projection = localProjection(origin);
+  const angle = -81 * Math.PI / 180;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const world = (x, z) => [c * x + s * z, -s * x + c * z];
+  const parkDepth = ([x, z]) => s * x + c * z;
+  const streetDepth = 13.3 + 0.8;
+  const ring = [[-24, streetDepth], [-24, -4], [-18, -4], [-18, streetDepth], [-24, streetDepth]]
+    .map(([x, z]) => projection.wgs84(world(x, z)));
+  const render = features => alamoLayers['gen:painted-ladies'].render({
+    dataset: { id: 'test', features }
+  }, { origin }).meshes;
+  const fallback = render([]);
+  const meshes = render([{ geometry: { type: 'Polygon', coordinates: [ring] },
+    properties: { sf16_bldgid: '201006.0110065' } }]);
+  const geometry = (objects, name) => objects.find(mesh => mesh.name === `lady-1--${name}`).geometry;
+  const front = (objects, name) => {
+    const { positions } = geometry(objects, name);
+    return Math.max(...positions.flatMap((x, i) => i % 3 === 0 ? [parkDepth([x, positions[i + 2]])] : []));
+  };
+  const wallFront = Math.max(...geometry(meshes, 'walls').footprint.map(parkDepth));
+  assert.ok(Math.abs(wallFront - streetDepth) < 1e-5);
+  const shift = front(meshes, 'door') - front(fallback, 'door');
+  assert.ok(front(meshes, 'door') > wallFront);
+  for (const name of ['glass', 'stairs']) {
+    assert.ok(Math.abs(front(meshes, name) - front(fallback, name) - shift) < 1e-5);
+  }
 });
 
 test('PS2 picnic characters have grounded seated and jogging silhouettes and a low-poly corgi', () => {
