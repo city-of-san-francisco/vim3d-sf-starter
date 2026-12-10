@@ -159,7 +159,26 @@ test('the high-roof van two-tone livery paints both rockers without changing the
   assert.deepEqual(part(dressed, 'trim'), part(plain, 'trim'));
 });
 
-test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicles', async () => {
+test('coastal convertible has an open cockpit, four rear lamps and optional occupants and surfboard', () => {
+  const archetype = 'coastal-convertible';
+  const part = (car, slot) => car.meshes.find(({ name }) => name.endsWith(`--${slot}`));
+  const bare = buildVehicle({ archetype });
+  const glass = part(bare, 'glass');
+  assert.ok(glass.boundsMeters.min[2] > 0, 'only the front windscreen has glass');
+  assert.equal(glass.opacity, 0.24);
+  assert.ok(part(bare, 'interior'));
+  const tailXs = part(bare, 'tail').geometry.positions.filter((_, i) => i % 3 === 0);
+  for (const x of [-0.81, -0.58, 0.58, 0.81]) {
+    assert.ok(tailXs.some(value => Math.abs(value - x) < 0.014));
+  }
+  assert.equal(part(bare, 'board'), undefined);
+  assert.equal(part(bare, 'driverSkin'), undefined);
+  const dressed = buildVehicle({ archetype, occupants: true, surfboard: true });
+  for (const detail of ['driverSkin', 'passengerSkin', 'board', 'stringer']) assert.ok(part(dressed, detail));
+  assertClosedFlatParts(dressed);
+});
+
+test('showcase vehicle-lineup scenes compile and evaluate with all eight vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
     assert.ok(entries.has(name), `missing scene entry ${name}`);
@@ -170,5 +189,5 @@ test('showcase vehicle-lineup scenes compile and evaluate with all seven vehicle
     }
   }
   const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
-  assert.equal(lineup.vehicles.length, 7);
+  assert.equal(lineup.vehicles.length, 8);
 });

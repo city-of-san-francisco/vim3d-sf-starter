@@ -6,7 +6,7 @@
       { "name": "origin", "value": [-122.478572, 37.819751] },
       { "name": "bbox", "value": [-122.481, 37.810, -122.476, 37.830] },
       { "name": "options", "value": {
-        "structureColor": "#f04a00",
+        "structureColor": "#c0362c",
         "deckColor": "#783b2d",
         "cableWidthM": 2.4,
         "hangerWidthM": 0.9,
@@ -17,6 +17,7 @@
             "start": [-122.4775413, 37.8109322],
             "end": [-122.4796021, 37.8285694],
             "deck": { "heightM": 67, "widthM": 27, "depthM": 7 },
+            "road": { "lanesPerSide": 3, "laneWidthM": 3.5 },
             "supports": [
               { "cableM": 69 },
               { "spanM": 343, "sagM": 36, "cableM": 225,

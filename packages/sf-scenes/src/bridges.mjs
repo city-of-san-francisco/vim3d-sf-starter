@@ -14,7 +14,7 @@ function prism(mesh, first, last) {
 export function bridgeModel(origin, { sections, structureColor, deckColor, cableWidthM, hangerWidthM, hangerSpacingM }) {
   const projection = localProjection(origin);
   const hangers = [];
-  const meshes = sections.flatMap(({ id, start, end, deck, supports }) => {
+  const meshes = sections.flatMap(({ id, start, end, deck, supports, road }) => {
     const [x, z] = projection.scene(projection.eastNorth(start));
     const [endX, endZ] = projection.scene(projection.eastNorth(end));
     const length = Math.hypot(endX - x, endZ - z);
@@ -51,6 +51,38 @@ export function bridgeModel(origin, { sections, structureColor, deckColor, cable
 
     part('deck', deckColor, mesh => box(mesh, 0, length, deck.heightM - deck.depthM, deck.heightM,
       -deck.widthM / 2, deck.widthM / 2));
+    if (road) {
+      const y = deck.heightM;
+      const edge = road.lanesPerSide * road.laneWidthM;
+      part('road', '#464344', mesh => box(mesh, 0, length, y, y + 0.05, -edge, edge));
+      part('road-center', '#e0b34b', mesh => {
+        for (const side of [-1, 1]) box(mesh, 0, length, y + 0.05, y + 0.058, side * 0.16 - 0.06, side * 0.16 + 0.06);
+      });
+      part('road-lines', '#e6dfcc', mesh => {
+        for (const side of [-1, 1]) {
+          const line = (from, to, offset) => box(mesh, from, to, y + 0.05, y + 0.058, offset - 0.055, offset + 0.055);
+          line(0, length, side * (edge - 0.16));
+          for (let lane = 1; lane < road.lanesPerSide; lane++) {
+            for (let s = 0; s < length; s += 12) line(s, Math.min(s + 3, length), side * lane * road.laneWidthM);
+          }
+        }
+      });
+      part('walkways', '#a79587', mesh => {
+        for (const side of [-1, 1]) {
+          const bounds = [side * edge, side * (deck.widthM / 2)].sort((a, b) => a - b);
+          box(mesh, 0, length, y, y + 0.24, ...bounds);
+        }
+      });
+      part('railings', structureColor, mesh => {
+        for (const side of [-1, 1]) {
+          const offset = side * (deck.widthM / 2 - 0.16);
+          for (const h of [0.58, 1.17]) box(mesh, 0, length, y + h, y + h + 0.10, offset - 0.08, offset + 0.08);
+          for (let s = 1; s < length; s += 2) {
+            box(mesh, s - 0.065, s + 0.065, y + 0.24, y + 1.19, offset - 0.055, offset + 0.055);
+          }
+        }
+      });
+    }
     for (const [index, anchor] of anchors.entries()) {
       const { station, offsetM, tower } = anchor;
       if (tower) part(`support-${index + 1}`, structureColor, mesh => {

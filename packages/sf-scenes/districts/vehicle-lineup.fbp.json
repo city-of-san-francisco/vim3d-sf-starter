@@ -11,8 +11,8 @@
           "value": {
             "stage": {
               "style": "street",
-              "bays": 7,
-              "bayCenterX": 1.75
+              "bays": 8,
+              "bayCenterX": 0
             },
             "vehicles": [
               {
@@ -79,6 +79,14 @@
                   0
                 ],
                 "yawDeg": 28
+              },
+              {
+                "id": "coastal-convertible",
+                "archetype": "coastal-convertible",
+                "position": [-12.4, 0],
+                "yawDeg": 28,
+                "occupants": true,
+                "surfboard": true
               }
             ]
           }
