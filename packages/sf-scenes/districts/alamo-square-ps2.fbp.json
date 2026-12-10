@@ -1,0 +1,25 @@
+{
+  "name": "alamo-square-ps2",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "survey", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "building-footprints" },
+      { "name": "bbox", "value": [-122.43291, 37.77596, -122.43263, 37.77639] },
+      { "name": "where", "value": "sf16_bldgid in ('201006.0110065','201006.0109792','201006.0112685','201006.0112735','201006.0093068','201006.0105612')" }
+    ] },
+    { "name": "row", "type": "gen:painted-ladies", "props": [
+      { "name": "origin", "value": [-122.4327, 37.7762] }
+    ] },
+    { "name": "park", "type": "gen:alamo-park" },
+    { "name": "picnic", "type": "gen:alamo-picnic" },
+    { "name": "district", "type": "scene:compose" },
+    { "name": "scene-wide", "type": "scene:compose" }
+  ],
+  "edges": [
+    { "src": { "node": "survey", "port": "dataset" }, "dst": { "node": "row", "port": "dataset" } },
+    { "src": { "node": "row", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "park", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "picnic", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-wide", "port": "base" } }
+  ]
+}
