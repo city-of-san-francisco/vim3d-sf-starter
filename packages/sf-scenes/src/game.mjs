@@ -72,7 +72,9 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined;
   const surface = world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
-  const minimap = createMinimap(document.querySelector('#minimap'));
+  const minimap = createMinimap(document.querySelector('#minimap'), {
+    span: world ? Math.min(480, streaming.radius * 2) : undefined,
+  });
   let state, request, last, chassis;
   const pressed = new Set();
   const motion = {

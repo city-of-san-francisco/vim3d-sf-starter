@@ -25,7 +25,7 @@ function tilePaths({ buildings, streets }) {
   return { footprints, centerlines };
 }
 
-export function createMinimap(canvas) {
+export function createMinimap(canvas, { span = mapSpan } = {}) {
   const ctx = canvas.getContext('2d');
   const paths = new WeakMap();
   const trail = [];
@@ -57,7 +57,7 @@ export function createMinimap(canvas) {
         trail.push([pose.x, pose.z]);
         if (trail.length > trailLimit) trail.shift();
       }
-      const scale = Math.min(width, height) / mapSpan;
+      const scale = Math.min(width, height) / span;
       const project = point => projectMinimap(point, pose, width, height, scale);
       ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
       ctx.clearRect(0, 0, width, height);

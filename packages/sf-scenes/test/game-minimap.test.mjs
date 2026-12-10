@@ -50,3 +50,12 @@ test('the minimap does nothing if the drawing context or usable pose is unavaila
   createMinimap(canvas).draw({ x: 0, z: 0, yaw: NaN });
   assert.equal(canvas.width, undefined);
 });
+
+test('a smaller span zooms the minimap to show fewer meters at the same size', () => {
+  const calls = [];
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => calls.push([name, ...args]) });
+  const canvas = { clientWidth: 180, clientHeight: 180, getContext: () => ctx };
+  createMinimap(canvas, { span: 300 }).draw({ x: 0, z: 0, yaw: 0 }, { x: 100, z: 0 });
+  assert.deepEqual(calls.find(([name]) => name === 'scale'), ['scale', 0.6, 0.6]);
+  assert.deepEqual(calls.find(([name]) => name === 'arc'), ['arc', 150, 90, 4, 0, 2 * Math.PI]);
+});
