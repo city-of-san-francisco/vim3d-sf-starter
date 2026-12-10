@@ -8,6 +8,7 @@ import { buildCorgi, picnicBlanket, picnicCups } from './picnic.mjs';
 
 const archetypes = Object.keys(ARCHETYPES);
 const radius = 0.85;
+const picnicRadius = 2.1;
 const cellSize = 12;
 const defaultAreaPerCharacter = { lawn: 160, path: 75, plaza: 210 };
 
@@ -168,19 +169,61 @@ export function populateCharacters(layers, {
   const available = (point, clearance) => inBounds(point) && sample(...point)
     && !blockers.some(blocker => intersects(blocker, point, clearance))
     && !occupied.some(({ point: [x, z], radius }) => Math.hypot(point[0] - x, point[1] - z) < clearance + radius);
-  function add(point, pose, yaw, kind, topOffset = 0) {
-    if (spawns.length >= maxCharacters || !available(point, radius)) return false;
-    const id = `ped-${spawns.length + 1}`;
+  function prepare(point, pose, yaw, kind, topOffset = 0, offset = 0) {
+    if (spawns.length + offset >= maxCharacters || !available(point, radius)) return;
+    const id = `ped-${spawns.length + offset + 1}`;
     const [x, z] = point;
     const body = pose === 'dog' ? buildCorgi({ id, position: [x, 0, z], yawDeg: yaw }) : buildCharacter({
       id, position: point, yawDeg: yaw, pose, archetype: archetypes[Math.floor(random() * archetypes.length)],
       accessory: 'none', backpack: 'none', hat: 'none',
     }).meshes;
     const baseY = contactHeight(body, support);
-    if (baseY === undefined) return false;
-    meshes.push(...body.map(mesh => shiftMesh(mesh, baseY + topOffset)));
-    spawns.push({ id, point, baseY: baseY + topOffset, pose, kind });
-    occupied.push({ point, radius });
+    if (baseY !== undefined) return {
+      body, spawn: { id, point, baseY: baseY + topOffset, pose, kind },
+    };
+  }
+  function commit({ body, spawn }) {
+    meshes.push(...body.map(mesh => shiftMesh(mesh, spawn.baseY)));
+    spawns.push(spawn);
+    occupied.push({ point: spawn.point, radius });
+  }
+  function add(point, pose, yaw, kind) {
+    const candidate = prepare(point, pose, yaw, kind);
+    if (!candidate) return false;
+    commit(candidate);
+    return true;
+  }
+  function addPicnic(point, yaw, remaining) {
+    if (!available(point, picnicRadius)) return false;
+    const [x, z] = point;
+    const seats = [[x - 0.9, z], [x + 0.9, z]];
+    const onLawn = point => inBounds(point) && sample(...point)?.kind === 'lawn';
+    if (!seats.every(onLawn)) return false;
+    const first = prepare(seats[0], 'picnic-seat', 65, 'lawn', 0.028);
+    const second = prepare(seats[1], 'picnic-seat', -65, 'lawn', 0.028, 1);
+    if (!first || !second) return false;
+    let dog;
+    if (picnicDogs && remaining > 2) {
+      const dogPoint = [x + 2.5, z + 2];
+      if (!onLawn(dogPoint)) return false;
+      dog = prepare(dogPoint, 'dog', yaw, 'lawn', 0, 2);
+      if (!dog) return false;
+    }
+    const suffix = spawns.length + seats.length;
+    let supported = true;
+    const height = (x, z) => {
+      if (onLawn([x, z])) return support(x, z);
+      supported = false;
+      return support(...point);
+    };
+    const props = [...picnicBlanket({ id: `mat-${suffix}`, x, z, height }),
+      ...picnicCups({ id: `cups-${suffix}`, positions: [[x - 0.35, z + 0.58], [x + 0.4, z + 0.54]], height })];
+    if (!supported) return false;
+    commit(first);
+    commit(second);
+    meshes.push(...props);
+    occupied.push({ point, radius: picnicRadius });
+    if (dog) commit(dog);
     return true;
   }
   for (const [kind, group] of groups) {
@@ -200,20 +243,9 @@ export function populateCharacters(layers, {
       const point = [0, 2].map(i => a[i] * (1 - u) + b[i] * u * (1 - v) + c[i] * u * v);
       if (!inBounds(point) || sample(...point)?.kind !== kind) continue;
       const [x, z] = point, yaw = random() * 360;
-      if (kind === 'lawn' && spawns.length - start + 1 < quota && spawns.length + 1 < maxCharacters
-        && random() < picnicChance && available(point, 2.1)
-        && [-1.75, 1.75].every(dx => [-1.15, 1.15].every(dz => sample(x + dx, z + dz)?.kind === 'lawn'))
-        && add([x - 0.9, z], 'picnic-seat', 65, kind, 0.028)) {
-        add([x + 0.9, z], 'picnic-seat', -65, kind, 0.028);
-        const height = (x, z) => support(x, z) ?? support(...point);
-        meshes.push(...picnicBlanket({ id: `mat-${spawns.length}`, x, z, height }),
-          ...picnicCups({ id: `cups-${spawns.length}`, positions: [[x - 0.35, z + 0.58], [x + 0.4, z + 0.54]], height }));
-        occupied.push({ point, radius: 2.1 });
-        if (picnicDogs && spawns.length - start < quota) {
-          const dog = [x + 2.5, z + 2];
-          if (sample(...dog)?.kind === kind) add(dog, 'dog', yaw, kind);
-        }
-      } else if (kind === 'plaza') {
+      const remaining = Math.min(quota - (spawns.length - start), maxCharacters - spawns.length);
+      if (kind === 'lawn' && remaining >= 2 && random() < picnicChance && addPicnic(point, yaw, remaining)) continue;
+      if (kind === 'plaza') {
         if (add(point, 'idle', yaw, kind) && spawns.length - start < quota) {
           const radians = yaw * Math.PI / 180;
           const companion = [x + Math.sin(radians) * 1.9, z + Math.cos(radians) * 1.9];

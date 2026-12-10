@@ -51,6 +51,30 @@ test('a district population profile concentrates a capped mix of characters on i
   assert.ok(spawns.some(({ kind, pose }) => kind === 'plaza' && pose === 'look-up'));
 });
 
+test('picnic props and both seats are placed together within the population bounds', () => {
+  const bounds = [-4, -4, 4, 4];
+  const lawn = { name: 'park--grass-0', geometry: surfaceMesh([square(-10, -10, 10, 10)], 0) };
+  const { meshes, spawns } = populateCharacters([{ meshes: [lawn] }], {
+    seed: 16, bounds, maxCharacters: 6, areaPerCharacter: { lawn: 4 }, picnicChance: 1, dogChance: 0,
+  });
+  const mats = meshes.filter(({ name }) => /^mat-\d+--check-0$/.test(name));
+  assert.ok(mats.length > 0);
+  for (const { name } of mats) {
+    const id = Number(name.match(/^mat-(\d+)/)[1]);
+    assert.ok(id >= 2, 'picnic props were emitted for a single seat');
+    const [left, right] = spawns.slice(id - 2, id);
+    assert.equal(left.pose, 'picnic-seat');
+    assert.equal(right.pose, 'picnic-seat');
+    assert.equal(left.point[1], right.point[1]);
+    assert.ok(Math.abs(right.point[0] - left.point[0] - 1.8) < 1e-9);
+    assert.ok(meshes.some(mesh => mesh.name === `cups-${id}--paper`));
+    for (const { boundsMeters: { min, max } } of meshes.filter(({ name }) =>
+      name.startsWith(`mat-${id}--`) || name.startsWith(`cups-${id}--`))) {
+      assert.ok(min[0] >= bounds[0] && min[2] >= bounds[1] && max[0] <= bounds[2] && max[2] <= bounds[3]);
+    }
+  }
+});
+
 test('the PS2 build switch adds a crowd to existing plaza scenes without changing the default', async () => {
   const name = 'embarcadero';
   const entry = (await sceneEntries()).get(name);

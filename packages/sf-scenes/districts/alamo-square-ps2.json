@@ -6,7 +6,7 @@
   "heightScale": 1,
   "bakeDataOnLoad": true,
   "look": "ps2-sunset",
-  "seed": "alamo-picnic-13",
+  "seed": "alamo-picnic-131",
   "ps2Population": {
     "bounds": [-51, -30, -18, 23],
     "maxCharacters": 48,
