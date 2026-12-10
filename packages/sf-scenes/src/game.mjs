@@ -5,7 +5,7 @@ import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { createCityDriveWorld } from './city-drive-world.mjs';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS, easeCityDriveHeight } from './driving.mjs';
+import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
 import { citySurface } from './game-surface.mjs';
 
 const canvas = document.querySelector('canvas');
@@ -71,7 +71,7 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined;
   const surface = world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
-  let state, request, last, displayY;
+  let state, request, last, chassis;
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
@@ -80,8 +80,8 @@ async function start() {
   for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
 
   function drawCar() {
-    root.position.set(state.x, world ? displayY : state.y, state.z);
-    root.rotation.y = state.yaw;
+    root.position.set(state.x, chassis?.y ?? state.y, state.z);
+    root.rotation.set(chassis?.pitch ?? 0, state.yaw, chassis?.roll ?? 0, 'YXZ');
     root.updateMatrixWorld(true);
     speed.value = Math.round(Math.abs(state.speed) * 2.23694);
     player.redraw();
@@ -90,7 +90,7 @@ async function start() {
   function resetCar() {
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
-    displayY = state.y;
+    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
     pressed.clear();
     drawCar();
   }
@@ -125,12 +125,13 @@ async function start() {
           brake: held('brake'),
         }, elapsed, surface);
       }
-      const previousY = displayY;
+      const previous = chassis;
       if (world) {
         state.y = surface(state.x, state.z) ?? state.y;
-        displayY = easeCityDriveHeight(displayY, state.y, elapsed);
+        chassis = seatCityDrive(state, chassis, elapsed, surface);
       }
-      if (moving || previousY !== displayY) drawCar();
+      if (moving || (chassis && (previous.y !== chassis.y
+        || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
   }

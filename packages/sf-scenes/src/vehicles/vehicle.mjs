@@ -23,6 +23,7 @@ import {
   WHEEL_STYLES,
 } from './catalog.mjs';
 import { highRoofVan } from './high-roof-van.mjs';
+import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -366,9 +367,7 @@ function buildCar(add, spec) {
   const tx = halfW * b.roofInset * 0.93;
   const cargo = b.windows === 'cargo';
   const open = b.windows === 'open';
-  const axleOffset = cargo ? Math.min(0.04 * L, (L - b.wheelbaseM) / 2 - b.wheelRadiusM) : 0.04 * L;
-  const frontZ = b.wheelbaseM / 2 + axleOffset;
-  const rearZ = frontZ - b.wheelbaseM;
+  const [frontZ, rearZ] = carAxles(b);
   if (cargo) {
     for (const { slot, geometry } of highRoofVan({
       length: L, width: b.widthM, height: b.heightM, clearance: y0 - lift,
@@ -400,7 +399,7 @@ function buildCar(add, spec) {
       }
       const local = [];
       buildWheel((slot, mesh) => local.push([slot, mesh]), spec, { radius: r, width, side: s });
-      const m = mat4FromTRS({ translate: [s * (halfW - width / 2 + 0.03), r, z], rotate: [0, steer, 0] });
+      const m = mat4FromTRS({ translate: [s * carHalfTrack(b, width), r, z], rotate: [0, steer, 0] });
       for (const [slot, mesh] of local) add(slot, applyMat4(mesh, m));
     }
   }

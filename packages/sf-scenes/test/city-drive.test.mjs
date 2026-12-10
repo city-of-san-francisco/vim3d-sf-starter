@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import { evaluateFrame, fromStorageGraph } from '@vim3d/core';
-import { MeshStandardMaterial, Raycaster, Vector3 } from 'three';
+import { Euler, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
 import { cityDriveName, cityDriveOrigin } from '../src/city-drive-config.mjs';
 import { driveTilesAt, streamDriveTiles } from '../src/city-drive-tiles.mjs';
 import { buildDriveTile, readDriveTile } from '../src/city-drive-world.mjs';
-import { easeCityDriveHeight } from '../src/driving.mjs';
+import { easeCityDriveHeight, seatCityDrive } from '../src/driving.mjs';
 import { driveSetup } from '../src/game-rig.mjs';
 import { localProjection } from '../src/geometry.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -151,4 +151,24 @@ test('vertical easing snaps to rising terrain and eases down using elapsed time'
   assert.ok(Math.abs(y - easeCityDriveHeight(8, 0, 0.1)) < 1e-10);
   assert.equal(easeCityDriveHeight(7.999, 8, 1 / 60), 8);
   assert.equal(easeCityDriveHeight(8.001, 8, 1 / 60), 8);
+});
+
+test('the chassis pitches and rolls to seat all four tires without sinking during easing', () => {
+  const state = { x: 20, z: 40, yaw: Math.PI / 3, y: 8 };
+  const grade = (x, z) => state.y + 0.17 * (x - state.x) + 0.13 * (z - state.z);
+  const clearances = ({ y, pitch, roll }) => [1.725, -1.305].flatMap(along =>
+    [-0.905, 0.905].map(across => {
+      const point = new Vector3(across, 0, along)
+        .applyEuler(new Euler(pitch, state.yaw, roll, 'YXZ')).add(new Vector3(state.x, y, state.z));
+      return point.y - grade(point.x, point.z);
+    }));
+  const level = { y: state.y, pitch: 0, roll: 0 };
+  assert.ok(Math.min(...clearances(level)) < -0.186);
+  const first = seatCityDrive(state, level, 1 / 60, grade);
+  const settled = seatCityDrive(state, undefined, 0, grade);
+  assert.ok(settled.pitch < 0 && settled.roll < 0);
+  assert.ok(Math.abs(first.pitch) < Math.abs(settled.pitch));
+  assert.ok(Math.abs(first.roll) < Math.abs(settled.roll));
+  assert.ok(Math.min(...clearances(first)) >= -1e-10);
+  assert.ok(clearances(settled).every(clearance => Math.abs(clearance) < 1e-10));
 });

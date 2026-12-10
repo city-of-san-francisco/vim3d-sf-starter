@@ -100,13 +100,13 @@ roads are terrain-draped centerlines, not navigable elevated freeway or bridge
 decks. Leave off `--game` for the standard viewer on the other scenes.
 
 **How does the car stay on the ground?** The city mode finds the loaded terrain
-cell under the car's `(x, z)` and samples the same triangulated Vim3D
-`Heightfield` that draws the ground. Add a small wheel clearance above the
-draped road surface. Move the car up immediately so it never clips into the
-road, and ease it down using elapsed seconds, including when a new tile
-arrives while the car is parked. There is no
-building/roof raycast. Where elevation isn't available yet, Y falls back to
-`0`; pass `--flat` to the viewer to use flat ground throughout.
+cells under the four tires and samples the same triangulated Vim3D
+`Heightfield` that draws the ground. Front/rear and left/right height
+differences set pitch and roll; the chassis eases toward that angle and stays
+high enough to clear the road at each tire. The car moves up immediately and
+eases down using elapsed seconds, including when a new tile arrives while
+parked. There is no building/roof raycast. Where elevation isn't available
+yet, Y falls back to `0`; pass `--flat` to use flat ground throughout.
 
 **How does geometry follow the camera?** Each render reads
 `player.getRenderCamera().getWorldPosition(...)`, after the camera inherits the
