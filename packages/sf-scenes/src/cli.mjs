@@ -2,14 +2,16 @@ import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { file } from './files.mjs';
+import { file, sceneFilename } from './files.mjs';
 import { buildScene, checkScene, sceneEntries } from './scene.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { offline: { type: 'boolean' }, flat: { type: 'boolean' }, terraform: { type: 'boolean' },
-    'bake-live': { type: 'boolean' }, check: { type: 'boolean' }, list: { type: 'boolean' } },
+    'bake-live': { type: 'boolean' }, check: { type: 'boolean' }, list: { type: 'boolean' },
+    style: { type: 'string' }, seed: { type: 'string' } },
 });
+if (values.style !== undefined && values.style !== 'ps2') throw new Error('Expected --style ps2');
 const entries = await sceneEntries();
 if (values.list) {
   console.log([...entries.keys()].join('\n'));
@@ -24,7 +26,7 @@ if (values.list) {
     if (!values.check) {
       await mkdir(file('dist/'), { recursive: true });
       await cp(file('materials/'), file('dist/materials/'), { recursive: true });
-      await writeFile(file(`dist/${name}.vim3d`), text);
+      await writeFile(file(`dist/${sceneFilename(name, values.style)}`), text);
     }
     console.log(`${name}: ${values.check ? 'checked' : 'built'}${values.offline ? ' (offline)' : ''}`);
   }

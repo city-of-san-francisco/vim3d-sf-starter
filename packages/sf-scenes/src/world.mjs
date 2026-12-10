@@ -26,13 +26,17 @@ function pathTraceCommands(settings) {
   });
 }
 
-export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, environment, ao, viewTransform, pathTracing } = {}) {
-  for (const value of [skyIntensity, sunIntensity, environment?.intensity, environment?.air, environment?.dust, environment?.ozone, ao?.radius, ao?.strength]) {
+export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, environment, ao, viewTransform, pathTracing, haze } = {}) {
+  for (const value of [skyIntensity, sunIntensity, environment?.intensity, environment?.air, environment?.dust, environment?.ozone, ao?.radius, ao?.strength, haze?.density]) {
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
       throw new Error('Scene lighting requires nonnegative finite values');
     }
   }
   if (ao?.radius === 0 || ao?.strength > 1) throw new Error('Scene AO requires positive radius and strength from 0 to 1');
+  if (haze && (!Number.isFinite(haze.density) || !Array.isArray(haze.color) || haze.color.length !== 3
+    || !haze.color.every(value => Number.isFinite(value) && value >= 0))) {
+    throw new Error('Scene haze requires a density and a nonnegative RGB triple');
+  }
   if (skyLighting !== undefined && typeof skyLighting !== 'boolean') throw new Error('Scene sky lighting must be a boolean');
   if (environment && !['nishita', 'off'].includes(environment.mode)) throw new Error('Invalid scene environment mode');
   if (viewTransform !== undefined && !['standard', 'agx'].includes(viewTransform)) throw new Error('Invalid scene view transform');
@@ -45,6 +49,7 @@ export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, 
     ...(skyIntensity !== undefined ? [`world sky intensity ${skyIntensity}`] : []),
     ...(skyLighting !== undefined ? [`world sky lighting ${skyLighting ? 'on' : 'off'}`] : []),
     ...(sunIntensity !== undefined ? [`world sun intensity ${sunIntensity}`] : []),
+    ...(haze ? [`world haze density ${haze.density}`, `world haze color ${haze.color.join(' ')}`] : []),
     ...(environment ? [`world environment ${environment.mode}`] : []),
     ...(environment?.intensity !== undefined ? [`world environment intensity ${environment.intensity}`] : []),
     ...(environment?.air !== undefined ? [`world environment air ${environment.air}`] : []),

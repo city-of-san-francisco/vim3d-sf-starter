@@ -141,6 +141,20 @@ const ZERO = [0, 0, 0];
  * Negative rx swings a downward limb forward (+Z); positive rx swings it back (-Z).
  */
 export const POSES = {
+  'picnic-seat': {
+    torso: [5, 0, 2], head: [-3, 5, -4],
+    shoulderL: [-22, 0, 12], elbowL: [-43, -12, -14],
+    shoulderR: [-24, 0, -13], elbowR: [-64, 15, 18],
+    hipL: [-89, 47, 3], kneeL: [6, 0, -90], ankleL: [4, -5, 4],
+    hipR: [-82, -48, -3], kneeR: [6, 0, 96], ankleR: [2, 7, -3],
+  },
+  'jog-stride': {
+    pelvis: [3, 7, 0], torso: [13, -12, 2], head: [-10, 5, 0],
+    shoulderL: [-32, 0, 9], elbowL: [-88, 0, -6],
+    shoulderR: [33, 0, -9], elbowR: [-86, 0, 6],
+    hipL: [26, 0, 4], kneeL: [69, 0, 0], ankleL: [-25, 0, 0],
+    hipR: [-47, 0, -4], kneeR: [28, 0, 0], ankleR: [18, 0, 0],
+  },
   idle: {
     pelvis: [0, 8, -2],
     torso: [2, -10, 2],

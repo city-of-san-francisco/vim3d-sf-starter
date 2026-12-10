@@ -81,7 +81,7 @@ export const characterLayers = {
       const sampler = heightfield ? heightSampler(heightfield) : null;
       const baseY = options.baseY ?? (sampler ? (sampler.sampleHeight(position[0], position[1]) ?? 0) : 0);
       const { meshes } = buildCharacter({ ...options, id: options.id ?? id ?? options.archetype ?? 'character', baseY });
-      return { meshes, sources: [] };
+      return { meshes: meshes.map(mesh => ({ ...mesh, fixedCharacter: true })), sources: [] };
     },
   },
   'gen:character-lineup': {
@@ -102,7 +102,7 @@ export const characterLayers = {
           ? buildPlazaStage({ ...stageOpts, baseY: options.baseY ?? 0 })
           : buildNeutralStage({ ...stageOpts, baseY: options.baseY ?? 0 });
       }
-      return { meshes: [...stageMeshes, ...meshes], sources: [] };
+      return { meshes: [...stageMeshes, ...meshes.map(mesh => ({ ...mesh, fixedCharacter: true }))], sources: [] };
     },
   },
 };

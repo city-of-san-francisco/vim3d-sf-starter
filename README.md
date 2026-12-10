@@ -58,6 +58,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | Scene or group | What it demonstrates |
 | --- | --- |
 | `alamo-square`, `alamo-square-street`, `alamo-square-hf0` | Footprints, Victorian façades, street trees, parcels, parks, and local cameras |
+| `alamo-square-ps2`, `alamo-square-ps2-wide` | Cartoon sunset picnic and wide park views of the Painted Ladies |
 | `sf-neighborhoods` | Analysis Neighborhood fills, styled regions, and shared outlines |
 | `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/roads/trees/water/footprints overlays in the park |
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
@@ -102,6 +103,30 @@ For stills with the same DataSF geometry included, bake the bounded layers at sc
 pnpm scene frontier-tower --bake-live
 pnpm render dist/frontier-tower.vim3d --fps 24 --frames 0-192:48 --out dist/frontier-stills
 ```
+
+### Alamo Square: PS2-style sunset
+
+```sh
+pnpm scene alamo-square-ps2 alamo-square-ps2-wide
+pnpm render dist/alamo-square-ps2.vim3d --ps2 --out dist/alamo-picnic
+pnpm render dist/alamo-square-ps2-wide.vim3d --ps2 --out dist/alamo-park
+ffmpeg -i packages/sf-scenes/dist/alamo-picnic/shot-0001.png -vf scale=iw*2:ih*2:flags=neighbor -frames:v 1 alamo-picnic.png
+```
+
+This recipe fetches six bounded DataSF footprint extrudes when built and adds authored façades. Use `--offline` for approximate rectangular shells. Park elevations and the compressed downtown skyline are illustrative, not survey geometry.
+
+### PS2 style and procedural characters in other scenes
+
+```sh
+pnpm scene civic-center embarcadero --style ps2
+pnpm render dist/civic-center.ps2.vim3d --ps2 --out dist/civic-ps2
+```
+
+Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag writes `<scene>.ps2.vim3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.vim3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
+
+Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
+
+**Vim3D CLI gap (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 
 The architectural city selects each lot's window profile from `layerOptions.lots.attributesByLot` (explicit `windowStyle`, then `zone`, then seeded position). Its scene declares a Nishita environment and Cycles bounce/clamp settings for the [Vim3D Blender renderer](https://www.npmjs.com/package/@vim3d/blender):
 

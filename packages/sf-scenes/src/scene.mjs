@@ -1,11 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { populateCharacters } from './characters/population.mjs';
 import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
 import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
+import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { sourceRequest } from './sources.mjs';
 import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
@@ -32,7 +34,11 @@ export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
   if (entry.landmark) return buildLandmarkScene(name, options);
   const { offline, flat, terraform, fetchTile } = options;
-  const bakeLive = Boolean(options.bakeLive ?? options['bake-live']) && !offline;
+  const customSunset = entry.config?.look === 'ps2-sunset';
+  const ps2 = customSunset || options.style === 'ps2' || entry.config?.look === 'ps2';
+  const terrainStreams = !flat && (entry.config?.terrain?.bridgeApproaches || entry.config?.terrain?.shoreline);
+  const bakeLive = Boolean(options.bakeLive ?? options['bake-live']
+    ?? (entry.config?.bakeDataOnLoad || (ps2 && entry.config && !terrainStreams))) && !offline;
   if (name === neighborhoods) {
     if (bakeLive) throw new Error('--bake-live is not supported for sf-neighborhoods');
     const scene = file(`scenes/${name}.vim3d`);
@@ -50,7 +56,8 @@ export async function buildScene(name, entry, options = {}) {
       }
     }
     const commands = offline ? [] : neighborhoodTileCommands({ ...cityTerrainExtent, origin, style, terrain });
-    return withLiveTiles(await readFile(scene, 'utf8'), commands);
+    const text = await readFile(scene, 'utf8');
+    return withLiveTiles(ps2 ? [text.trimEnd(), ...ps2WorldCommands(origin, { haze: false }), ''].join('\n') : text, commands);
   }
 
   const { config, graph, target } = entry;
@@ -70,6 +77,7 @@ export async function buildScene(name, entry, options = {}) {
         const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
         terrain = await execute(graph, materials, {
           config, base: target, exaggeration: 1, terraform, fetchTile, offline: !bakeLive, includeLive: true,
+          fetchPage: options.fetchPage,
         });
         vectorTerrain = { grid: terrain.ground.descriptor };
       }
@@ -78,9 +86,10 @@ export async function buildScene(name, entry, options = {}) {
       console.warn(`${name}: terrain unavailable; generating flat scene (${error.message})`);
     }
   }
-  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, { target, offline: !bakeLive, includeLive: !offline }))
+  const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, {
+    target, offline: !bakeLive, includeLive: !offline, fetchPage: options.fetchPage,
+  }))
     .scenes.values()].flat();
-  const meshes = uniqueMeshNames(layers.flatMap(layer => layer.meshes));
   const [w, s, e, n] = mapFrame(config).bounds;
   const width = e - w, depth = n - s, size = Math.max(width, depth);
   const [x, z] = [(e + w) / 2, -(n + s) / 2];
@@ -90,6 +99,7 @@ export async function buildScene(name, entry, options = {}) {
     // A near plane in proportion to the district: surfaces a few centimetres apart stay apart from the overview.
     znear: Math.min(2, Math.max(0.1, size / 400)),
     ...config.cameras?.[target],
+    ...(ps2 && config.ps2Cameras?.[target]),
   };
   if (terrain && !config.terrain.shoreline && !config.terrain.bridgeApproaches) {
     const y = terrain.ground.sampleHeight(camera.target[0], camera.target[2]) ?? 0;
@@ -98,19 +108,31 @@ export async function buildScene(name, entry, options = {}) {
       camera[key] = [x, height + y, z];
     }
   }
+  const preset = customSunset ? ps2Sunset : undefined;
   const world = venueWorld({
-    ...config, world: { ...config.world, ...config.sceneWorlds?.[target],
+    ...config, world: { ...preset?.world, ...config.world, ...config.sceneWorlds?.[target],
       ...(terrain && !config.terrain.bridgeApproaches && { elevationM: terrain.datumM }) },
   });
   const { commands, datasets } = offline ? { commands: [], datasets: [] }
     : districtTileCommands(graph, target, config.origin, vectorTerrain);
   const liveCommands = bakeLive ? [] : commands;
+  const visibleLayers = ps2 ? layers.map(layer => ({
+    ...layer, meshes: layer.meshes.filter(mesh => !mesh.fixedCharacter),
+  })) : layers;
+  const crowd = ps2 && !liveCommands.length ? populateCharacters(visibleLayers, {
+    ...config.ps2Population,
+    seed: options.seed ?? config.seed ?? graph.name,
+    sampleHeight: terrain?.ground.sampleHeight,
+  }).meshes : [];
+  const baseMeshes = visibleLayers.flatMap(layer => layer.meshes);
+  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd]);
   const sources = [...datasets].map(id => {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
-    assetRoot: '.', commands: worldCommands(world, config.sceneLighting?.[target]),
+    assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, { elevationM: world.elevationM })
+      : worldCommands(world, { ...preset?.lighting, ...config.sceneLighting?.[target] }),
   }, materials), liveCommands);
 }
 

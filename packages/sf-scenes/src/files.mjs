@@ -3,6 +3,7 @@ import { sep } from 'node:path';
 
 const root = new URL('../', import.meta.url);
 export const file = path => new URL(path, root);
+export const sceneFilename = (name, style) => `${name}${style === 'ps2' ? '.ps2' : ''}.vim3d`;
 export const readJson = async url => JSON.parse(await readFile(url, 'utf8'));
 export const vim3dPath = (path, separator = sep) => path.split(separator).join('/');
 

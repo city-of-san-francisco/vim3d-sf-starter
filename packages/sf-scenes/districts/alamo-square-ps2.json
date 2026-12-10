@@ -1,0 +1,21 @@
+{
+  "name": "San Francisco — Alamo Square at sunset",
+  "graph": true,
+  "bbox": [-122.4336, 37.77585, -122.43215, 37.77672],
+  "origin": [-122.4327, 37.7762],
+  "heightScale": 1,
+  "bakeDataOnLoad": true,
+  "look": "ps2-sunset",
+  "seed": "alamo-picnic-131",
+  "ps2Population": {
+    "bounds": [-51, -30, -18, 23],
+    "maxCharacters": 48,
+    "areaPerCharacter": { "lawn": 48, "path": 6 },
+    "picnicChance": 0.8,
+    "picnicDogs": true
+  },
+  "cameras": {
+    "district": { "name": "Picnic", "position": [-46.92, 6.95, 6.605], "target": [0.0024, 3.9, -6.1], "fovy": 42 },
+    "scene-wide": { "name": "Park", "position": [-58.726, 10.15, 12.853], "target": [1.27, 8.5, -4.76], "fovy": 42 }
+  }
+}

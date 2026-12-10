@@ -9,6 +9,9 @@
   "groundColor": "#8c928d",
   "groundMaterial": "sidewalk",
   "landmarks": { "ferry-building": { "lod": 3 } },
+  "ps2Cameras": {
+    "district": { "name": "Ferry-Plaza", "position": [12, 7, 15], "target": [89, 17, -83], "znear": 0.25, "fovy": 50 }
+  },
   "cameras": {
     "district": { "name": "Embarcadero-Plaza", "position": [-95, 78, 88], "target": [48, 12, -48], "fovy": 50, "znear": 1 }
   }
