@@ -1,24 +1,25 @@
 import { Heightfield } from '@vim3d/core';
 import { createExtrudeGeometry, createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
 import { readTerrarium } from '@vim3d/tiles';
-import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import { Color, Float32BufferAttribute, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cityDriveBbox, cityDriveBounds, cityDriveOrigin } from './city-drive-config.mjs';
+import { createCityDriveMaterials, groundTileSize, roadTileSize, tileUVs } from './city-drive-materials.mjs';
 import { driveTileKey, streamDriveTiles } from './city-drive-tiles.mjs';
 import { terrariumUrl } from './dem.mjs';
-import { extent, localProjection } from './geometry.mjs';
+import { clipSegment, extent, localProjection } from './geometry.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { buildLayers } from './layers.mjs';
 import { buildRibbons } from './map-features.mjs';
 import { loadDataSf, sources } from './sources.mjs';
 
 const projection = localProjection(cityDriveOrigin);
+const project = coordinate => projection.scene(projection.eastNorth(coordinate));
 const [lon, lat] = cityDriveOrigin;
 const buildingsId = 'building-footprints';
 const streetsId = 'street-centerlines';
 const groundColor = new Color('#a89972');
 const waterColor = new Color('#4d8589');
-const buildingColors = ['#c5b79c', '#ded0b8', '#c4a48c', '#a8afb0', '#b0ac9e'].map(color => new Color(color));
 const streetLift = 0.055;
 const wheelClearance = streetLift + 0.025;
 
@@ -50,8 +51,8 @@ export async function readDriveTile({ bounds }, signal, flat, {
   };
 }
 
-const meshGeometry = ({ positions, indices, uvs, normals, smooth }) =>
-  createMeshGeometry(positions, indices, uvs, normals, smooth);
+const meshGeometry = ({ positions, indices, normals, smooth }, tileSize, wallVertices) =>
+  createMeshGeometry(positions, indices, tileUVs(positions, tileSize, wallVertices), normals, smooth);
 
 function colorize(geometry, colorAt) {
   const positions = geometry.getAttribute('position');
@@ -59,6 +60,51 @@ function colorize(geometry, colorAt) {
   for (let i = 0; i < positions.count; i++) colorAt(positions.getY(i)).toArray(colors, i * 3);
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return geometry;
+}
+
+function groundMaterial(geometry, terrain, materials) {
+  const submerged = y => terrain && y + terrain.datum <= 0.15;
+  colorize(geometry, y => submerged(y) ? waterColor : groundColor);
+  if (!terrain) return materials.ground;
+
+  const land = [], water = [];
+  const positions = geometry.getAttribute('position');
+  const indices = geometry.index.array;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2];
+    (submerged(positions.getY(a)) && submerged(positions.getY(b)) && submerged(positions.getY(c))
+      ? water : land).push(a, b, c);
+  }
+  if (!land.length) return materials.water;
+  if (!water.length) return materials.ground;
+  geometry.setIndex(land.concat(water));
+  geometry.addGroup(0, land.length, 0);
+  geometry.addGroup(land.length, water.length, 1);
+  return [materials.ground, materials.water];
+}
+
+function streetPolylines(streets, bounds) {
+  return streets.flatMap(({ geometry }) => {
+    const lines = geometry?.type === 'LineString' ? [geometry.coordinates]
+      : geometry?.type === 'MultiLineString' ? geometry.coordinates : [];
+    return lines.flatMap(line => {
+      const points = line.map(project);
+      const parts = [];
+      let part;
+      for (let i = 1; i < points.length; i++) {
+        const segment = clipSegment(points[i - 1], points[i], bounds);
+        if (!segment) {
+          part = undefined;
+          continue;
+        }
+        const [start, end] = segment;
+        const last = part?.at(-1);
+        if (!last || Math.hypot(last[0] - start[0], last[1] - start[1]) > 1e-6) parts.push(part = [start]);
+        part.push(end);
+      }
+      return parts;
+    });
+  });
 }
 
 function batches(parent, parts, material) {
@@ -80,11 +126,10 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
   const sampler = groundSampler({ columns, rows, origin: [west, south],
     spacing: [(east - west) / (columns - 1), (north - south) / (rows - 1)], heights: grid.heights });
   const heightAt = (x, z) => field.sampleHeight(x, z);
-  const elevation = meshGeometry(field.mesh());
+  const elevation = meshGeometry(field.mesh(), groundTileSize);
   const tile = new Group();
   tile.name = `drive-tile-${key}`;
-  tile.add(new Mesh(colorize(elevation, y => terrain && y + terrain.datum <= 0.15 ? waterColor : groundColor),
-    materials.ground));
+  tile.add(new Mesh(elevation, groundMaterial(elevation, terrain, materials)));
 
   const frameBounds = [west, -north, east, -south];
   const features = buildings.flatMap(feature => {
@@ -93,7 +138,7 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
       : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
     return polygons.flatMap(coordinates => {
       const first = coordinates[0]?.[0];
-      if (!first || driveTileKey(...projection.scene(projection.eastNorth(first))) !== key) return [];
+      if (!first || driveTileKey(...project(first)) !== key) return [];
       return [{ ...feature, geometry: { type: 'Polygon', coordinates } }];
     });
   });
@@ -101,33 +146,38 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
     layer: { kind: 'buildings', source: buildingsId, fallbackHeightM: 8, color: '#c5b79c' },
     features, source: sources[buildingsId],
   }], {}, undefined, { ground: false });
-  const walls = shells.map(({ geometry, foundation, center, feature }) => {
+  const buildingBatches = new Map();
+  const footprints = new Set();
+  for (const { geometry, foundation, center, feature } of shells) {
+    footprints.add(foundation.rings);
     // Extend the foundation to the lowest sampled point; roofs stay level on slopes.
     const bottom = sampler.footprintBase(foundation.rings[0]) ?? heightAt(...center) ?? 0;
-    const mesh = geometry.primitive === 'extrude'
-      ? createExtrudeGeometry(geometry.footprint, geometry.height, geometry.base)
-      : meshGeometry(geometry);
+    const { material, tileSize } = materials.buildingFor(features[feature.index].properties[sources[buildingsId].id]);
+    let mesh;
+    if (geometry.primitive === 'extrude') {
+      mesh = createExtrudeGeometry(geometry.footprint, geometry.height, geometry.base);
+      const uvs = tileUVs(mesh.getAttribute('position').array, tileSize, mesh.groups[0].count);
+      mesh.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+    } else {
+      mesh = meshGeometry(geometry, tileSize, geometry.indices ? 0 : geometry.positions.length / 3);
+    }
     mesh.translate(0, bottom - foundation.base, 0);
-    const color = buildingColors[Number(features[feature.index].properties[sources[buildingsId].id]) % buildingColors.length]
-      ?? buildingColors[0];
-    return colorize(mesh, () => color);
-  });
-  batches(tile, walls, materials.building);
+    if (!buildingBatches.has(material)) buildingBatches.set(material, []);
+    buildingBatches.get(material).push(mesh);
+  }
+  for (const [material, parts] of buildingBatches) batches(tile, parts, material);
 
   const ribbons = buildRibbons({ id: streetsId, source: sources[streetsId], features: streets },
     { origin: cityDriveOrigin, bounds: frameBounds }, { color: '#6c6870', widthM: 9 }, {});
   const roads = ribbons.map(({ geometry }) => sampler.drapeSurface(geometry, streetLift)).filter(Boolean);
-  batches(tile, roads.map(meshGeometry), materials.road);
-  return { tile, heightAt, warnings, terrainLoaded: Boolean(terrain) };
+  batches(tile, roads.map(road => meshGeometry(road, roadTileSize)), materials.road);
+  const minimap = { bounds, streets: streetPolylines(streets, bounds), buildings: [...footprints] };
+  return { tile, heightAt, warnings, terrainLoaded: Boolean(terrain), minimap };
 }
 
 export function createCityDriveWorld(scene, { radius, flat, onChange, onError }) {
-  const materials = {
-    ground: new MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-    building: new MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-    road: new MeshStandardMaterial({ color: '#6c6870', roughness: 1, polygonOffset: true,
-      polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-  };
+  let disposed = false;
+  const materials = createCityDriveMaterials({ onChange: () => { if (!disposed) onChange?.(); } });
   const layer = new Group();
   layer.name = 'city-drive-tiles';
   scene.add(layer);
@@ -149,6 +199,9 @@ export function createCityDriveWorld(scene, { radius, flat, onChange, onError })
   const [west, south, east, north] = cityDriveBounds;
   return {
     update: cells.update,
+    *minimapTiles() {
+      for (const { minimap } of cells.values()) yield minimap;
+    },
     get status() {
       return { loaded: cells.size, pending: cells.pending,
         degraded: layer.children.filter(tile => cells.get(tile.name.slice('drive-tile-'.length))?.warnings.length).length };
@@ -160,9 +213,10 @@ export function createCityDriveWorld(scene, { radius, flat, onChange, onError })
       return y == null ? 0 : y + wheelClearance;
     },
     dispose() {
+      disposed = true;
       cells.dispose();
       layer.removeFromParent();
-      for (const material of Object.values(materials)) material.dispose();
+      materials.dispose();
     },
   };
 }

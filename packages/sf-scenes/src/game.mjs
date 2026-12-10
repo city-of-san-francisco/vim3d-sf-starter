@@ -6,9 +6,10 @@ import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { createCityDriveWorld } from './city-drive-world.mjs';
 import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
+import { createMinimap } from './game-minimap.mjs';
 import { citySurface } from './game-surface.mjs';
 
-const canvas = document.querySelector('canvas');
+const canvas = document.querySelector('#world');
 const ride = document.querySelector('#ride');
 const camera = document.querySelector('#camera');
 const reset = document.querySelector('#reset');
@@ -56,7 +57,7 @@ async function start() {
   const scene = value(fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts()) }));
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
-  const renderer = new WebGLRenderer({ canvas, antialias: false });
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
   const player = new Vim3DPlayer(scene, {
     renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
@@ -71,6 +72,9 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined;
   const surface = world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  const minimap = createMinimap(document.querySelector('#minimap'), {
+    span: world ? Math.min(480, streaming.radius * 2) : undefined,
+  });
   let state, request, last, chassis;
   const pressed = new Set();
   const motion = {
@@ -88,6 +92,7 @@ async function start() {
   }
 
   function resetCar() {
+    minimap.resetTrail();
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
     if (world) chassis = seatCityDrive(state, undefined, 0, surface);
@@ -106,9 +111,8 @@ async function start() {
   }
 
   function resize() {
-    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    const height = Math.min(480 / Math.max(aspect, 0.01), 270);
-    renderer.setSize(Math.max(1, Math.round(height * aspect)), Math.max(1, Math.round(height)), false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), false);
     player.redraw();
   }
 
@@ -138,6 +142,7 @@ async function start() {
 
   function changeMode() {
     const driving = ride.value === 'coastal-convertible';
+    minimap.resetTrail();
     if (request !== undefined) cancelAnimationFrame(request);
     request = undefined;
     last = undefined;
@@ -201,19 +206,26 @@ async function start() {
     reset.blur();
   }, { signal });
 
-  if (world) {
-    const point = new Vector3();
-    tiles.hidden = false;
-    player.addRenderHook({ beforeRender() {
-      const active = player.getRenderCamera();
-      if (!active) return;
-      active.getWorldPosition(point);
+  const point = new Vector3(), direction = new Vector3();
+  if (world) tiles.hidden = false;
+  player.addRenderHook({ beforeRender() {
+    const active = player.getRenderCamera();
+    if (!active) return;
+    active.getWorldPosition(point);
+    if (world) {
       world.update(point.x, point.z);
       const { loaded, pending, degraded } = world.status;
       tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
         + (degraded ? ` · ${degraded} partial` : '');
-    } });
-  }
+    }
+    if (ride.value === 'coastal-convertible' && !state) return;
+    active.getWorldDirection(direction);
+    if (Math.hypot(direction.x, direction.z) < 1e-6) {
+      direction.setFromMatrixColumn(active.matrixWorld, 1);
+    }
+    minimap.draw(root.visible ? state : { x: point.x, z: point.z, yaw: Math.atan2(direction.x, direction.z) },
+      route.spawn, world?.minimapTiles(), renderer.getPixelRatio());
+  } });
   notice();
   resize();
   changeMode();
