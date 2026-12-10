@@ -190,7 +190,7 @@ async function start() {
   resize();
   changeMode();
   if (!route.bridge) player.addRenderHook({ beforeRender() {
-    if (!root.visible || state.speed) return;
+    if (!state || !root.visible || state.speed) return;
     const y = surface(state.x, state.z);
     if (y === undefined || y === state.y) return;
     root.position.y = state.y = y;
