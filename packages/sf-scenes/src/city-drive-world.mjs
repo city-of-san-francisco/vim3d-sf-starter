@@ -87,12 +87,15 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
     materials.ground));
 
   const frameBounds = [west, -north, east, -south];
-  const features = buildings.filter(({ geometry }) => {
-    const first = geometry?.type === 'Polygon' ? geometry.coordinates[0]?.[0]
-      : geometry?.type === 'MultiPolygon' ? geometry.coordinates[0]?.[0]?.[0] : null;
-    if (!first) return false;
-    const point = projection.scene(projection.eastNorth(first));
-    return driveTileKey(...point) === key;
+  const features = buildings.flatMap(feature => {
+    const { geometry } = feature;
+    const polygons = geometry?.type === 'Polygon' ? [geometry.coordinates]
+      : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
+    return polygons.flatMap(coordinates => {
+      const first = coordinates[0]?.[0];
+      if (!first || driveTileKey(...projection.scene(projection.eastNorth(first))) !== key) return [];
+      return [{ ...feature, geometry: { type: 'Polygon', coordinates } }];
+    });
   });
   const shells = buildLayers({ heightScale: 1 }, projection, frameBounds, [{
     layer: { kind: 'buildings', source: buildingsId, fallbackHeightM: 8, color: '#c5b79c' },

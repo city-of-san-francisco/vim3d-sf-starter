@@ -114,6 +114,29 @@ test('the car samples the rendered terrain; roads drape and crossing shells belo
   }
 });
 
+test('each part of a multipart footprint is only rendered by its owning tile', () => {
+  const { wgs84 } = localProjection(cityDriveOrigin);
+  const rectangle = (west, east) => [[[west, 20], [east, 20], [east, 40], [west, 40], [west, 20]].map(wgs84)];
+  const building = { type: 'Feature', properties: { sf16_bldgid: '15', hgt_median_m: '8' },
+    geometry: { type: 'MultiPolygon', coordinates: [rectangle(315, 330), rectangle(350, 365)] } };
+  const material = new MeshStandardMaterial();
+  const materials = { ground: material, building: material, road: material };
+  const data = { buildings: [building], streets: [], terrain: null, warnings: [] };
+  const west = buildDriveTile({ key: '0/0', bounds: [0, 0, 320, 320] }, data, materials).tile;
+  const east = buildDriveTile({ key: '1/0', bounds: [320, 0, 640, 320] }, data, materials).tile;
+  const roofAt = (tile, x) => new Raycaster(new Vector3(x, 20, 30), new Vector3(0, -1, 0))
+    .intersectObject(tile, true).some(({ point }) => point.y > 0);
+  try {
+    assert.ok(roofAt(west, 325));
+    assert.ok(!roofAt(east, 325));
+    assert.ok(roofAt(east, 355));
+    assert.ok(!roofAt(west, 355));
+  } finally {
+    for (const mesh of [...west.children, ...east.children]) mesh.geometry.dispose();
+    material.dispose();
+  }
+});
+
 test('vertical easing tracks actual elapsed time and settles without overshooting', () => {
   let y = 0;
   for (let i = 0; i < 6; i++) y = easeCityDriveHeight(y, 8, 1 / 60);
