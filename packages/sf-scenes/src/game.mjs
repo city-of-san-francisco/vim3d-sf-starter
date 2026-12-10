@@ -144,6 +144,7 @@ async function start() {
     help.textContent = driving ? 'WASD or arrows · Space brakes · 1–5 cameras · R resets'
       : 'WASD flies · Drag to orbit · Scroll to zoom';
     if (driving) {
+      controls.reset();
       player.pause();
       if (!state) resetCar();
       selectCamera();
