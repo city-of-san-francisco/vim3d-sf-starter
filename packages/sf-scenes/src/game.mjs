@@ -3,8 +3,9 @@ import { Vim3DPlayer, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs'
 import { ElevationSources } from '@vim3d/tiles';
 import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
-import { Color, Group, Raycaster, Vector3, WebGLRenderer } from 'three';
+import { Color, Group, WebGLRenderer } from 'three';
 import { advanceDrive, bridgeSurface, CAR_CAMERAS } from './driving.mjs';
+import { citySurface } from './game-surface.mjs';
 
 const canvas = document.querySelector('canvas');
 const ride = document.querySelector('#ride');
@@ -45,17 +46,6 @@ function makeCar(graph) {
   return { root, adapter };
 }
 
-function citySurface(player) {
-  const ground = player.adapter.getObject('/obj/district-ground');
-  if (!ground) throw new Error('No district ground surface in the scene');
-  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 2000);
-  return (x, z) => {
-    ray.ray.origin.set(x, 1000, z);
-    const hit = ray.intersectObject(ground, true)[0];
-    return hit && hit.point.y + 0.06;
-  };
-}
-
 async function start() {
   const [payload, { route, rig }] = await Promise.all([json('/scene.json'), json('/game.json')]);
   if ('diagnostics' in payload) value(payload);
@@ -75,7 +65,7 @@ async function start() {
   const { root, adapter } = makeCar(rig);
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
-  const surface = route.bridge ? bridgeSurface(route.bridge) : citySurface(player);
+  const surface = route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter);
   let state, request, last;
   const pressed = new Set();
   const motion = {
@@ -195,6 +185,13 @@ async function start() {
   notice();
   resize();
   changeMode();
+  if (!route.bridge) player.addRenderHook({ beforeRender() {
+    if (!root.visible || state.speed) return;
+    const y = surface(state.x, state.z);
+    if (y === undefined || y === state.y) return;
+    root.position.y = state.y = y;
+    root.updateMatrixWorld(true);
+  } });
   const detachTiles = attachTileBuilders(player, scene, builders, { signal, onError: error => notice(String(error)) });
   addEventListener('pagehide', event => {
     if (event.persisted) return;

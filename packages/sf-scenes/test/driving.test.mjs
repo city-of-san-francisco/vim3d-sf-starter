@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { Group, Mesh, PlaneGeometry } from 'three';
 import { advanceDrive, bridgeSurface, CAR_CAMERAS } from '../src/driving.mjs';
 import { carRigSource, driveRoute } from '../src/game-rig.mjs';
+import { citySurface } from '../src/game-surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 
 test('convertible accelerates, follows the surface, steers, brakes and reverses', () => {
@@ -38,6 +40,29 @@ test('bridge route starts on the generated road and prevents driving off the dec
   const frame = checkScene(name, await buildScene(name, entries.get(name), { offline: true }));
   assert.ok(frame.objects.some(({ path }) => path.endsWith('/golden-gate--road')));
   assert.ok(frame.objects.some(({ path }) => path.endsWith('/golden-gate--road-lines')));
+});
+
+test('city driving follows streamed road ribbons instead of sinking to the district ground', () => {
+  const scene = new Group();
+  const plane = (name, size, y) => {
+    const object = new Mesh(new PlaneGeometry(size, size));
+    object.name = name;
+    object.rotation.x = -Math.PI / 2;
+    object.position.y = y;
+    scene.add(object);
+    return object;
+  };
+  plane('/obj/district-ground', 20, 0.45).updateMatrixWorld();
+  plane('building-1--roof', 10, 3).updateMatrixWorld();
+  const surface = citySurface({ scene, getObject: name => scene.getObjectByName(name) });
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} ≠ ${expected}`);
+  near(surface(0, 0), 0.51);
+  const road = plane('street-market--seg-1', 10, 0.9);
+  near(surface(0, 0), 0.96);
+  near(surface(8, 8), 0.51);
+  road.removeFromParent();
+  near(surface(0, 0), 0.51);
+  assert.equal(surface(11, 11), undefined);
 });
 
 test('all five Vim3D cameras move and turn with the authored car rig', () => {
