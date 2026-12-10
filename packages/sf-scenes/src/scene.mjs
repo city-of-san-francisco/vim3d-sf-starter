@@ -120,6 +120,7 @@ export async function buildScene(name, entry, options = {}) {
     ...layer, meshes: layer.meshes.filter(mesh => !mesh.fixedCharacter),
   })) : layers;
   const crowd = ps2 && !liveCommands.length ? populateCharacters(visibleLayers, {
+    ...config.ps2Population,
     seed: options.seed ?? config.seed ?? graph.name,
     sampleHeight: terrain?.ground.sampleHeight,
   }).meshes : [];

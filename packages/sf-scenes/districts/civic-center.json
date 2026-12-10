@@ -67,6 +67,14 @@
       "color": "#dabc81"
     }
   ],
+  "seed": "civic-plaza-3",
+  "ps2Population": {
+    "bounds": [-67, -54, 38, 55],
+    "maxCharacters": 48,
+    "areaPerCharacter": { "lawn": 110, "path": 45, "plaza": 125 },
+    "picnicChance": 0,
+    "dogChance": 0
+  },
   "ps2Cameras": {
     "district": { "name": "Civic-Plaza", "position": [22, 9, 27], "target": [-87, 21, -6], "znear": 0.25, "fovy": 50 }
   },

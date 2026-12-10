@@ -23,6 +23,10 @@ test('PS2 Alamo Square variants share the scene and have distinct cameras', asyn
     assert.ok(frame.world.haze.density > 0);
     assert.doesNotMatch(text, /source:tiles/);
     assert.ok(paths.every(path => !/^\/obj\/(nina|lea|jogger|corgi|blanket|cups)--/.test(path)));
+    const mats = paths.filter(path => /^\/obj\/mat-\d+--check-0$/.test(path));
+    assert.ok(mats.length >= 3);
+    for (const mat of mats) assert.ok(paths.includes(mat.replace('mat-', 'cups-').replace('check-0', 'paper')));
+    assert.ok(paths.some(path => /^\/obj\/ped-\d+--fur$/.test(path)));
     crowds.push(paths.filter(path => /^\/obj\/(ped|mat|cups)-/.test(path)));
     cameras.push(text.match(/view camera (\w+)/)[1]);
   }

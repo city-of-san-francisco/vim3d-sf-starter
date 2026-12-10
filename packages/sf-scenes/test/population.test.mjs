@@ -34,6 +34,23 @@ test('procedural crowds are seeded, capped, separated, and grounded on the rende
   }
 });
 
+test('a district population profile concentrates a capped mix of characters on its local surfaces', () => {
+  const surfaces = [
+    { name: 'park--grass-0', geometry: surfaceMesh([square(-70, -30, -10, 30)], 0) },
+    { name: 'park--path', geometry: surfaceMesh([square(-10, -30, 10, 30)], 0) },
+    { name: 'embarcadero-plaza-concrete-apron', geometry: surfaceMesh([square(10, -30, 70, 30)], 0) },
+  ];
+  const { spawns } = populateCharacters([{ meshes: surfaces }], {
+    seed: 'city-plaza', bounds: [-25, -20, 25, 20], maxCharacters: 15,
+    areaPerCharacter: { lawn: 40, path: 40, plaza: 40 }, picnicChance: 0, dogChance: 0,
+  });
+  assert.equal(spawns.length, 15);
+  assert.ok(spawns.every(({ point: [x, z] }) => Math.abs(x) <= 25 && Math.abs(z) <= 20));
+  assert.deepEqual(new Set(spawns.filter(({ kind }) => kind === 'lawn').map(({ pose }) => pose)), new Set(['picnic-seat']));
+  assert.ok(spawns.some(({ kind, pose }) => kind === 'path' && pose === 'walk'));
+  assert.ok(spawns.some(({ kind, pose }) => kind === 'plaza' && pose === 'look-up'));
+});
+
 test('the PS2 build switch adds a crowd to existing plaza scenes without changing the default', async () => {
   const name = 'embarcadero';
   const entry = (await sceneEntries()).get(name);
