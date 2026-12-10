@@ -2,7 +2,7 @@ import { geometryObject } from './arch/building-base.mjs';
 import { facetedBox, mergeMeshes, transformMesh } from './characters/mesh.mjs';
 
 export const ps2Sunset = {
-  renderSize: [480, 270],
+  capture: { size: [480, 270], shadows: false, ambientOcclusion: false },
   lighting: { skyIntensity: 0.91, sunIntensity: 1.34, viewTransform: 'standard',
     haze: { color: [0.66, 0.32, 0.23], density: 0.0028 } },
   world: { sky: false, sun: true, timezone: 'America/Los_Angeles', datetime: '2026-09-18T18:08:00-07:00' },

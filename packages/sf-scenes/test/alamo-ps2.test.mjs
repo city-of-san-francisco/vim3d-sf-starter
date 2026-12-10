@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildCharacter, buildCorgi } from '../src/characters/index.mjs';
+import { ps2Sunset } from '../src/ps2-style.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 
 test('PS2 Alamo Square variants share the scene and have distinct cameras', async () => {
@@ -11,7 +12,7 @@ test('PS2 Alamo Square variants share the scene and have distinct cameras', asyn
     const frame = checkScene(name, text);
     const paths = frame.objects.map(({ path }) => path);
     assert.equal(paths.filter(path => /^\/obj\/lady-\d+--walls$/.test(path)).length, 6);
-    for (const object of ['lady-1--roof', 'lady-6--stairs', 'city--pyramid', 'sunset', 'park--path',
+    for (const object of ['lady-1--roof', 'lady-6--stairs', 'city--pyramid', 'city--mid-0', 'city--far-0', 'sunset', 'park--path',
       'blanket--check-0', 'cups--lid', 'nina--face', 'lea--face', 'jogger--face', 'corgi--fur']) {
       assert.ok(paths.includes(`/obj/${object}`), `missing ${object}`);
     }
@@ -21,6 +22,10 @@ test('PS2 Alamo Square variants share the scene and have distinct cameras', asyn
     cameras.push(text.match(/view camera (\w+)/)[1]);
   }
   assert.deepEqual(cameras, ['Picnic', 'Park']);
+});
+
+test('the PS2 capture preset keeps flat lighting without shadow maps or AO', () => {
+  assert.deepEqual(ps2Sunset.capture, { size: [480, 270], shadows: false, ambientOcclusion: false });
 });
 
 test('the PS2 scene loads bounded DataSF footprints before serializing real extrudes', async () => {

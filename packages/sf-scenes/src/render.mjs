@@ -48,7 +48,7 @@ async function renderPs2() {
   const { renderPngs } = require('@vim3d/cli/render.js');
   const diagnostics = await renderPngs({
     count: 1, camera: name.startsWith('/') ? name : `/obj/${name}`,
-    background: compiled.view?.backgroundColor, size: ps2Sunset.renderSize,
+    background: compiled.view?.backgroundColor, ...ps2Sunset.capture,
   }, () => evaluateFrame(compiled, Number(frame), { deterministic: true }), directory, out, browser, 4);
   if (diagnostics) throw new Error(diagnostics.map(({ message }) => message).join('\n'));
 }

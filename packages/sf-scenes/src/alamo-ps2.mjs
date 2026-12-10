@@ -131,6 +131,34 @@ function park() {
 
 function skyline() {
   const { add, box, finish } = paletteMeshes('city', alamoPoint, yaw);
+  const belts = [
+    { name: 'mid', depth: -76, spacing: 6, count: 25, base: -4,
+      colors: ['#786371', '#8e7480', '#977c85'], trim: '#ad8e93' },
+    { name: 'far', depth: -112, spacing: 7, count: 26, base: -6,
+      colors: ['#967682', '#a5848b', '#b08a8b'], trim: '#bd9696' },
+  ];
+  for (const [tier, { name, depth, spacing, count, base, colors, trim }] of belts.entries()) {
+    for (let i = 0; i < count; i++) {
+      const x = (i - (count - 1) / 2) * spacing + ((i * 29) % 11) * 0.47;
+      const z = depth - ((i * 11) % 7) * 1.7;
+      const w = 4.6 + ((i * 13) % 7) * 0.52;
+      const d = 4.8 + ((i * 17) % 5) * 0.6;
+      const h = 25 + ((i * 17 + tier * 7) % 19) * 0.87 + tier * 4;
+      const tone = (i + Math.floor(i / 3)) % colors.length;
+      box(`${name}-${tone}`, colors[tone], [x, base + h / 2, z], [w, h, d]);
+      if (i % 4 !== 1) {
+        const cap = 0.7 + (i % 5) * 0.55;
+        box(`${name}-${tone}`, colors[tone], [x, base + h + cap / 2, z], [w * 0.66, cap, d * 0.72]);
+      }
+      if (tier === 0 && i % 3 !== 0) {
+        for (let y = base + h - 1.8; y > 17; y -= 1.32) {
+          for (const offset of [-0.29, 0, 0.29]) {
+            box('mid-windows', trim, [x + w * offset, y, z + d / 2 + 0.02], [w * 0.16, 0.31, 0.04]);
+          }
+        }
+      }
+    }
+  }
   for (let i = 0; i < 35; i++) {
     const x = i * 3.9 - 58 + ((i * 37) % 13) * 0.18, z = -44 - (i % 3) * 12;
     const h = 7 + ((i * 37) % 19), w = 3 + ((i * 13) % 5);
