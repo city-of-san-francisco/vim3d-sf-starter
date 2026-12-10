@@ -214,3 +214,14 @@ test('showcase character-lineup scenes compile and evaluate with all six variati
   const lineup = buildCharacterLineup(SHOWCASE_LINEUP);
   assert.equal(lineup.characters.length, 6);
 });
+
+test('PS2 lineup variants keep the studio floor and populate it procedurally', async () => {
+  const entries = await sceneEntries();
+  for (const name of ['character-lineup', 'character-lineup-closeup', 'character-lineup-rear']) {
+    const frame = checkScene(name, await buildScene(name, entries.get(name), { offline: true, style: 'ps2' }));
+    const paths = frame.objects.map(({ path }) => path);
+    assert.ok(paths.includes('/obj/studio-floor'), `${name} is missing the stage`);
+    assert.ok(paths.some(path => /^\/obj\/ped-\d+--face$/.test(path)), `${name} is missing its procedural cast`);
+    assert.ok(SHOWCASE_LINEUP.every(({ id }) => !paths.includes(`/obj/${id}--face`)));
+  }
+});

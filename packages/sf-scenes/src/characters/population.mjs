@@ -23,6 +23,7 @@ function seededRandom(seed) {
 }
 
 function surfaceKind(type, { name, material }) {
+  if (type === 'gen:character-lineup' && name === 'studio-floor') return 'plaza';
   if (type === 'geo:parks' || /^park-(?:[^-]|-grass-\d+$)/.test(name)) return 'lawn';
   if (type === 'geo:sidewalks' || /sidewalk|(?:^|[-])(?:path|walk)(?:$|-)/.test(name)) return 'path';
   if (type === 'geo:plaza-surfaces') {
@@ -85,7 +86,7 @@ function surfaceIndex(triangles) {
 function obstacle(type, mesh) {
   const { name, geometry, foundation, boundsMeters } = mesh;
   const footprint = geometry?.footprint ?? geometry?.inputs?.base?.footprint;
-  const ring = foundation?.rings?.[0] ?? footprint;
+  const ring = type === 'gen:character-lineup' ? footprint : foundation?.rings?.[0] ?? footprint;
   if (ring?.length && !(mesh.terrainTopM !== undefined && !foundation)) return { ring, bounds: extent(ring) };
   if (!/^(?:gen:character|geo:buildings|gen:buildings|landmark:)/.test(type)
     && !/^(?:lady-\d+--(?:paint|hedge|stairs)|tree-|park--trunk)/.test(name)) return;

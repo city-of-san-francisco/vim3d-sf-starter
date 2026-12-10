@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { definitionType } from '@fbp/spec';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { populateCharacters } from './characters/population.mjs';
 import { createDemLoader } from './dem.mjs';
@@ -117,8 +116,9 @@ export async function buildScene(name, entry, options = {}) {
   const { commands, datasets } = offline ? { commands: [], datasets: [] }
     : districtTileCommands(graph, target, config.origin, vectorTerrain);
   const liveCommands = bakeLive ? [] : commands;
-  const visibleLayers = ps2 ? layers.filter(({ definition }) =>
-    !definition || !/^gen:character(?:-lineup)?$/.test(definitionType(definition))) : layers;
+  const visibleLayers = ps2 ? layers.map(layer => ({
+    ...layer, meshes: layer.meshes.filter(mesh => !mesh.fixedCharacter),
+  })) : layers;
   const crowd = ps2 && !liveCommands.length ? populateCharacters(visibleLayers, {
     seed: options.seed ?? config.seed ?? graph.name,
     camera: customSunset ? config.cameras?.district ?? camera : camera,
