@@ -65,6 +65,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second, driver-height approach up Sixth Street to a conceptual sunshine mural on Frontier Tower |
+| `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
@@ -92,6 +93,8 @@ To preview the Frontier Tower mural with live building and street layers, open t
 pnpm scene frontier-tower
 pnpm run view dist/frontier-tower.vim3d
 ```
+
+Use any of the three variant names in the same commands to play a seven-second alternate view.
 
 For stills with the same DataSF geometry included, bake the bounded layers at scene load time before rendering:
 

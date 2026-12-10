@@ -121,6 +121,8 @@ test('Frontier Tower puts the sun on the Sixth Street side of its live footprint
     const distance = (dz * (position.getX(i) - 8) - dx * (position.getZ(i) - 17)) / length;
     assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the Sixth Street wall');
   }
+  for (const side of [1, 3]) assert.equal(group.getObjectByName(`frontier-tower--windows-${side}`), undefined);
+  for (const side of [2, 4]) assert.ok(group.getObjectByName(`frontier-tower--windows-${side}`));
 });
 
 test('Frontier Tower camera moves at constant eye height and looks at the mural', async () => {
@@ -137,6 +139,39 @@ test('Frontier Tower camera moves at constant eye height and looks at the mural'
     const towardMural = camera.target.map((coordinate, i) => coordinate - position[i]);
     const length = Math.hypot(...towardMural);
     direction.forEach((value, i) => assert.ok(Math.abs(value - towardMural[i] / length) < 1e-6));
+  }
+});
+
+test('Frontier Tower angles share live layers and travel at a constant rate', async () => {
+  const entries = await sceneEntries();
+  for (const shot of ['helicopter', 'street-hero', 'rooftop-rise']) {
+    const name = `frontier-tower-${shot}`;
+    const entry = entries.get(name);
+    const scene = streamScene(name, await buildScene(name, entry));
+    assert.deepEqual(tileBuilders.bindings(scene).map(({ config }) => config.idField).sort(), ['cnn', 'sf16_bldgid']);
+    const { name: cameraName, position: start, target, travel } = entry.config.cameras[entry.target];
+    const samples = [0, 0.5, 1, 1.5].map(fraction => {
+      const frame = evaluateFrame(scene, travel.seconds * scene.fps * fraction);
+      assert.equal(frame.diagnostics, undefined);
+      const { position, direction } = frame.value.cameras.find(({ path }) => path === `/obj/${cameraName}`).camera;
+      const aim = target.map((coordinate, axis) => coordinate - position[axis]);
+      direction.forEach((value, axis) => assert.ok(Math.abs(value - aim[axis] / Math.hypot(...aim)) < 1e-6));
+      return position;
+    });
+    const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]));
+    assert.ok(distance(samples[0], start) < 1e-5);
+    assert.ok(Math.abs(distance(samples[0], samples[1]) - distance(samples[1], samples[2])) < 1e-5);
+    assert.deepEqual(samples[2], samples[3]);
+    if (shot === 'helicopter') {
+      const angle = ([x, , z]) => Math.atan2(z - target[2], x - target[0]);
+      assert.ok(Math.abs(angle(samples[2]) - angle(samples[0]) - travel.orbitDegrees * Math.PI / 180) < 1e-6);
+      for (const sample of samples) {
+        assert.equal(sample[1], start[1]);
+        assert.ok(Math.abs(distance(sample, target) - distance(start, target)) < 1e-5);
+      }
+    } else {
+      assert.ok(distance(samples[2], travel.end) < 1e-6);
+    }
   }
 });
 

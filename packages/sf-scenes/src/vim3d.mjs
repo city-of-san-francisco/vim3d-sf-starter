@@ -33,12 +33,22 @@ export function serializeScene(config, meshes, camera, provenance, geo, material
   }
   lines.push(`view camera ${cameras[0].name}`, '');
   if (camera.travel) {
-    const { name, position, target, travel: { end, seconds } } = camera;
+    const { name, position, target, travel: { end, orbitDegrees, seconds } } = camera;
     const aim = `${name}-aim`;
     lines.push('add null', `name ${aim}`, `position ${tuple(target)}`);
-    for (const [i, axis] of ['tx', 'ty', 'tz'].entries()) {
-      if (position[i] === end[i]) continue;
-      lines.push(`expr /obj/${name}/${axis} "${round(position[i])} + (${round(end[i] - position[i])}) * clamp($T / ${round(seconds)}, 0, 1)"`);
+    const progress = `clamp($T / ${round(seconds)}, 0, 1)`;
+    const drive = (axis, expression) => lines.push(`expr /obj/${name}/${axis} "${expression}"`);
+    if (orbitDegrees !== undefined) {
+      const dx = position[0] - target[0], dz = position[2] - target[2];
+      const radius = round(Math.hypot(dx, dz));
+      const angle = `${round(Math.atan2(dz, dx))} + (${round(orbitDegrees)}) * $PI / 180 * ${progress}`;
+      drive('tx', `${round(target[0])} + ${radius} * cos(${angle})`);
+      drive('tz', `${round(target[2])} + ${radius} * sin(${angle})`);
+    } else {
+      for (const [i, axis] of ['tx', 'ty', 'tz'].entries()) {
+        if (position[i] === end[i]) continue;
+        drive(axis, `${round(position[i])} + (${round(end[i] - position[i])}) * ${progress}`);
+      }
     }
     lines.push(`lookat ${name} ${aim}`, '');
   }

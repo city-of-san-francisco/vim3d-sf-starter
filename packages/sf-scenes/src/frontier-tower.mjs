@@ -11,7 +11,7 @@ function walls(ring) {
     const [dx, dz] = [(nx - x) / width, (nz - z) / width];
     const normal = [direction * dz, -direction * dx];
     return {
-      width, reverseWinding: direction > 0,
+      width, along: [dx, dz], reverseWinding: direction > 0,
       distance: ([px, pz]) => (px - x) * normal[0] + (pz - z) * normal[1],
       point: (u, y, offset) => [x + u * dx + offset * normal[0], y, z + u * dz + offset * normal[1]],
     };
@@ -65,13 +65,13 @@ export function frontierTowerModel({ rings: [footprint], base, height, projectio
   const mural = faces.reduce((best, face) => face.distance(street) > 0
     && (!best || face.width > best.width) ? face : best, undefined);
   for (const [i, face] of faces.entries()) {
+    if (mural && Math.abs(face.along[0] * mural.along[0] + face.along[1] * mural.along[1]) > 0.8) continue;
     const windows = [], trim = [];
     const columns = Math.max(1, Math.round(face.width / 3.5));
     const bay = face.width / columns;
     const story = height / 16;
     for (let floor = 0; floor < 16; floor++) {
       const y = base + floor * story;
-      if (face === mural && y + story > base + height * 0.17 && y < base + height * 0.65) continue;
       for (let col = 0; col < columns; col++) {
         windows.push(rectangle(bay * (col + 0.19), y + story * 0.14, bay * 0.62, story * 0.67));
       }
