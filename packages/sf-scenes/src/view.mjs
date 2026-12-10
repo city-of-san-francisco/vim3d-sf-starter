@@ -3,19 +3,32 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createRequire } from 'node:module';
+import { basename } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
 import { file } from './files.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' },
+  port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' },
 } });
 const [scene] = positionals;
-if (positionals.length !== 1) throw new Error('Usage: pnpm run view dist/NAME.vim3d [--port PORT] [--no-open]');
+if (positionals.length !== 1) throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game] [--port PORT] [--no-open]');
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 
+const gameAssets = new Map();
+if (values.game) {
+  const { driveSetup } = await import('./game-rig.mjs');
+  const setup = driveSetup(basename(scene, '.vim3d'));
+  const { outputFiles: [bundle] } = await build({
+    entryPoints: [fileURLToPath(file('src/game.mjs'))], bundle: true, format: 'esm', write: false,
+  });
+  gameAssets.set('/', ['text/html; charset=utf-8', await readFile(file('src/game.html'))]);
+  gameAssets.set('/game.js', ['text/javascript; charset=utf-8', bundle.contents]);
+  gameAssets.set('/game.json', ['application/json; charset=utf-8', JSON.stringify(setup)]);
+}
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));
 const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
@@ -45,7 +58,14 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.writeHead(405).end();
     return;
   }
-  const asset = assets.get(incoming.url.split('?')[0]);
+  const path = incoming.url.split('?')[0];
+  const gameAsset = gameAssets.get(path);
+  if (gameAsset) {
+    const [type, body] = gameAsset;
+    outgoing.writeHead(200, { 'content-type': type }).end(body);
+    return;
+  }
+  const asset = assets.get(path);
   if (asset) {
     try {
       outgoing.writeHead(200, { 'content-type': 'image/jpeg' }).end(await readFile(asset));

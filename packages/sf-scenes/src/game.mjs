@@ -1,0 +1,205 @@
+import { evaluateFrame, fromStorageGraph } from '@vim3d/core';
+import { Vim3DPlayer, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
+import { ElevationSources } from '@vim3d/tiles';
+import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
+import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
+import { Color, Group, Raycaster, Vector3, WebGLRenderer } from 'three';
+import { advanceDrive, bridgeSurface, CAR_CAMERAS } from './driving.mjs';
+
+const canvas = document.querySelector('canvas');
+const ride = document.querySelector('#ride');
+const camera = document.querySelector('#camera');
+const reset = document.querySelector('#reset');
+const message = document.querySelector('#message');
+const speed = document.querySelector('#speed');
+const help = document.querySelector('#help');
+
+function value(result) {
+  if ('diagnostics' in result) throw new Error(result.diagnostics.map(({ message }) => message).join('\n'));
+  return result.value;
+}
+
+async function json(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Could not load ${path}: ${response.status}`);
+  return response.json();
+}
+
+function notice(text = '') {
+  message.textContent = text;
+  message.hidden = !text;
+}
+
+function makeCar(graph) {
+  const rig = value(fromStorageGraph(graph));
+  const frame = value(evaluateFrame(rig, 0));
+  const adapter = new Vim3DThreeScene();
+  adapter.applyFrameSnapshot(frame);
+  const root = new Group();
+  for (const { path, parent } of frame.objects) {
+    if (parent !== '/obj/car-rig') continue;
+    const object = adapter.getObject(path);
+    object.matrixWorldAutoUpdate = true;
+    root.add(object);
+  }
+  return { root, adapter };
+}
+
+function citySurface(player) {
+  const ground = player.adapter.getObject('/obj/district-ground');
+  if (!ground) throw new Error('No district ground surface in the scene');
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 2000);
+  return (x, z) => {
+    ray.ray.origin.set(x, 1000, z);
+    const hit = ray.intersectObject(ground, true)[0];
+    return hit && hit.point.y + 0.06;
+  };
+}
+
+async function start() {
+  const [payload, { route, rig }] = await Promise.all([json('/scene.json'), json('/game.json')]);
+  if ('diagnostics' in payload) value(payload);
+  const builders = new TileBuilders(payload.builders ? (await import(payload.builders)).default : []);
+  const elevation = new ElevationSources();
+  const scene = value(fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts()) }));
+  await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
+
+  const renderer = new WebGLRenderer({ canvas, antialias: false });
+  const player = new Vim3DPlayer(scene, {
+    renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
+    onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
+  });
+  const background = payload.view?.backgroundColor;
+  if (background) player.adapter.scene.background = new Color(...background);
+  value(player.renderFrame(0));
+  const { root, adapter } = makeCar(rig);
+  player.adapter.scene.add(root);
+  const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
+  const surface = route.bridge ? bridgeSurface(route.bridge) : citySurface(player);
+  let state, request, last;
+  const pressed = new Set();
+  const motion = {
+    KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
+    KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake',
+  };
+  for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
+
+  function drawCar() {
+    root.position.set(state.x, state.y, state.z);
+    root.rotation.y = state.yaw;
+    root.updateMatrixWorld(true);
+    speed.value = Math.round(Math.abs(state.speed) * 2.23694);
+    player.redraw();
+  }
+
+  function resetCar() {
+    state = { ...route.spawn, speed: 0, steering: 0 };
+    state.y = surface(state.x, state.z) ?? state.y;
+    pressed.clear();
+    drawCar();
+  }
+
+  function selectCamera() {
+    const choice = adapter.getCamera(`/obj/car-${camera.value}`);
+    if (!route.bridge) {
+      choice.far = 650;
+      choice.updateProjectionMatrix();
+    }
+    player.setViewCamera(choice);
+    drawCar();
+  }
+
+  function resize() {
+    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+    const height = Math.min(480 / Math.max(aspect, 0.01), 270);
+    renderer.setSize(Math.max(1, Math.round(height * aspect)), Math.max(1, Math.round(height)), false);
+    player.redraw();
+  }
+
+  function tick(now) {
+    const elapsed = last === undefined ? 0 : (now - last) / 1000;
+    last = now;
+    const held = action => [...pressed].some(code => motion[code] === action);
+    if (pressed.size || state.speed || state.steering) {
+      state = advanceDrive(state, {
+        throttle: Number(held('forward')) - Number(held('reverse')),
+        steer: Number(held('left')) - Number(held('right')),
+        brake: held('brake'),
+      }, elapsed, surface);
+      drawCar();
+    }
+    request = requestAnimationFrame(tick);
+  }
+
+  function changeMode() {
+    const driving = ride.value === 'coastal-convertible';
+    if (request !== undefined) cancelAnimationFrame(request);
+    request = undefined;
+    last = undefined;
+    pressed.clear();
+    controls.setEnabled(!driving);
+    camera.disabled = reset.disabled = !driving;
+    root.visible = driving;
+    document.querySelector('#speedometer').hidden = !driving;
+    help.textContent = driving ? 'WASD or arrows · Space brakes · 1–5 cameras · R resets'
+      : 'WASD flies · Drag to orbit · Scroll to zoom';
+    if (driving) {
+      player.pause();
+      if (!state) resetCar();
+      selectCamera();
+      request = requestAnimationFrame(tick);
+    } else {
+      player.setViewCamera(undefined);
+      player.redraw();
+      player.play();
+    }
+  }
+
+  const events = new AbortController();
+  const { signal } = events;
+  addEventListener('keydown', event => {
+    if (ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
+      || event.target.closest?.('select, button')) return;
+    if (motion[event.code]) {
+      event.preventDefault();
+      pressed.add(event.code);
+    } else if (!event.repeat && /^Digit[1-5]$/.test(event.code)) {
+      camera.value = CAR_CAMERAS[Number(event.code.at(-1)) - 1].id;
+      selectCamera();
+    } else if (event.code === 'KeyR' && !event.repeat) {
+      resetCar();
+    }
+  }, { signal });
+  addEventListener('keyup', event => pressed.delete(event.code), { signal });
+  addEventListener('blur', () => pressed.clear(), { signal });
+  addEventListener('resize', resize, { signal });
+  ride.addEventListener('change', () => {
+    changeMode();
+    ride.blur();
+  }, { signal });
+  camera.addEventListener('change', () => {
+    selectCamera();
+    camera.blur();
+  }, { signal });
+  reset.addEventListener('click', () => {
+    resetCar();
+    reset.blur();
+  }, { signal });
+
+  notice();
+  resize();
+  changeMode();
+  const detachTiles = attachTileBuilders(player, scene, builders, { signal, onError: error => notice(String(error)) });
+  addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    if (request !== undefined) cancelAnimationFrame(request);
+    events.abort();
+    detachTiles();
+    controls.dispose();
+    adapter.dispose();
+    player.dispose();
+    renderer.dispose();
+  }, { signal });
+}
+
+start().catch(error => notice(error.message));

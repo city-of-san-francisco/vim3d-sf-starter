@@ -23,6 +23,7 @@ import {
   WHEEL_STYLES,
 } from './catalog.mjs';
 import { highRoofVan } from './high-roof-van.mjs';
+import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -124,6 +125,8 @@ export function resolveVehicleSpec(options = {}) {
     spoiler,
     hoodScoop: options.hoodScoop ?? preset.hoodScoop ?? false,
     blobShadow: options.blobShadow ?? true,
+    occupants: options.occupants ?? false,
+    surfboard: options.surfboard ?? false,
     rideHeightM,
     steerDeg,
     position,
@@ -238,7 +241,7 @@ function buildWheel(add, spec, { radius, width, side, hubOffset }) {
 /* ---------- four-wheel bodies ---------- */
 
 function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
-  z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }) {
+  z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }, spec) {
   // Hull: 8-point cross-sections from tail to nose, with the classic angular shoulder chamfer.
   const section = (z, w, yb, yt) => {
     const ch = 0.05;
@@ -249,14 +252,17 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
       [wt - ch, yt, z], [-(wt - ch), yt, z], [-wt, yt - ch, z], [-w, sillY, z],
     ];
   };
-  add('paint', loftPoints([
-    section(zR, halfW * b.tailTaper, y0 + 0.1, deck - 0.1),
-    section(z1, halfW * 0.995, y0, deck),
-    section(zr0, halfW, y0, belt),
-    section(zf0, halfW, y0, belt),
-    section(z4, halfW * 0.995, y0, noseTop),
-    section(zF, halfW * b.noseTaper, y0 + 0.1, hood - 0.14),
-  ]));
+  const aft = [section(zR, halfW * b.tailTaper, y0 + 0.1, deck - 0.1), section(z1, halfW * 0.995, y0, deck)];
+  const fore = [section(z4, halfW * 0.995, y0, noseTop), section(zF, halfW * b.noseTaper, y0 + 0.1, hood - 0.14)];
+  const open = b.windows === 'open';
+  if (open) {
+    add('paint', loftPoints([...aft, section(zr0, halfW, y0, belt)]));
+    add('paint', loftPoints([section(zf0, halfW, y0, belt), ...fore]));
+    convertibleCabin(add, { halfW, y0, belt, top, zr0, zf0, zf1, bx, tx, spec },
+      { box, loftPoints, quadSlab, strut });
+  } else {
+    add('paint', loftPoints([...aft, section(zr0, halfW, y0, belt), section(zf0, halfW, y0, belt), ...fore]));
+  }
 
   // Baked lower-body shade band painted onto the rocker panels.
   for (const s of [-1, 1]) {
@@ -265,7 +271,17 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
     ], [s, 0, 0], { thickness: 0.012 }));
   }
 
-  // Greenhouse.
+  if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
+  for (const s of [-1, 1]) {
+    add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
+    const seams = b.windows === 'panel' ? [zf0 - 0.04, zf0 - 1.05] : open ? [zf0 - 0.04, zr0 + 0.06] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
+    for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
+    for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
+  }
+  buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open });
+}
+
+function buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx }) {
   const gy = belt - 0.02;
   add('paint', loftPoints([
     [[bx, gy, zr0], [bx, gy, zf0], [-bx, gy, zf0], [-bx, gy, zr0]],
@@ -284,18 +300,16 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
   for (const s of [-1, 1]) {
     const sideQuad = [[s * bx, gy, zr0], [s * bx, gy, zf0], [s * tx, top, zf1], [s * tx, top, zr1]];
     for (const u of panes) add('glass', quadSlab(sideQuad, [s, 0, 0], { u, v: [0.14, 0.86] }));
-    // Wing mirrors, door seams and handles.
-    add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
-    const seams = b.windows === 'panel' ? [zf0 - 0.04, zf0 - 1.05] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
-    for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
-    for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
   }
 
-  // Bumpers, lamps, grille, plates.
+}
+
+function buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open }) {
   const noseW = halfW * b.noseTaper;
   const tailW = halfW * b.tailTaper;
   add('chrome', box(noseW * 2.04, 0.13, 0.14, [0, y0 + 0.16, zF + 0.02]));
   add('chrome', box(tailW * 2.04, 0.13, 0.14, [0, y0 + 0.16, zR - 0.02]));
+  if (open) add('chrome', box(tailW * 1.99, 0.045, 0.03, [0, deck - 0.31, zR - 0.014]));
   const lampY = hood - 0.25;
   add('trim', box(noseW * 1.16, 0.15, 0.03, [0, lampY, zF + 0.004]));
   const quadLamps = b.lengthM > 5.2;
@@ -306,8 +320,20 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
       add('light', box(0.3, 0.14, 0.04, [s * noseW * 0.74, lampY, zF + 0.012]));
     }
     add('signal', box(0.16, 0.05, 0.03, [s * noseW * 0.74, y0 + 0.16, zF + 0.085]));
-    add('tail', box(0.36, 0.12, 0.04, [s * tailW * 0.7, deck - 0.23, zR - 0.012]));
-    add('signal', box(0.1, 0.12, 0.04, [s * (tailW * 0.7 - 0.25), deck - 0.23, zR - 0.011]));
+    if (open) {
+      for (const k of [0.60, 0.84]) {
+        const center = [s * tailW * k, deck - 0.23, zR - 0.02];
+        add('chrome', transformMesh(xDisc(0.108, 0.042, 8, [0, 0, 0]), {
+          translate: center, rotate: [0, 90, 0],
+        }));
+        add('tail', transformMesh(xDisc(0.084, 0.026, 8, [0, 0, 0]), {
+          translate: [center[0], center[1], center[2] - 0.023], rotate: [0, 90, 0],
+        }));
+      }
+    } else {
+      add('tail', box(0.36, 0.12, 0.04, [s * tailW * 0.7, deck - 0.23, zR - 0.012]));
+      add('signal', box(0.1, 0.12, 0.04, [s * (tailW * 0.7 - 0.25), deck - 0.23, zR - 0.011]));
+    }
     add('chrome', strut([s * halfW * 0.55, y0 + 0.02, zR + 0.3], [s * halfW * 0.55, y0 + 0.02, zR - 0.06], 0.035, 5));
   }
   add('plate', box(0.32, 0.13, 0.02, [0, y0 + 0.16, zF + 0.095]));
@@ -339,6 +365,7 @@ function buildCar(add, spec) {
   const bx = halfW * 0.93;
   const tx = halfW * b.roofInset * 0.93;
   const cargo = b.windows === 'cargo';
+  const open = b.windows === 'open';
   const axleOffset = cargo ? Math.min(0.04 * L, (L - b.wheelbaseM) / 2 - b.wheelRadiusM) : 0.04 * L;
   const frontZ = b.wheelbaseM / 2 + axleOffset;
   const rearZ = frontZ - b.wheelbaseM;
@@ -349,7 +376,7 @@ function buildCar(add, spec) {
     })) add(slot, geometry);
   } else {
     buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
-      z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx });
+      z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }, spec);
   }
 
   // Wheels with dark painted arches.
@@ -381,7 +408,7 @@ function buildCar(add, spec) {
   // Livery: painted-on detail geometry.
   const stripe = (x0, x1) => {
     add('accent', quadSlab([[x0, belt, zf0], [x1, belt, zf0], [x1, noseTop, z4], [x0, noseTop, z4]], [0, 1, 0], { thickness: 0.01 }));
-    add('accent', quadSlab([[x0, top, zr1], [x1, top, zr1], [x1, top, zf1], [x0, top, zf1]], [0, 1, 0], { thickness: 0.01 }));
+    if (!open) add('accent', quadSlab([[x0, top, zr1], [x1, top, zr1], [x1, top, zf1], [x0, top, zf1]], [0, 1, 0], { thickness: 0.01 }));
     add('accent', quadSlab([[x0, deck, z1], [x1, deck, z1], [x1, belt, zr0], [x0, belt, zr0]], [0, 1, 0], { thickness: 0.01 }));
   };
   const sideBand = (slot, yc, h, zA, zB) => {
@@ -429,6 +456,7 @@ function buildCar(add, spec) {
   }
 
   const roofZ = (zr1 + zf1) / 2;
+  if (open) return { footprint: [halfW, L / 2] };
   if (spec.roof === 'vinyl') {
     add('vinyl', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]], [0, 1, 0], { thickness: 0.02 }));
   } else if (spec.roof === 'taxi-sign') {
@@ -579,7 +607,8 @@ export function buildVehicle(options = {}) {
     meshes.push({
       name: `${id}--${slot}`,
       geometry: merged,
-      color: palette[slot],
+      color: palette[slot] ?? CONVERTIBLE_COLORS[slot],
+      ...(slot === 'glass' && spec.body.windows === 'open' && { opacity: 0.24 }),
       ...(MATERIAL_FINISH[slot] ?? { roughness: 0.85 }),
       center: [cx, cz],
       centerY: cy,

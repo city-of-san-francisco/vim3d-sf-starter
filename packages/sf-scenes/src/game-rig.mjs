@@ -1,0 +1,57 @@
+import { compileScene, toStorageGraph } from '@vim3d/core';
+import goldenGate from '../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
+import market from '../districts/market-street.json' with { type: 'json' };
+import { CAR_CAMERAS } from './driving.mjs';
+import { localProjection } from './geometry.mjs';
+import { serializeObjects } from './vim3d.mjs';
+import { buildVehicle } from './vehicles/vehicle.mjs';
+
+export function driveRoute(name) {
+  const project = (origin, coords) => {
+    const projection = localProjection(origin);
+    return coords.map(point => projection.scene(projection.eastNorth(point)));
+  };
+  if (name === 'golden-gate-bridge') {
+    const { props } = goldenGate.nodes.find(({ type }) => type === 'gen:bridge');
+    const origin = props.find(({ name }) => name === 'origin').value;
+    const [span] = props.find(({ name }) => name === 'options').value.sections;
+    const [start, end] = project(origin, [span.start, span.end]);
+    const dx = end[0] - start[0], dz = end[1] - start[1];
+    const length = Math.hypot(dx, dz);
+    const y = span.deck.heightM + 0.06;
+    const distance = 137;
+    const lane = span.road.laneWidthM * 0.5;
+    const x = start[0] + (distance * dx - lane * dz) / length;
+    const z = start[1] + (distance * dz + lane * dx) / length;
+    return {
+      spawn: { x, y, z, yaw: Math.atan2(dx, dz) },
+      bridge: { start, end, y, halfWidth: span.road.laneWidthM * span.road.lanesPerSide },
+    };
+  }
+  if (name === 'market-street') {
+    const [[x, z], [aheadX, aheadZ]] = project(market.origin, [[-122.4041, 37.78699], [-122.406, 37.7855]]);
+    return { spawn: { x, y: 0.51, z, yaw: Math.atan2(aheadX - x, aheadZ - z) } };
+  }
+  throw new Error('Game mode is available for golden-gate-bridge and market-street scenes');
+}
+
+export function carRigSource() {
+  const { meshes } = buildVehicle({ archetype: 'coastal-convertible', occupants: true, surfboard: true });
+  return [
+    'vim3d 2',
+    serializeObjects(meshes, {}, { root: 'car-rig' }),
+    ...CAR_CAMERAS.flatMap(({ id, position, target, up, fovy }) => [
+      'add camera', `name car-${id}`, `parent /obj/car-${id} /obj/car-rig`,
+      `position ${position.join(' ')}`, ...(up ? [`up ${up.join(' ')}`] : []),
+      `camera lookat ${target.join(' ')}`, `fovy ${fovy}`, 'znear 0.055', 'zfar 12000',
+    ]),
+    'view camera car-chase',
+  ].join('\n');
+}
+
+export function driveSetup(name) {
+  const route = driveRoute(name);
+  const rig = compileScene({ path: 'coastal-convertible.vim3d', text: carRigSource() });
+  if ('diagnostics' in rig) throw new Error(rig.diagnostics.map(({ message }) => message).join('\n'));
+  return { route, rig: toStorageGraph(rig.value) };
+}

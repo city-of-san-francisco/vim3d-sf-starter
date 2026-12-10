@@ -3,6 +3,14 @@
  * `cabin` values are fractions of the body length measured from the rear bumper.
  */
 export const BODY_STYLES = {
+  convertible: {
+    kind: 'car',
+    lengthM: 5.25, widthM: 1.98, heightM: 1.43,
+    wheelbaseM: 3.03, wheelRadiusM: 0.32, wheelWidthM: 0.23, clearanceM: 0.18,
+    hoodM: 0.87, beltM: 0.92, deckM: 0.94,
+    cabin: { rearBase: 0.28, rearTop: 0.36, frontTop: 0.59, frontBase: 0.67 },
+    noseTaper: 0.94, tailTaper: 0.97, roofInset: 0.88, windows: 'open',
+  },
   sedan: {
     kind: 'car',
     lengthM: 4.7, widthM: 1.82, heightM: 1.42,
@@ -56,6 +64,10 @@ export const BODY_STYLES = {
  * `paintShade` is the baked lower-body shadow band.
  */
 export const PALETTES = {
+  'coastal-blue': {
+    paint: '#438cbb', paintShade: '#28597d', accent: '#739cb1', trim: '#2a3036',
+    chrome: '#b4bbbe', glass: '#899fae', tail: '#bc2f25', interior: '#a2a5a0',
+  },
   'candy-lowrider': {
     paint: '#7a2a8c', paintShade: '#4f1b5c', accent: '#d9a441', trim: '#2a2530',
     chrome: '#b9bcc0', glass: '#2c3a44', tire: '#18181b', hub: '#c9c4b4', whitewall: '#e8e2d2',
@@ -100,6 +112,10 @@ export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl'];
 export const SPOILER_STYLES = ['none', 'ducktail', 'wing'];
 
 export const ARCHETYPES = {
+  'coastal-convertible': {
+    body: 'convertible', palette: 'coastal-blue', wheels: 'mag', livery: 'none',
+    roof: 'none', spoiler: 'none',
+  },
   'mission-lowrider': {
     body: 'lowrider', palette: 'candy-lowrider', wheels: 'wire', livery: 'pinstripe',
     roof: 'vinyl', spoiler: 'none', hoodScoop: false, rideHeightM: -0.03,
@@ -138,4 +154,5 @@ export const SHOWCASE_LINEUP = [
   { id: 'mission-van', archetype: 'mission-van', position: [5.5, 0], yawDeg: 28 },
   { id: 'twin-peaks-chopper', archetype: 'twin-peaks-chopper', position: [8.6, 0.4], yawDeg: 28, steerDeg: 14 },
   { id: 'high-roof-cargo-van', archetype: 'high-roof-cargo-van', position: [12.25, 0], yawDeg: 28 },
+  { id: 'coastal-convertible', archetype: 'coastal-convertible', position: [-12.4, 0], yawDeg: 28, occupants: true, surfboard: true },
 ];

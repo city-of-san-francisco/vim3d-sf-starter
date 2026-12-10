@@ -74,7 +74,38 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `bay-bridge`, `bay-bridge-sunset`, `golden-gate-bridge` | Procedural bridge geometry with daytime and winter sunset views; `bay-bridge-sunset` frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
-| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicle templates (lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
+| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
+
+### Game mode: drive the Coastal Convertible
+
+```sh
+pnpm scene golden-gate-bridge --offline
+pnpm run view dist/golden-gate-bridge.vim3d --game
+# Downtown with live, camera-scoped DataSF streets and buildings:
+pnpm scene market-street --flat
+pnpm run view dist/market-street.vim3d --game
+```
+
+Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets, and
+**1–5** switch between rear chase, hood, driver POV, left side, and overhead.
+The Mode menu switches between the convertible and Vim3D's free-fly controls.
+The bridge has deck boundaries; downtown is free driving on the district surface
+without traffic or building collision. Leave off `--game` for the standard viewer.
+
+The car, windscreen, occupants, and surfboard are generated as low-poly Vim3D
+geometry. Use the `coastal-convertible` archetype in `gen:vehicle` and opt into
+`occupants: true` and/or `surfboard: true` to dress it in another scene.
+
+**Vim3D integration:** Spec 2 already supports transform parenting, including
+cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,
+`parent Chase Car`, then `position 0 3 -6` and `camera lookat 0 2 15` (one
+command per line) make a working car-relative camera. Moving `Car` in the
+scene moves `Chase`. Vim3D's browser game keymap flies the view camera.
+The stock `vim3d-cli view` host exposes no vehicle controller or
+hook for mapping held keys to a scene object's live transform and switching
+among cameras attached to it. Try WASD in the stock viewer with that rig: it
+does not move `Car`. The starter's opt-in host supplies that input and
+controller using the existing Vim3D player, adapter and tile loaders.
 
 ## Repository structure
 

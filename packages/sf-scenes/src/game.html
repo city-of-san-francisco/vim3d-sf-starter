@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vim3D San Francisco | Game mode</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #f5ecd8; background: #151d27; font: 14px system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100dvh; image-rendering: pixelated; }
+  aside { position: fixed; inset: 16px auto auto 16px; background: #191e26e8; border: 1px solid #747b83; padding: 12px 14px; }
+  h1 { margin: 0 0 8px; font: bold 16px ui-monospace, monospace; color: #f6cd77; }
+  label { margin-right: 4px; }
+  select, button { font: inherit; margin: 0 7px 4px 0; }
+  p { margin: 5px 0 0; }
+  output { font: bold 20px ui-monospace, monospace; }
+  #message { position: fixed; inset: auto auto 16px 16px; white-space: pre-wrap; background: #191e26e8; padding: 8px; }
+</style>
+<canvas aria-label="Vim3D game world"></canvas>
+<aside aria-label="Game settings">
+  <h1>SF / GAME MODE</h1>
+  <label for="ride">Mode</label>
+  <select id="ride">
+    <option value="coastal-convertible">Coastal convertible</option>
+    <option value="fly">Free fly</option>
+  </select>
+  <label for="camera">Camera</label>
+  <select id="camera"></select>
+  <button id="reset" type="button">Reset</button>
+  <p id="help"></p>
+  <p id="speedometer"><output id="speed">0</output> mph</p>
+</aside>
+<p id="message" role="status">Loading the city…</p>
+<script type="module" src="/game.js"></script>
+</html>
