@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
+import test from 'node:test';
+import { evaluateFrame, fromStorageGraph } from '@vim3d/core';
+import { MeshStandardMaterial, Raycaster, Vector3 } from 'three';
+import { cityDriveName, cityDriveOrigin } from '../src/city-drive-config.mjs';
+import { driveTilesAt, streamDriveTiles } from '../src/city-drive-tiles.mjs';
+import { buildDriveTile, readDriveTile } from '../src/city-drive-world.mjs';
+import { easeCityDriveHeight } from '../src/driving.mjs';
+import { driveSetup } from '../src/game-rig.mjs';
+import { localProjection } from '../src/geometry.mjs';
+import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
+
+test('city drive compiles without network access and reuses the game car rig', async () => {
+  const scene = await buildScene(cityDriveName, (await sceneEntries()).get(cityDriveName), { offline: true });
+  assert.match(scene, /view camera City-Drive/);
+  assert.match(scene, /Building Footprints/);
+  checkScene(cityDriveName, scene);
+  const { route, rig } = driveSetup(cityDriveName);
+  assert.equal(route.city, true);
+  assert.equal(route.spawn.y, 0);
+  const frame = evaluateFrame(fromStorageGraph(rig).value, 0);
+  assert.ok(frame.value.cameras.some(({ path, parent }) => path === '/obj/car-chase' && parent === '/obj/car-rig'));
+});
+
+test('camera radius selects nearby clipped cells, not corner cells outside the circle', () => {
+  const cells = driveTilesAt(250, 250, 80, [-200, -200, 600, 650]);
+  assert.deepEqual(cells.map(({ key }) => key), ['0/0', '0/1', '1/0']);
+  assert.deepEqual(cells[2].bounds, [320, 0, 600, 320]);
+});
+
+test('tile stream retains a buffer, caps concurrent jobs, and removes stale results', async () => {
+  const pending = [];
+  const removed = [];
+  const stream = streamDriveTiles({
+    bounds: [-1000, -1000, 1000, 1000], radius: 50, hysteresis: 30, maxConcurrent: 1,
+    load: (cell, signal) => new Promise(resolve => pending.push({ cell, signal, resolve })),
+    remove: value => removed.push(value),
+  });
+  stream.update(100, 100);
+  await setImmediate();
+  pending[0].resolve('west');
+  await setImmediate();
+  stream.update(375, 100);
+  await setImmediate();
+  assert.equal(stream.get('0/0'), 'west');
+  assert.equal(pending[1].cell.key, '1/0');
+  stream.update(975, 100);
+  await setImmediate();
+  assert.equal(pending.length, 2);
+  assert.ok(pending[1].signal.aborted);
+  assert.deepEqual(removed, ['west']);
+  pending[1].resolve('late');
+  await setImmediate();
+  assert.equal(pending[2].cell.key, '3/0');
+  assert.deepEqual(removed, ['west', 'late']);
+  pending[2].resolve('east');
+  await setImmediate();
+  assert.equal(stream.get('3/0'), 'east');
+  stream.dispose();
+  assert.deepEqual(removed, ['west', 'late', 'east']);
+});
+
+test('tile reads are local, have feature budgets, and isolate a failed elevation source', async () => {
+  const signal = new AbortController().signal;
+  const datasets = [];
+  const bounds = [0, 0, 320, 320];
+  let elevationCall;
+  const { terrain, buildings, streets, warnings } = await readDriveTile({ bounds }, signal, false, {
+    readElevation: async (config, options) => {
+      elevationCall = [config.sceneBounds, options.signal];
+      throw new Error('DEM unavailable');
+    },
+    readFeatures: async (id, [west, south, east, north], options) => {
+      assert.ok(east - west < 0.005 && north - south < 0.005);
+      assert.equal(options.signal, signal);
+      assert.equal(options.maxFeatures, 1500);
+      datasets.push(id);
+      return [id];
+    },
+  });
+  assert.deepEqual(elevationCall, [bounds, signal]);
+  assert.deepEqual(datasets, ['building-footprints', 'street-centerlines']);
+  assert.deepEqual({ terrain, buildings, streets, warnings }, {
+    terrain: null, buildings: ['building-footprints'], streets: ['street-centerlines'], warnings: ['terrain unavailable'],
+  });
+});
+
+test('the car samples the rendered terrain; roads drape and crossing shells belong to one tile', () => {
+  const bounds = [0, 0, 320, 320];
+  const { wgs84 } = localProjection(cityDriveOrigin);
+  const building = { type: 'Feature', properties: { sf16_bldgid: '15', hgt_median_m: '8' },
+    geometry: { type: 'Polygon', coordinates: [[[315, 20], [330, 20], [330, 40], [315, 40], [315, 20]].map(wgs84)] } };
+  const street = { type: 'Feature', properties: { cnn: '1', streetname: 'Test' },
+    geometry: { type: 'LineString', coordinates: [[0, 160], [340, 160]].map(wgs84) } };
+  const material = new MeshStandardMaterial();
+  const materials = { ground: material, building: material, road: material };
+  const data = { buildings: [building], streets: [street], warnings: [],
+    terrain: { datum: 10, grid: { columns: 2, rows: 2, extent: bounds, heights: [0, 8, 16, 30] } } };
+  const { tile, heightAt } = buildDriveTile({ key: '0/0', bounds }, data, materials);
+  const neighbor = buildDriveTile({ key: '1/0', bounds: [320, 0, 640, 320] },
+    { ...data, terrain: null, streets: [] }, materials);
+  try {
+    assert.equal(tile.children.length, 3);
+    assert.equal(neighbor.tile.children.length, 1);
+    assert.equal(neighbor.heightAt(330, 40), 0);
+    const ray = new Raycaster(new Vector3(150, 200, 160), new Vector3(0, -1, 0));
+    const hits = ray.intersectObject(tile, true);
+    assert.ok(Math.abs(hits.at(-1).point.y - heightAt(150, 160)) < 1e-5);
+    assert.ok(hits[0].point.y > heightAt(150, 160));
+  } finally {
+    for (const mesh of [...tile.children, ...neighbor.tile.children]) mesh.geometry.dispose();
+    material.dispose();
+  }
+});
+
+test('vertical easing tracks actual elapsed time and settles without overshooting', () => {
+  let y = 0;
+  for (let i = 0; i < 6; i++) y = easeCityDriveHeight(y, 8, 1 / 60);
+  assert.ok(y > 0 && y < 8);
+  assert.ok(Math.abs(y - easeCityDriveHeight(0, 8, 0.1)) < 1e-10);
+  assert.equal(easeCityDriveHeight(7.999, 8, 1 / 60), 8);
+});

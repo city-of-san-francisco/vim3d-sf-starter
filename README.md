@@ -82,7 +82,10 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 ```sh
 pnpm scene golden-gate-bridge --offline
 pnpm run view dist/golden-gate-bridge.vim3d --game
-# Downtown with live, camera-scoped DataSF streets and buildings:
+# Full-city free roam, starting near Civic Center on Market Street:
+pnpm scene sf-city-drive
+pnpm run view dist/sf-city-drive.vim3d --game --radius 420
+# The original downtown-only scene:
 pnpm scene market-street --flat
 pnpm run view dist/market-street.vim3d --game
 ```
@@ -90,8 +93,36 @@ pnpm run view dist/market-street.vim3d --game
 Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets, and
 **1–5** switch between rear chase, hood, driver POV, left side, and overhead.
 The Mode menu switches between the convertible and Vim3D's free-fly controls.
-The bridge has deck boundaries; downtown is free driving on the district surface
-without traffic or building collision. Leave off `--game` for the standard viewer.
+The bridge has deck boundaries; the city and downtown are free-roam demos
+without traffic, building collision, or routing. The city drive covers mainland
+San Francisco and nearby islands in the scene's [coverage bounds](packages/sf-scenes/src/city-drive-config.mjs);
+roads are terrain-draped centerlines, not navigable elevated freeway or bridge
+decks. Leave off `--game` for the standard viewer on the other scenes.
+
+**How does the car stay on the ground?** The city mode finds the loaded terrain
+cell under the car's `(x, z)` and samples the same triangulated Vim3D
+`Heightfield` that draws the ground. Add a small wheel clearance above the
+draped road surface and ease the car's visible Y toward that target using
+elapsed seconds, including while parked as a new tile arrives. There is no
+building/roof raycast. Where elevation isn't available yet, Y falls back to
+`0`; pass `--flat` to the viewer to use flat ground throughout.
+
+**How does geometry follow the camera?** Each render reads
+`player.getRenderCamera().getWorldPosition(...)`, after the camera inherits the
+car's transform. The same sampler works after switching mounts or going into
+free-fly. A 320 m grid selects cells whose rectangles intersect the horizontal
+camera radius (default `420` m, configurable from `150` to `1200` m). Nearby
+cells load first with at most three cell jobs in flight; a 90 m exit buffer
+keeps cells from flickering at the edge. Moving away cancels obsolete requests
+and removes meshes and their GPU resources.
+
+At runtime each cell requests bounded DataSF building footprints and active
+street centerlines (up to 1,500 features each) and an 8 m terrain grid from
+Terrarium. Buildings use footprint extrudes, with an 8 m fallback for missing
+heights; crossing buildings belong to one cell while streets are clipped and
+draped per cell. Missing or capped layers are marked as partial in the tile
+counter. No GeoJSON or elevation is downloaded by the scene build or checked in;
+see [Attribution](ATTRIBUTION.md) for data credits.
 
 The car, windscreen, occupants, and surfboard are generated as low-poly Vim3D
 geometry. Use the `coastal-convertible` archetype in `gen:vehicle` and opt into

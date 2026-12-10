@@ -1,12 +1,14 @@
 import { compileScene, toStorageGraph } from '@vim3d/core';
 import goldenGate from '../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
 import market from '../districts/market-street.json' with { type: 'json' };
+import { cityDriveName, cityDriveRoute } from './city-drive-config.mjs';
 import { CAR_CAMERAS } from './driving.mjs';
 import { localProjection } from './geometry.mjs';
 import { serializeObjects } from './vim3d.mjs';
 import { buildVehicle } from './vehicles/vehicle.mjs';
 
 export function driveRoute(name) {
+  if (name === cityDriveName) return cityDriveRoute();
   const project = (origin, coords) => {
     const projection = localProjection(origin);
     return coords.map(point => projection.scene(projection.eastNorth(point)));
@@ -32,7 +34,7 @@ export function driveRoute(name) {
     const [[x, z], [aheadX, aheadZ]] = project(market.origin, [[-122.4041, 37.78699], [-122.406, 37.7855]]);
     return { spawn: { x, y: 0.51, z, yaw: Math.atan2(aheadX - x, aheadZ - z) } };
   }
-  throw new Error('Game mode is available for golden-gate-bridge and market-street scenes');
+  throw new Error(`Game mode is available for golden-gate-bridge, market-street and ${cityDriveName} scenes`);
 }
 
 export function carRigSource() {

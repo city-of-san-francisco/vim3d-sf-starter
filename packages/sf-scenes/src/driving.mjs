@@ -9,6 +9,11 @@ export const CAR_CAMERAS = [
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const toward = (value, target, delta) => value + clamp(target - value, -delta, delta);
 
+export function easeCityDriveHeight(current, target, elapsed) {
+  const difference = target - current;
+  return Math.abs(difference) < 0.005 ? target : current + difference * -Math.expm1(-elapsed * 22);
+}
+
 export function advanceDrive(state, input, elapsed, surfaceAt) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return state;
   const steps = Math.ceil(elapsed * 60);
