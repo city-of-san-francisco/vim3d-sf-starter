@@ -9,25 +9,40 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
+import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { file } from './files.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' },
+  radius: { type: 'string' }, flat: { type: 'boolean' },
 } });
 const [scene] = positionals;
-if (positionals.length !== 1) throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game] [--port PORT] [--no-open]');
+if (positionals.length !== 1) {
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat]] [--port PORT] [--no-open]');
+}
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
+const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
+const city = name === cityDriveName;
+if (city && !values.game) throw new Error(`${cityDriveName} requires --game to stream city geometry`);
+if ((!city || !values.game) && (values.radius !== undefined || values.flat)) {
+  throw new Error(`--radius and --flat are only supported in ${cityDriveName} --game`);
+}
+const radius = Number(values.radius ?? defaultDriveRadius);
+if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
+  throw new Error(`Expected --radius between 150 and ${maxDriveRadius} metres`);
+}
 
 const gameAssets = new Map();
 if (values.game) {
   const { driveSetup } = await import('./game-rig.mjs');
-  const setup = driveSetup(basename(scene, '.vim3d'));
+  const setup = driveSetup(name);
   const { outputFiles: [bundle] } = await build({
     entryPoints: [fileURLToPath(file('src/game.mjs'))], bundle: true, format: 'esm', write: false,
   });
   gameAssets.set('/', ['text/html; charset=utf-8', await readFile(file('src/game.html'))]);
   gameAssets.set('/game.js', ['text/javascript; charset=utf-8', bundle.contents]);
-  gameAssets.set('/game.json', ['application/json; charset=utf-8', JSON.stringify(setup)]);
+  gameAssets.set('/game.json', ['application/json; charset=utf-8',
+    JSON.stringify({ ...setup, ...(city && { streaming: { radius, flat: Boolean(values.flat) } }) })]);
 }
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));

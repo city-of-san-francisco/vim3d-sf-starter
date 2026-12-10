@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { populateCharacters } from './characters/population.mjs';
+import { cityDriveBbox, cityDriveName, cityDriveOrigin, cityDriveRoute } from './city-drive-config.mjs';
 import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
@@ -18,7 +19,8 @@ import { venueWorld, worldCommands } from './world.mjs';
 const neighborhoods = 'sf-neighborhoods';
 
 export async function sceneEntries() {
-  const entries = new Map([[neighborhoods, {}], ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
+  const entries = new Map([[neighborhoods, {}], [cityDriveName, {}],
+    ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
     const graph = await districtGraph(name, config);
     for (const { name: target, type } of graph.nodes) {
@@ -33,6 +35,17 @@ export async function sceneEntries() {
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
   if (entry.landmark) return buildLandmarkScene(name, options);
+  if (name === cityDriveName) {
+    if (options.bakeLive || options['bake-live']) throw new Error(`--bake-live is not supported for ${cityDriveName}`);
+    const { spawn: { x, z } } = cityDriveRoute();
+    return serializeScene({ name: 'San Francisco — City Drive', origin: cityDriveOrigin, bbox: cityDriveBbox }, [],
+      { name: 'City-Drive', position: [x + 60, 90, z + 95], target: [x, 0, z], znear: 0.3, zfar: 1600 },
+      ['building-footprints', 'street-centerlines'].map(id => {
+        const { title, datasetUrl, publisher, license } = sourceRequest(id);
+        return { title, datasetUrl, publisher, license };
+      }), { commands: ['vim3d 2', ...ps2WorldCommands(cityDriveOrigin, { haze: false }),
+        'view bgcolor 0.64 0.58 0.49', '# Open with pnpm run view dist/sf-city-drive.vim3d --game to stream the city.'] });
+  }
   const { offline, flat, terraform, fetchTile } = options;
   const customSunset = entry.config?.look === 'ps2-sunset';
   const ps2 = customSunset || options.style === 'ps2' || entry.config?.look === 'ps2';

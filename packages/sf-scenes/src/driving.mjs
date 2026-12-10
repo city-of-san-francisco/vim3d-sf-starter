@@ -1,3 +1,6 @@
+import { carAxles, carHalfTrack } from './vehicles/car-wheel-layout.mjs';
+import { ARCHETYPES, BODY_STYLES } from './vehicles/catalog.mjs';
+
 export const CAR_CAMERAS = [
   { id: 'chase', label: 'Rear chase', position: [0, 2.5, -7.2], target: [0, 1.25, 13], fovy: 60 },
   { id: 'hood', label: 'Hood', position: [0, 1.06, 1.72], target: [0, 1.24, 22], fovy: 63 },
@@ -8,6 +11,41 @@ export const CAR_CAMERAS = [
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const toward = (value, target, delta) => value + clamp(target - value, -delta, delta);
+const body = BODY_STYLES[ARCHETYPES['coastal-convertible'].body];
+const [frontZ, rearZ] = carAxles(body);
+const halfTrack = carHalfTrack(body);
+const contacts = [[-halfTrack, frontZ], [halfTrack, frontZ], [-halfTrack, rearZ], [halfTrack, rearZ]];
+const chassisMidZ = (frontZ + rearZ) / 2;
+const heightBlend = elapsed => -Math.expm1(-elapsed * 22);
+
+export function easeCityDriveHeight(current, target, elapsed) {
+  const difference = target - current;
+  return difference > -0.005 ? target : current + difference * heightBlend(elapsed);
+}
+
+export function seatCityDrive({ x, y, z, yaw }, previous, elapsed, surfaceAt) {
+  const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
+  const sample = (across, along) => surfaceAt(x + across * cosYaw + along * sinYaw, z - across * sinYaw + along * cosYaw);
+  const [frontRight, frontLeft, rearRight, rearLeft] = contacts.map(([u, v]) => sample(u, v) ?? y);
+  const grade = (frontLeft + frontRight - rearLeft - rearRight) / (2 * body.wheelbaseM);
+  const bank = (frontLeft + rearLeft - frontRight - rearRight) / (4 * halfTrack);
+  const easeTilt = (current, target) => current === undefined || Math.abs(target - current) < 0.0001
+    ? target : current + (target - current) * heightBlend(elapsed);
+  const pitch = easeTilt(previous?.pitch, -Math.atan(grade));
+  const roll = easeTilt(previous?.roll, Math.atan2(bank, Math.hypot(1, grade)));
+  const sinPitch = Math.sin(pitch), cosPitch = Math.cos(pitch);
+  const sinRoll = Math.sin(roll), cosRoll = Math.cos(roll);
+
+  // Apply roll then pitch (Three.js YXZ order) before sampling below each support point.
+  const requiredY = (u, h, v) => {
+    const rolledY = u * sinRoll + h * cosRoll;
+    const ground = sample(u * cosRoll - h * sinRoll, rolledY * sinPitch + v * cosPitch) ?? y;
+    return ground - (rolledY * cosPitch - v * sinPitch);
+  };
+  const support = Math.max(requiredY(0, body.clearanceM, chassisMidZ),
+    ...contacts.map(([u, v]) => requiredY(u, 0, v)));
+  return { y: easeCityDriveHeight(previous?.y ?? support, support, elapsed), pitch, roll };
+}
 
 export function advanceDrive(state, input, elapsed, surfaceAt) {
   if (!Number.isFinite(elapsed) || elapsed <= 0) return state;
@@ -25,7 +63,7 @@ function driveStep(state, { throttle, steer, brake }, dt, surfaceAt) {
     speed = clamp(speed + throttle * dt * (throttle > 0 ? 6.5 : 3.5), -8, 31);
   }
   const steering = toward(state.steering, steer * 0.53, dt * 2.7);
-  const yaw = state.yaw + speed * Math.tan(steering) * dt / 3.03;
+  const yaw = state.yaw + speed * Math.tan(steering) * dt / body.wheelbaseM;
   if (speed === 0) return { ...state, steering, speed };
   const middleYaw = (state.yaw + yaw) / 2;
   const x = state.x + Math.sin(middleYaw) * speed * dt;

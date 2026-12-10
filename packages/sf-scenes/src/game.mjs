@@ -3,8 +3,9 @@ import { Vim3DPlayer, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs'
 import { ElevationSources } from '@vim3d/tiles';
 import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
-import { Color, Group, WebGLRenderer } from 'three';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS } from './driving.mjs';
+import { Color, Group, Vector3, WebGLRenderer } from 'three';
+import { createCityDriveWorld } from './city-drive-world.mjs';
+import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
 import { citySurface } from './game-surface.mjs';
 
 const canvas = document.querySelector('canvas');
@@ -14,6 +15,7 @@ const reset = document.querySelector('#reset');
 const message = document.querySelector('#message');
 const speed = document.querySelector('#speed');
 const help = document.querySelector('#help');
+const tiles = document.querySelector('#tiles');
 
 function value(result) {
   if ('diagnostics' in result) throw new Error(result.diagnostics.map(({ message }) => message).join('\n'));
@@ -47,7 +49,7 @@ function makeCar(graph) {
 }
 
 async function start() {
-  const [payload, { route, rig }] = await Promise.all([json('/scene.json'), json('/game.json')]);
+  const [payload, { route, rig, streaming }] = await Promise.all([json('/scene.json'), json('/game.json')]);
   if ('diagnostics' in payload) value(payload);
   const builders = new TileBuilders(payload.builders ? (await import(payload.builders)).default : []);
   const elevation = new ElevationSources();
@@ -65,8 +67,11 @@ async function start() {
   const { root, adapter } = makeCar(rig);
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
-  const surface = route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter);
-  let state, request, last;
+  const world = route.city ? createCityDriveWorld(player.adapter.scene, {
+    ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
+  }) : undefined;
+  const surface = world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  let state, request, last, chassis;
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
@@ -75,8 +80,8 @@ async function start() {
   for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
 
   function drawCar() {
-    root.position.set(state.x, state.y, state.z);
-    root.rotation.y = state.yaw;
+    root.position.set(state.x, chassis?.y ?? state.y, state.z);
+    root.rotation.set(chassis?.pitch ?? 0, state.yaw, chassis?.roll ?? 0, 'YXZ');
     root.updateMatrixWorld(true);
     speed.value = Math.round(Math.abs(state.speed) * 2.23694);
     player.redraw();
@@ -85,6 +90,7 @@ async function start() {
   function resetCar() {
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
+    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
     pressed.clear();
     drawCar();
   }
@@ -92,7 +98,7 @@ async function start() {
   function selectCamera() {
     const choice = adapter.getCamera(`/obj/car-${camera.value}`);
     if (!route.bridge) {
-      choice.far = 650;
+      choice.far = world ? streaming.radius + 320 : 650;
       choice.updateProjectionMatrix();
     }
     player.setViewCamera(choice);
@@ -110,13 +116,22 @@ async function start() {
     const elapsed = last === undefined ? 0 : (now - last) / 1000;
     last = now;
     const held = action => [...pressed].some(code => motion[code] === action);
-    if (!document.hidden && (pressed.size || state.speed || state.steering)) {
-      state = advanceDrive(state, {
-        throttle: Number(held('forward')) - Number(held('reverse')),
-        steer: Number(held('left')) - Number(held('right')),
-        brake: held('brake'),
-      }, elapsed, surface);
-      drawCar();
+    if (!document.hidden) {
+      const moving = pressed.size || state.speed || state.steering;
+      if (moving) {
+        state = advanceDrive(state, {
+          throttle: Number(held('forward')) - Number(held('reverse')),
+          steer: Number(held('left')) - Number(held('right')),
+          brake: held('brake'),
+        }, elapsed, surface);
+      }
+      const previous = chassis;
+      if (world) {
+        state.y = surface(state.x, state.z) ?? state.y;
+        chassis = seatCityDrive(state, chassis, elapsed, surface);
+      }
+      if (moving || (chassis && (previous.y !== chassis.y
+        || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
   }
@@ -186,10 +201,23 @@ async function start() {
     reset.blur();
   }, { signal });
 
+  if (world) {
+    const point = new Vector3();
+    tiles.hidden = false;
+    player.addRenderHook({ beforeRender() {
+      const active = player.getRenderCamera();
+      if (!active) return;
+      active.getWorldPosition(point);
+      world.update(point.x, point.z);
+      const { loaded, pending, degraded } = world.status;
+      tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
+        + (degraded ? ` · ${degraded} partial` : '');
+    } });
+  }
   notice();
   resize();
   changeMode();
-  if (!route.bridge) player.addRenderHook({ beforeRender() {
+  if (!route.bridge && !world) player.addRenderHook({ beforeRender() {
     if (!state || !root.visible || state.speed) return;
     const y = surface(state.x, state.z);
     if (y === undefined || y === state.y) return;
@@ -202,6 +230,7 @@ async function start() {
     if (request !== undefined) cancelAnimationFrame(request);
     events.abort();
     detachTiles();
+    world?.dispose();
     controls.dispose();
     adapter.dispose();
     player.dispose();
