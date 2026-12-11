@@ -152,14 +152,25 @@ eases down using elapsed seconds, including when a new tile arrives while
 parked. There is no building/roof raycast. Where elevation isn't available
 yet, Y falls back to `0`; pass `--flat` to use flat ground throughout.
 
-**How does geometry follow the camera?** Each render reads
-`player.getRenderCamera().getWorldPosition(...)`, after the camera inherits the
-car's transform. The same sampler works after switching mounts or going into
-free-fly. A 320 m grid selects cells whose rectangles intersect the horizontal
-camera radius (default `420` m, configurable from `150` to `1200` m). Nearby
-cells load first with at most three cell jobs in flight; a 90 m exit buffer
-keeps cells from flickering at the edge. Moving away cancels obsolete requests
-and removes meshes and their GPU resources.
+**How does geometry follow the camera?** City Drive uses four distance tiers
+in both the mounted car cameras and free-fly:
+
+1. **Sky dome:** Vim3D's camera-centered sky is never distance-culled. It follows
+   the game's time-of-day controls without moving the world lighting with the camera.
+2. **Landmarks:** Golden Gate Bridge, Sutro Tower, Salesforce Tower, and the
+   Transamerica Pyramid draw out to 6.5–8 km. They use simplified silhouettes
+   at distance and switch to the detailed procedural models within 650–1,000 m.
+   The bridge distance is measured to the span, not its midpoint.
+3. **Horizon shell:** A coarse 180 m elevation grid covers 48 km across the
+   Bay Area, with sea-level water extending to the camera's 30 km far plane.
+   The shell fills in beyond loaded street cells and does not affect driving
+   physics. With `--flat` or if the horizon DEM is unavailable, only the water
+   shell is used.
+4. **Local streets:** A 320 m grid selects cells around the active camera's
+   world position (default `420` m radius, configurable from `150` to `1200` m).
+   Nearby cells load first with at most three cell jobs in flight. A 90 m
+   exit buffer keeps cells from flickering at the edge; leaving it cancels
+   obsolete requests and releases meshes.
 
 At runtime each cell requests bounded DataSF building footprints and active
 street centerlines (up to 1,500 features each) and an 8 m terrain grid from
