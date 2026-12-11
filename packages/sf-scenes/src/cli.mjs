@@ -1,5 +1,4 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -31,7 +30,7 @@ if (values.list) {
       await writeFile(file(`dist/${sceneFilename(name, values.style)}`), text);
       for (const [path, bytes] of assets) {
         const target = file(`dist/${path}`);
-        await mkdir(dirname(target.pathname), { recursive: true });
+        await mkdir(new URL('.', target), { recursive: true });
         await writeFile(target, bytes);
       }
     }
