@@ -5,7 +5,7 @@ export function buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF
   frontZ, rearZ, roof }, { box, loftPoints, quadSlab, strut, orient }) {
   const rearFace = zR + 0.035, frontFace = zF - 0.045;
   const rearW = halfW * b.tailTaper, frontW = halfW * b.noseTaper;
-  const profile = [[rearFace, rearW, deck - 0.035], [zr0, halfW - 0.015, deck],
+  const profile = [[rearFace, rearW, deck], [zr0, halfW - 0.015, deck],
     [zf0, halfW - 0.015, belt], [frontFace, frontW, hood]];
   const arch = (z, r) => {
     const opening = r * 1.11;
@@ -27,13 +27,13 @@ export function buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF
     return opening ? sample(opening, z, 1) : y0;
   };
   const widthAt = z => sample(profile, z, 1);
-  const zRows = [...new Set([...profile.map(([z]) => z), ...arches.flat().map(([z]) => z)])]
+  const zRows = [...new Set([...profile.map(([z]) => z), ...arches.flat().map(([z]) => z), zr0 + 0.012])]
     .filter(z => z >= rearFace && z <= frontFace).sort((a, c) => a - c);
   const shell = zRows.map(z => {
     const w = widthAt(z);
     const shoulder = sample(profile, z, 2);
     const floor = Math.min(floorAt(z), shoulder - 0.045);
-    const cabinFloor = z >= zr0 && z <= zf0 ? Math.min(shoulder, Math.max(y0 + 0.10, floor + 0.014)) : shoulder;
+    const cabinFloor = z > zr0 && z <= zf0 ? Math.min(shoulder, Math.max(y0 + 0.10, floor + 0.014)) : shoulder;
     const inner = Math.min(bx, w - 0.068);
     return [[-w, floor, z], [w, floor, z], [w, shoulder, z],
       [inner, cabinFloor, z], [-inner, cabinFloor, z], [-w, shoulder, z]];
@@ -76,12 +76,16 @@ export function buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF
 
   const panel = (slot, quad, outward, options = {}) =>
     add(slot, quadSlab(quad, outward, { thickness: 0.004, compact: true, ...options }));
-  const glaze = ([a, c, d, e], outward, inset = [0.06, 0.94], rise = [0.10, 0.90]) => {
-    const quad = [a, c, d, e];
-    const at = (u, v) => pointBetween(pointBetween(a, c, u), pointBetween(e, d, u), v);
+  const onQuad = ([a, c, d, e], u, v) => pointBetween(pointBetween(a, c, u), pointBetween(e, d, u), v);
+  const glaze = (quad, outward, inset = [0.06, 0.94], rise = [0.10, 0.90], recess = 0) => {
+    const at = (u, v) => onQuad(quad, u, v);
     const opening = [at(inset[0], rise[0]), at(inset[1], rise[0]), at(inset[1], rise[1]), at(inset[0], rise[1])];
-    const positions = [-0.002, 0.005].flatMap(depth =>
-      [...quad, ...opening].flatMap(p => p.map((value, i) => value + depth * outward[i])));
+    const drop = ([x, y, z]) => [x, y - recess, z];
+    const insetOpening = opening.map(drop);
+    const positions = [
+      ...[...quad.map(drop), ...insetOpening].flatMap(p => p.map((value, i) => value - 0.002 * outward[i])),
+      ...[...quad, ...opening].flatMap(p => p.map((value, i) => value + 0.005 * outward[i])),
+    ];
     const indices = [];
     const face = (i, j, k, l) => indices.push(i, j, k, i, k, l);
     for (let i = 0; i < 4; i++) {
@@ -92,7 +96,7 @@ export function buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF
       face(j + 4, i + 4, i + 12, j + 12);
     }
     add('trim', orient({ primitive: 'mesh', positions, indices }));
-    panel('glass', opening, outward);
+    panel('glass', insetOpening, outward);
   };
   const roofY = top - 0.004;
   const cross = (w, y, z) => [[-w, y, z], [w, y, z]];
@@ -105,28 +109,38 @@ export function buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF
   panel(roof === 'vinyl' ? 'vinyl' : 'paint', roofQuad, [0, 1, 0]);
   glaze(upper(frontBase, frontRoof), [0, 0, 1]);
   const hatch = upper(rearBase, rearRoof);
-  glaze(hatch, [0, 0, -1], [0.05, 0.95], [0.05, 0.95]);
-  for (let i = 0; i < 7; i++) {
-    const t = 0.065 + i * 0.13;
-    const w = lerp(bx, tx, t) * 0.91;
-    const z = lerp(zr0, zr1, t), y = lerp(deck, roofY, t) + 0.007;
-    const depth = (zr1 - zr0) * 0.10;
-    add('trim', loftPoints([-w, w].map(x => [[x, y, z - depth / 2], [x, y + 0.027, z + depth / 2],
-      [x, y + 0.004, z + depth / 2]]), true));
+  const backlightInset = 0.035;
+  glaze(hatch, [0, 0, -1], [0.05, 0.95], [0.05, 0.95], backlightInset);
+  for (let i = 0; i < 6; i++) {
+    const low = 0.080 + i * 0.145;
+    const high = low + 0.11;
+    const rise = (roofY - deck) * (high - low);
+    const section = u => {
+      const [ax, ay, az] = onQuad(hatch, u, low);
+      const [cx, cy, cz] = onQuad(hatch, u, high);
+      return [[ax, ay - 0.008, az], [cx, cy - Math.max(0.012, rise), cz], [ax, ay - 0.020, az]];
+    };
+    add('trim', loftPoints([section(0.076), section(0.924)], true));
   }
 
   for (const [index, s] of [-1, 1].entries()) {
     const outward = [s, 0, 0];
     const rear = rearBase[index], high = rearRoof[index], front = frontBase[index], brow = frontRoof[index];
     const pillarFoot = pointBetween(rear, front, 0.58);
-    const pillarTop = pointBetween(high, brow, 0.12);
+    const pillarTop = pointBetween(high, brow, 0.045);
     const quarterBase = pointBetween(rear, pillarFoot, 0.27);
     const quarterTop = pointBetween(rear, high, 0.27);
     panel('paint', [rear, quarterBase, pointBetween(quarterBase, quarterTop, 0.99), quarterTop], outward);
     glaze([quarterBase, pillarFoot, pillarTop, quarterTop], outward, [0.10, 0.79], [0.14, 0.86]);
     const door = [pillarFoot, front, brow, pillarTop];
     glaze(door, outward, [0.055, 0.94], [0.13, 0.91]);
-    panel('trim', door, outward, { u: [0.055, 0.94], v: [0.35, 0.375], thickness: 0.009 });
+    const tollWindow = [[0.19, 0.14], [0.28, 0.23], [0.75, 0.23], [0.85, 0.14]];
+    add('trim', loftPoints(tollWindow.map(([u, v]) => [
+      [-0.002, v], [0.008, v + 0.007], [-0.002, v + 0.014],
+    ].map(([dx, height]) => {
+      const [x, y, z] = onQuad(door, u, height);
+      return [x + s * dx, y, z];
+    })), true));
     panel('trim', roofQuad, [0, 1, 0], { u: s < 0 ? [0.29, 0.30] : [0.70, 0.71],
       v: [0.08, 0.94], thickness: 0.0045 });
     const line = (z, ratio) => {

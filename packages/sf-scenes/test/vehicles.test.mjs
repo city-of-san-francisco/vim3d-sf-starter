@@ -231,6 +231,34 @@ test('DeLorean detail views compile with their own cameras and asset', async () 
   }
 });
 
+test('DeLorean fastback louvers stay below the roof profile and door glass stays clear above the toll window', () => {
+  const asset = new CarAsset({ type: 'delorean-dmc-12', occupants: false });
+  const { body } = asset.model.spec;
+  const { rearBase, rearTop, frontTop } = body.cabin;
+  assert.ok(rearBase >= 0.10 && frontTop - rearTop <= 0.15);
+  const vertices = asset.model.meshes.find(({ name }) => name.endsWith('--trim')).geometry.positions;
+  let louverVertices = 0;
+  for (let i = 0; i < vertices.length; i += 3) {
+    const [x, y, z] = vertices.slice(i, i + 3);
+    const along = z / body.lengthM + 0.5;
+    if (Math.abs(x) < 0.77 && along > rearBase + 0.02 && along < rearTop - 0.015 && y > body.deckM) {
+      const height = body.deckM + (body.heightM - body.deckM) * (along - rearBase) / (rearTop - rearBase);
+      assert.ok(y < height, `louver vertex at ${z} protrudes above the fastback`);
+      louverVertices++;
+    }
+  }
+  assert.ok(louverVertices > 0);
+  const visual = createCarVisual(asset);
+  try {
+    const y = body.beltM + (body.heightM - body.beltM) * 0.345;
+    const ray = new Raycaster(new Vector3(2, y, 0.59), new Vector3(-1, 0, 0));
+    const [pane] = ray.intersectObject(visual.root, true);
+    assert.equal(pane?.object.material.transparent, true);
+  } finally {
+    visual.dispose();
+  }
+});
+
 test('robotaxi lineup evaluates distinct self-driving bodies with optional sensor rigs', async () => {
   assert.ok(STREET_CARS.length >= 5);
   assert.ok(SELF_DRIVING_CARS.length >= 3);

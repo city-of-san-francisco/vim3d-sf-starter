@@ -40,7 +40,7 @@ export const BODY_STYLES = {
     lengthM: 4.27, widthM: 1.85, heightM: 1.14,
     wheelbaseM: 2.41, wheelRadiusM: 0.302, wheelWidthM: 0.20, clearanceM: 0.15,
     hoodM: 0.625, beltM: 0.79, deckM: 0.765,
-    cabin: { rearBase: 0.05, rearTop: 0.41, frontTop: 0.60, frontBase: 0.77 },
+    cabin: { rearBase: 0.11, rearTop: 0.46, frontTop: 0.60, frontBase: 0.77 },
     noseTaper: 0.93, tailTaper: 0.95, roofInset: 0.82, windows: 'coupe',
     wheelOutsetM: -0.037, rearWheelScale: 1.045,
     driverEye: [0.36, 1.04, 0.38], fascia: 'delorean',
