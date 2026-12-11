@@ -35,6 +35,16 @@ export const BODY_STYLES = {
     cabin: { rearBase: 0.13, rearTop: 0.3, frontTop: 0.5, frontBase: 0.61 },
     noseTaper: 0.93, tailTaper: 0.95, roofInset: 0.78, windows: 'coupe',
   },
+  'delorean-dmc-12': {
+    kind: 'car',
+    lengthM: 4.27, widthM: 1.85, heightM: 1.14,
+    wheelbaseM: 2.41, wheelRadiusM: 0.302, wheelWidthM: 0.20, clearanceM: 0.15,
+    hoodM: 0.625, beltM: 0.79, deckM: 0.765,
+    cabin: { rearBase: 0.05, rearTop: 0.41, frontTop: 0.60, frontBase: 0.77 },
+    noseTaper: 0.93, tailTaper: 0.95, roofInset: 0.82, windows: 'coupe',
+    wheelOutsetM: -0.037, rearWheelScale: 1.045,
+    driverEye: [0.36, 1.04, 0.38], fascia: 'delorean',
+  },
   van: {
     kind: 'car',
     lengthM: 4.95, widthM: 1.96, heightM: 2.0,
@@ -115,6 +125,12 @@ export const PALETTES = {
     light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2a2a2d',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
+  'delorean-stainless': {
+    paint: '#bfc2c3', paintShade: '#979da0', accent: '#cdd0d0', trim: '#24262b',
+    chrome: '#d9d9d3', vinyl: '#393b41', hub: '#a1a3a3',
+    light: '#f5edcf', tail: '#b83a30', signal: '#e68e2c',
+    interior: '#39353a', seat: '#aa8568', seatLight: '#c4a184', cabinLight: '#fff2ce',
+  },
   'fog-city-cab': {
     paint: '#e3ad1f', paintShade: '#a87a12', accent: '#1f1f22', trim: '#2a2a2e',
     chrome: '#a9adb2', tire: '#19191c', hub: '#8f9398', whitewall: '#e4dfd0',
@@ -149,7 +165,7 @@ export const PALETTES = {
   },
 };
 
-export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall'];
+export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall', 'turbine'];
 export const LIVERY_STYLES = ['none', 'racing-stripes', 'pinstripe', 'two-tone', 'checker', 'side-band'];
 export const LIVERY_VARIANTS = {
   'waymo-i-pace': {
@@ -176,6 +192,10 @@ export const ARCHETYPES = {
   'bayshore-muscle': {
     body: 'muscle', palette: 'bayshore-muscle', wheels: 'mag', livery: 'racing-stripes',
     roof: 'none', spoiler: 'ducktail', hoodScoop: true, rideHeightM: 0,
+  },
+  'delorean-dmc-12': {
+    body: 'delorean-dmc-12', palette: 'delorean-stainless', wheels: 'turbine',
+    roof: 'none', livery: 'none', spoiler: 'none',
   },
   'fog-city-taxi': {
     body: 'sedan', palette: 'fog-city-cab', wheels: 'steel', livery: 'checker',
@@ -220,4 +240,5 @@ export const SHOWCASE_LINEUP = [
   { id: 'twin-peaks-chopper', archetype: 'twin-peaks-chopper', position: [8.6, 0.4], yawDeg: 28, steerDeg: 14 },
   { id: 'high-roof-cargo-van', archetype: 'high-roof-cargo-van', position: [12.25, 0], yawDeg: 28 },
   { id: 'coastal-convertible', archetype: 'coastal-convertible', position: [-12.4, 0], yawDeg: 28, occupants: true, surfboard: true },
+  { id: 'delorean', archetype: 'delorean-dmc-12', position: [15.75, 0], yawDeg: 28, occupants: false },
 ];

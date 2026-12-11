@@ -11,8 +11,9 @@
           "value": {
             "stage": {
               "style": "street",
-              "bays": 8,
-              "bayCenterX": 0
+              "bays": 9,
+              "widthM": 34,
+              "bayCenterX": 1.75
             },
             "vehicles": [
               {
@@ -87,6 +88,13 @@
                 "yawDeg": 28,
                 "occupants": true,
                 "surfboard": true
+              },
+              {
+                "id": "delorean",
+                "archetype": "delorean-dmc-12",
+                "position": [15.75, 0],
+                "yawDeg": 28,
+                "occupants": false
               }
             ]
           }
@@ -142,7 +150,21 @@
     { "name": "scene-waymo-front", "type": "scene:compose" },
     { "name": "scene-waymo-side", "type": "scene:compose" },
     { "name": "scene-waymo-rear", "type": "scene:compose" },
-    { "name": "scene-waymo-top", "type": "scene:compose" }
+    { "name": "scene-waymo-top", "type": "scene:compose" },
+    {
+      "name": "delorean",
+      "type": "gen:vehicle-lineup",
+      "props": [{
+        "name": "options",
+        "value": {
+          "stage": { "widthM": 20, "depthM": 20, "floorColor": "#626970" },
+          "vehicles": [{ "id": "delorean", "archetype": "delorean-dmc-12", "occupants": false, "blobShadow": false }]
+        }
+      }]
+    },
+    { "name": "scene-delorean-front", "type": "scene:compose" },
+    { "name": "scene-delorean-side", "type": "scene:compose" },
+    { "name": "scene-delorean-rear", "type": "scene:compose" }
   ],
   "edges": [
     {
@@ -182,6 +204,9 @@
     { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-front", "port": "layers" } },
     { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-side", "port": "layers" } },
     { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-rear", "port": "layers" } },
-    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-top", "port": "layers" } }
+    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-top", "port": "layers" } },
+    { "src": { "node": "delorean", "port": "layer" }, "dst": { "node": "scene-delorean-front", "port": "layers" } },
+    { "src": { "node": "delorean", "port": "layer" }, "dst": { "node": "scene-delorean-side", "port": "layers" } },
+    { "src": { "node": "delorean", "port": "layer" }, "dst": { "node": "scene-delorean-rear", "port": "layers" } }
   ]
 }

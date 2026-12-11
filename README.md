@@ -76,9 +76,10 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
-| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
+| `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, DeLorean DMC-12, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
 | `vehicle-lineup-robotaxis` | Waymo I-Pace, Zoox-style shuttle, and Cruise-style electric hatchback with three faceted sensor rigs |
 | `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
+| `vehicle-lineup-delorean-front`, `vehicle-lineup-delorean-side`, `vehicle-lineup-delorean-rear` | DMC-12 design views with stainless-steel tones, gullwing door seams, turbine wheels, and rear louvers |
 
 ### Golden Gate Bridge flyover
 
@@ -135,7 +136,7 @@ decks. Leave off `--game` for the standard viewer on the other scenes.
 
 In `sf-city-drive`, traffic spawns near the active camera, follows the
 streamed surface streets (including one-way directions), and rotates through
-seven conventional and three self-driving car presets. Streetlights vary
+eight conventional and three self-driving car presets. Streetlights vary
 their spacing, side, and fixture style. Set `--traffic 0` to turn traffic off
 (default 24, maximum 60), `--no-streetlights` to omit the fixtures, or
 `--seed 42` to vary the mix and placement. The NPCs are ambient traffic:
@@ -179,6 +180,8 @@ to reproduce another crew, or `occupants: false` to display an empty car.
 Custom car bodies can supply `seats` as `{ id, position: [x, y, z], driver?, yawDeg? }`
 entries in car-local metres; `driverless: true` leaves any driver seat empty.
 The `coastal-convertible` also accepts `surfboard: true`.
+Select `delorean-dmc-12` in the Car menu or pass it as the `CarAsset` type
+for the two-seat DeLorean.
 
 **Vim3D integration:** Spec 2 already supports transform parenting, including
 cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,

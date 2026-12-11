@@ -30,6 +30,7 @@ import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
 import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
+import { buildDelorean } from './delorean.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -100,6 +101,10 @@ export function resolveVehicleSpec(options = {}) {
   const variant = LIVERY_VARIANTS[archetypeName]?.[livery];
   const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd', glass: '#73869b',
     ...PALETTES['fog-sedan'], ...(body.cabin?.fastback ? PALETTES['waymo-pearl'] : {}),
+    ...(body.fascia === 'delorean' && {
+      seat: PALETTES['delorean-stainless'].seat, seatLight: PALETTES['delorean-stainless'].seatLight,
+      cabinLight: PALETTES['delorean-stainless'].cabinLight,
+    }),
     ...basePalette, ...variant, ...(options.colors ?? {}) };
   for (const [slot, hex] of Object.entries(palette)) {
     if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) throw new Error(`Invalid hex color for palette.${slot}: ${hex}`);
@@ -263,6 +268,23 @@ function buildWheel(add, spec, { radius, width, side, hubOffset }) {
   const faces = side === 0 ? [-1, 1] : [s];
   for (const f of faces) {
     const x = f * (hubOffset ?? width / 2);
+    if (spec.wheels === 'turbine') {
+      const rim = spec.body.rimRadiusM ?? radius * 0.66;
+      add('trim', xDisc(rim, 0.016, 12, [x + f * 0.010, 0, 0]));
+      const point = (r, a) => [x + f * 0.022, r * Math.cos(a), r * Math.sin(a)];
+      for (let i = 0; i < 10; i++) {
+        const a = 2 * Math.PI * i / 10;
+        const end = a + f * 0.11;
+        add('hub', orient({
+          primitive: 'mesh',
+          positions: [...point(rim * 0.30, a), ...point(rim * 0.96, end - 0.065), ...point(rim * 0.96, end + 0.065),
+            x + f * 0.010, rim * 0.56 * Math.cos(a), rim * 0.56 * Math.sin(a)],
+          indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
+        }));
+      }
+      add('chrome', xDisc(rim * 0.34, 0.02, 8, [x + f * 0.024, 0, 0]));
+      continue;
+    }
     if (spec.wheels === 'whitewall' || spec.wheels === 'wire') {
       add('whitewall', xDisc(radius * 0.84, 0.014, 10, [x + f * 0.005, 0, 0]));
     }
@@ -439,6 +461,7 @@ function buildCar(add, spec) {
   const bx = halfW * 0.93;
   const tx = halfW * b.roofInset * 0.93;
   const cargo = b.windows === 'cargo';
+  const delorean = b.fascia === 'delorean';
   const open = b.windows === 'open';
   const fastback = b.cabin.fastback;
   const [frontZ, rearZ] = carAxles(b);
@@ -447,6 +470,9 @@ function buildCar(add, spec) {
       length: L, width: b.widthM, height: b.heightM, clearance: y0 - lift,
       axles: [rearZ, frontZ], radius: b.wheelRadiusM, lift, twoTone: spec.livery === 'two-tone',
     })) add(slot, geometry);
+  } else if (delorean) {
+    buildDelorean(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, zr0, zr1, zf1, zf0, bx, tx,
+      frontZ, rearZ, roof: spec.roof }, { box: compactBox, loftPoints, quadSlab, strut, orient });
   } else {
     buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
       z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }, spec);
@@ -461,7 +487,7 @@ function buildCar(add, spec) {
     for (const s of [-1, 1]) {
       if (fastback) {
         buildFastbackArch(add, s, { halfW, y0, z, radius: r }, { loftPoints });
-      } else if (!cargo) {
+      } else if (!cargo && !delorean) {
         const arch = [[z + archR, y0 + 0.005]];
         for (let i = 0; i <= 5; i++) {
           const a = (Math.PI * i) / 5;
@@ -493,7 +519,15 @@ function buildCar(add, spec) {
     for (const s of [-1, 1]) add(slot, box(0.024, h, zB - zA, [s * halfW * 0.992, yc, (zA + zB) / 2]));
   };
   if (spec.livery === 'racing-stripes') {
-    if (!fastback) {
+    if (delorean) {
+      for (const x of [-0.18, 0.12]) {
+        const x1 = x + 0.06;
+        for (const [za, ya, zb, yb] of [[zf0, belt, zF - 0.045, hood], [zr1, top, zf1, top]]) {
+          add('accent', quadSlab([[x, ya, za], [x1, ya, za], [x1, yb, zb], [x, yb, zb]],
+            [0, 1, 0], { thickness: 0.006, compact: true }));
+        }
+      }
+    } else if (!fastback) {
       stripe(-0.3, -0.06);
       stripe(0.06, 0.3);
     }
@@ -539,7 +573,7 @@ function buildCar(add, spec) {
   if (open) return { footprint: [halfW, L / 2] };
   if (spec.sensors !== 'none') SENSOR_RIGS[spec.sensors](add, { top, roofZ, tx, bx, belt, zr0, zr1, zf0, zf1,
     deck, hood, zR, zF, tailW, frontZ, halfW, fastback });
-  if (spec.roof === 'vinyl' && !fastback) {
+  if (spec.roof === 'vinyl' && !fastback && !delorean) {
     add('vinyl', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]], [0, 1, 0], { thickness: 0.02 }));
   } else if (spec.roof === 'taxi-sign') {
     add('trim', box(0.5, 0.03, 0.2, [0, top + 0.015, roofZ + 0.1]));
