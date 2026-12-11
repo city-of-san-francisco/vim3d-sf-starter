@@ -23,7 +23,10 @@ function walkingPath(points, speed) {
     const cycle = travel % (2 * length);
     const reverse = cycle >= length;
     const progress = reverse ? 2 * length - cycle : cycle;
-    const { x, z, dx, dz, start, distance } = segments.find(s => progress < s.start + s.distance) ?? segments.at(-1);
+    const segment = reverse
+      ? segments.findLast(s => progress > s.start) ?? segments[0]
+      : segments.find(s => progress < s.start + s.distance) ?? segments.at(-1);
+    const { x, z, dx, dz, start, distance } = segment;
     const t = (progress - start) / distance;
     const swing = Math.cos(travel * TAU / 1.25);
     return {

@@ -23,6 +23,10 @@ test('behaviors sample idle, sitting, a returning sidewalk walk and deterministi
   assert.equal(walk.sample(3).yawDeg, 90);
   assert.deepEqual(walk.sample(7).position, [1, 5]);
   assert.equal(walk.sample(7).yawDeg, 270);
+  assert.deepEqual(walk.sample(2.5).position, [0, 5]);
+  assert.equal(walk.sample(2.5).yawDeg, 90);
+  assert.deepEqual(walk.sample(7.5).position, [0, 5]);
+  assert.equal(walk.sample(7.5).yawDeg, 180);
   assert.notDeepEqual(walk.sample(0).poseOverrides, walk.sample(0.25).poseOverrides);
   const wander = seed => new CharacterAsset({ seed, position: [10, 5], behavior: { type: 'wander', radius: 2 } });
   const samples = asset => Array.from({ length: 10 }, (_, seconds) => asset.sample(seconds).position);
