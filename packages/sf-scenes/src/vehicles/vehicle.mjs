@@ -42,7 +42,6 @@ const MATERIAL_FINISH = {
   trim: { roughness: 0.9 },
   chrome: { roughness: 0.5, metalness: 0.5 },
   glass: { roughness: 0.6, metalness: 0.1 },
-  tintedGlass: { roughness: 0.6, metalness: 0.1 },
   tire: { roughness: 0.96 },
   hub: { roughness: 0.62, metalness: 0.35 },
   whitewall: { roughness: 0.9 },
@@ -79,6 +78,10 @@ export function resolveVehicleSpec(options = {}) {
     throw new Error(`Vehicle scale must be between 0.5 and 2, got ${scale}`);
   }
   const body = { ...bodyPreset };
+  const glassOpacity = options.glassOpacity ?? 0.23;
+  if (!Number.isFinite(glassOpacity) || glassOpacity < 0 || glassOpacity > 1) {
+    throw new Error('Vehicle glassOpacity must be between 0 and 1');
+  }
   for (const key of BODY_DIMENSIONS) {
     const value = options[key] ?? bodyPreset[key];
     if (!Number.isFinite(value) || value <= 0) throw new Error(`Vehicle ${key} must be a positive number, got ${value}`);
@@ -93,7 +96,7 @@ export function resolveVehicleSpec(options = {}) {
   if (!basePalette) throw new Error(`Unknown vehicle palette: ${paletteSource}`);
   const livery = options.livery ?? preset.livery;
   const variant = LIVERY_VARIANTS[archetypeName]?.[livery];
-  const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd',
+  const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd', glass: '#73869b',
     ...PALETTES['fog-sedan'], ...(body.cabin?.fastback ? PALETTES['waymo-pearl'] : {}),
     ...basePalette, ...variant, ...(options.colors ?? {}) };
   for (const [slot, hex] of Object.entries(palette)) {
@@ -132,6 +135,7 @@ export function resolveVehicleSpec(options = {}) {
     body,
     scale,
     palette,
+    glassOpacity,
     wheels,
     livery,
     roof,
@@ -331,15 +335,25 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
 
 function buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx }) {
   const gy = belt - 0.02;
-  add('paint', loftPoints([
-    [[bx, gy, zr0], [bx, gy, zf0], [-bx, gy, zf0], [-bx, gy, zr0]],
-    [[tx, top, zr1], [tx, top, zf1], [-tx, top, zf1], [-tx, top, zr1]],
-  ]));
-  add('glass', quadSlab([[-bx, gy, zf0], [bx, gy, zf0], [tx, top, zf1], [-tx, top, zf1]], [0, 0.3, 1],
-    { u: [0.06, 0.94], v: [0.1, 0.9] }));
+  add('paint', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]],
+    [0, 1, 0], { thickness: 0.01, compact: true }));
+  const glaze = (quad, outward, panes, v) => {
+    const panel = (slot, u, v) => add(slot, quadSlab(quad, outward, { u, v, compact: true }));
+    panel('paint', [0, 1], [0, v[0]]);
+    panel('paint', [0, 1], [v[1], 1]);
+    let edge = 0;
+    for (const u of panes) {
+      panel('paint', [edge, u[0]], v);
+      panel('glass', u, v);
+      edge = u[1];
+    }
+    panel('paint', [edge, 1], v);
+  };
+  glaze([[-bx, gy, zf0], [bx, gy, zf0], [tx, top, zf1], [-tx, top, zf1]], [0, 0, 1],
+    [[0.06, 0.94]], [0.1, 0.9]);
   const rearQuad = [[-bx, gy, zr0], [bx, gy, zr0], [tx, top, zr1], [-tx, top, zr1]];
-  add('glass', quadSlab(rearQuad, [0, 0.3, -1],
-    b.windows === 'panel' ? { u: [0.1, 0.9], v: [0.42, 0.86] } : { u: [0.07, 0.93], v: [0.12, 0.88] }));
+  if (b.windows === 'panel') glaze(rearQuad, [0, 0, -1], [[0.1, 0.9]], [0.42, 0.86]);
+  else glaze(rearQuad, [0, 0, -1], [[0.07, 0.93]], [0.12, 0.88]);
   const panes = {
     full: [[0.06, 0.47], [0.53, 0.95]],
     coupe: [[0.1, 0.36], [0.42, 0.95]],
@@ -347,9 +361,16 @@ function buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx }) {
   }[b.windows] ?? [[0.06, 0.95]];
   for (const s of [-1, 1]) {
     const sideQuad = [[s * bx, gy, zr0], [s * bx, gy, zf0], [s * tx, top, zf1], [s * tx, top, zr1]];
-    for (const u of panes) add('glass', quadSlab(sideQuad, [s, 0, 0], { u, v: [0.14, 0.86] }));
+    glaze(sideQuad, [s, 0, 0], panes, [0.14, 0.86]);
+    const size = top - belt;
+    const z = (zf1 + zr1) / 2;
+    add('interior', compactBox(tx * 0.57, size * 0.65, 0.14, [s * tx * 0.49, belt + size * 0.28, z], [-9, 0, 0]));
+    if (b.windows !== 'panel') {
+      add('interior', compactBox(tx * 0.57, size * 0.59, 0.14,
+        [s * tx * 0.49, belt + size * 0.24, zr0 + (z - zr0) * 0.43], [-9, 0, 0]));
+    }
   }
-
+  add('trim', compactBox(bx * 1.56, 0.06, 0.22, [0, belt + 0.026, zf0 - 0.14]));
 }
 
 function buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open }) {
@@ -664,8 +685,7 @@ export function buildVehicle(options = {}) {
       name: `${id}--${slot}`,
       geometry: merged,
       color: palette[slot] ?? CONVERTIBLE_COLORS[slot],
-      ...(slot === 'glass' && (spec.body.windows === 'open' || spec.body.cabin?.fastback) && { opacity: 0.24 }),
-      ...(slot === 'tintedGlass' && { opacity: 0.9 }),
+      ...(slot === 'glass' && { opacity: spec.glassOpacity }),
       ...(MATERIAL_FINISH[slot] ?? { roughness: 0.85 }),
       center: [cx, cz],
       centerY: cy,

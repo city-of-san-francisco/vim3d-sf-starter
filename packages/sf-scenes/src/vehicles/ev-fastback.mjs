@@ -58,7 +58,7 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
       panel('paint', { u: [0.924, 1], thickness: 0.014 });
       panel('paint', { u: [0.076, 0.924], v: [0, 0.065], thickness: 0.014 });
     } else if (i === 0) {
-      panel('tintedGlass', { thickness: 0.007 });
+      panel('glass', { thickness: 0.007 });
     } else {
       panel(roof === 'vinyl' ? 'vinyl' : 'paint', { thickness: 0.012 });
     }
@@ -79,9 +79,9 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
     const panel = (slot, rows, options = {}) => add(slot, quadSlab(rows.map(base), [side, 0, 0],
       { thickness: 0.007, compact: true, ...options }));
     panel('paint', [rows[0], lowerC, upperC, rows[1]], { thickness: 0.012 });
-    panel('tintedGlass', [lowerC, middle, rows[2], upperC]);
+    panel('glass', [lowerC, middle, rows[2], upperC]);
     const frontSide = [middle, rows.at(-1), rows[3], rows[2]];
-    panel('tintedGlass', frontSide, { u: [0, 0.88] });
+    panel('glass', frontSide, { u: [0, 0.88] });
     panel('paint', frontSide, { u: [0.88, 1], thickness: 0.012 });
     panel('trim', [lowerC, middle, rows[2], upperC], { u: [0.91, 1], thickness: 0.022 });
   }

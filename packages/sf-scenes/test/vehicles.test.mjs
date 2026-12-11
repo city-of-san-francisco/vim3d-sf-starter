@@ -171,7 +171,7 @@ test('coastal convertible has an open cockpit, four rear lamps and optional occu
   const bare = buildVehicle({ archetype });
   const glass = part(bare, 'glass');
   assert.ok(glass.boundsMeters.min[2] > 0, 'only the front windscreen has glass');
-  assert.equal(glass.opacity, 0.24);
+  assert.equal(glass.opacity, bare.spec.glassOpacity);
   assert.ok(part(bare, 'interior'));
   const tailXs = part(bare, 'tail').geometry.positions.filter((_, i) => i % 3 === 0);
   for (const x of [-0.81, -0.58, 0.58, 0.81]) {
@@ -233,9 +233,6 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
     assert.ok(car.model.meshes.some(({ name, color }) => name.endsWith(`--${slot}`) && color));
   }
   assert.ok(car.model.meshes.some(({ name, opacity }) => name.endsWith('--glass') && opacity < 0.5));
-  const tint = car.model.meshes.find(({ name }) => name.endsWith('--tintedGlass'));
-  assert.equal(tint.color, '#1f2733');
-  assert.ok(tint.opacity >= 0.85);
   assert.ok(car.model.meshes.some(({ name }) => name.endsWith('--badge')));
   const blue = car.configure({ livery: 'waymo-blue' });
   assert.equal(blue.spec.palette.paint, palette.paint);
@@ -284,6 +281,35 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);
   assert.equal(car.model, waymo);
+});
+
+test('every car uses the shared translucent glass over an open windshield aperture', () => {
+  const asset = new CarAsset();
+  const visual = createCarVisual(asset);
+  try {
+    for (const type of CAR_TYPES) {
+      const { spec, meshes } = asset.configure({ type });
+      const { body } = spec;
+      const glass = meshes.find(({ name }) => name.endsWith('--glass'));
+      assert.equal(glass.color, '#73869b', type);
+      assert.equal(glass.opacity, 0.23, type);
+      visual.sync();
+      const height = (body.windows === 'cargo' ? body.heightM * 0.74
+        : body.beltM + (body.heightM - body.beltM) * 0.63) + spec.rideHeightM;
+      const front = new Raycaster(new Vector3(0, height, body.lengthM), new Vector3(0, 0, -1));
+      const [pane, ...behind] = front.intersectObject(visual.root, true);
+      assert.equal(pane?.object.material.transparent, true, type);
+      assert.equal(pane.object.material.depthWrite, false, type);
+      assert.ok(behind.every(hit => hit.object.material.transparent || hit.distance - pane.distance > 0.10), type);
+    }
+    const custom = asset.configure({ type: 'sunset-sedan', glassOpacity: 0.4, colors: { glass: '#728498' } });
+    const glass = custom.meshes.find(({ name }) => name.endsWith('--glass'));
+    assert.equal(glass.opacity, 0.4);
+    assert.equal(glass.color, '#728498');
+    assert.throws(() => asset.configure({ glassOpacity: 1.1 }), /glassOpacity/);
+  } finally {
+    visual.dispose();
+  }
 });
 
 test('I-Pace racing stripes sit on the hood and both fastback roof slopes', () => {
