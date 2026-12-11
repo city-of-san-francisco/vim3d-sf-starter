@@ -202,11 +202,22 @@ test('Golden Gate Bridge has stepped towers and a northbound deck flyover in its
   const entry = (await sceneEntries()).get(name);
   const { scenes } = await executeDistrict(entry.graph, {}, { target: 'district', offline: true });
   const meshes = scenes.get('district').flatMap(layer => layer.meshes);
+  const bridgeOptions = entry.graph.nodes.find(({ type }) => type === 'gen:bridge').props.find(({ name }) => name === 'options').value;
+  const [{ start: southAnchor, end: northAnchor, deck }] = bridgeOptions.sections;
+  const projection = localProjection(entry.config.origin);
+  const [[sx, sz], [nx, nz]] = [southAnchor, northAnchor].map(point => projection.scene(projection.eastNorth(point)));
+  const dx = nx - sx, dz = nz - sz, length = Math.hypot(dx, dz);
   for (const index of [2, 3]) {
     const tower = meshes.find(mesh => mesh.name === `golden-gate--support-${index}`);
     assert.ok(tower);
     const heights = new Set(tower.geometry.positions.filter((_, i) => i % 3 === 1));
     for (const height of [67, 125, 170, 205, 227]) assert.ok(heights.has(height));
+    for (let i = 0; i < tower.geometry.positions.length; i += 3) {
+      const [x, y, z] = tower.geometry.positions.slice(i, i + 3);
+      if (y > deck.heightM) continue;
+      const offset = Math.abs((x - sx) * dz - (z - sz) * dx) / length;
+      assert.ok(offset >= deck.widthM / 2 - 1e-7, `${tower.name} reaches inside the deck at ${offset} m`);
+    }
   }
   const scene = streamScene(name, await buildScene(name, entry, { offline: true }));
   assert.equal(scene.view.camera, '/obj/Overview');

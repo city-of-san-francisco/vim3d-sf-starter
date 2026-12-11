@@ -27,9 +27,9 @@
             ],
             "supports": [
               { "cableM": 69 },
-              { "spanM": 343, "sagM": 36, "cableM": 225,
+              { "spanM": 343, "sagM": 36, "cableM": 225, "offsetM": 19.5,
                 "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
-              { "spanM": 1280, "sagM": 145, "cableM": 225,
+              { "spanM": 1280, "sagM": 145, "cableM": 225, "offsetM": 19.5,
                 "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
               { "spanM": 343, "sagM": 36, "cableM": 69 }
             ]
