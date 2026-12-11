@@ -38,6 +38,8 @@ export class CharacterAsset {
     this.configure(options);
   }
 
+  get motion() { return this.#behavior.motion; }
+
   configure({ seed = 0, behavior = 'idle', behaviors, ...overrides } = {}) {
     const options = seededCharacterOptions(seed, overrides);
     const { position = [0, 0], yawDeg = 0 } = options;
@@ -56,10 +58,10 @@ export class CharacterAsset {
     };
   }
 
-  modelAt(seconds = 0, sampleHeight) {
+  modelAt(seconds = 0, sampleHeight, rigged = false) {
     const frame = this.sample(seconds);
     return buildCharacter({ ...this.#options, ...frame,
       baseY: frame.baseY ?? this.#options.baseY ?? sampleHeight?.(...frame.position) ?? 0,
-    });
+    }, rigged);
   }
 }

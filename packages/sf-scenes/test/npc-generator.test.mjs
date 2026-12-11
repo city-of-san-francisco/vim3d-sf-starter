@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { compileScene, evaluateFrame } from '@vim3d/core';
 import { CharacterAsset } from '../src/characters/character-asset.mjs';
 import { characterLayers } from '../src/characters/nodes.mjs';
 import { CarAsset, CAR_TYPES } from '../src/vehicles/car-asset.mjs';
 import { buildVehicle } from '../src/vehicles/vehicle.mjs';
+import { serializeObjects } from '../src/vim3d.mjs';
 
 test('character seeds reproduce geometry and vary body type and palette independently', () => {
   const build = seed => new CharacterAsset({ seed }).modelAt();
@@ -47,6 +49,41 @@ test('scene nodes sample seeded assets at the requested time and custom behavior
   }, {}, 'walker');
   assert.equal(meshes[0].foundation.rings[0][0][1] + meshes[0].foundation.rings[0][2][1], 20);
   assert.ok(meshes.every(mesh => mesh.fixedCharacter && mesh.name.startsWith('walker--')));
+});
+
+test('stock Vim3D channels animate seeded paths, headings and limb poses', () => {
+  const render = (id, behavior, time = 0) => characterLayers['gen:character'].render({}, {
+    options: { seed: 42, time, behavior },
+  }, {}, id).meshes;
+  const path = { type: 'walk-path', path: [[5, 7], [5, 13], [8, 13]], speed: 1 };
+  const meshes = [...render('walker', path, 3), ...render('wanderer', 'wander'), ...render('seated', 'sit')];
+  const materials = Object.fromEntries(meshes.filter(mesh => mesh.material).map(({ material }) => [
+    material, { baseColorTexture: 'fixture.png' },
+  ]));
+  const text = serializeObjects(meshes, materials, { root: 'stage' });
+  const compiled = compileScene({ path: 'npc.vim3d', text });
+  assert.equal(compiled.diagnostics, undefined, JSON.stringify(compiled.diagnostics));
+  const objectsAt = frame => {
+    const evaluated = evaluateFrame(compiled.value, frame);
+    assert.equal(evaluated.diagnostics, undefined, JSON.stringify(evaluated.diagnostics));
+    return new Map(evaluated.value.objects.map(object => [object.path, object]));
+  };
+  const initial = objectsAt(0);
+  const advanced = objectsAt(30);
+  const location = object => object.worldMatrix.slice(12, 15);
+  assert.deepEqual(location(initial.get('/obj/walker-motion')), [5, 0, 10]);
+  assert.deepEqual(location(advanced.get('/obj/walker-motion')), [5, 0, 11]);
+  const corner = objectsAt(90).get('/obj/walker-motion');
+  assert.equal(corner.parameters.ry, 90);
+  assert.equal(objectsAt(270).get('/obj/walker-motion').parameters.ry, 180);
+  for (const part of ['arm-l', 'thigh-l', 'shin-l']) {
+    const joint = `/obj/walker-motion-${part}`;
+    assert.notDeepEqual(initial.get(joint).localMatrix, advanced.get(joint).localMatrix);
+  }
+  assert.notDeepEqual(location(initial.get('/obj/wanderer-motion')), location(advanced.get('/obj/wanderer-motion')));
+  const seated = meshes.find(mesh => mesh.name.startsWith('seated--')).name;
+  assert.deepEqual(initial.get(`/obj/${seated}`).worldMatrix, advanced.get(`/obj/${seated}`).worldMatrix);
+  assert.deepEqual(location(objectsAt(540).get('/obj/walker-motion')), [5, 0, 10]);
 });
 
 test('registered cars have a driver unless driverless, and passengers respect explicit seat capacity', () => {

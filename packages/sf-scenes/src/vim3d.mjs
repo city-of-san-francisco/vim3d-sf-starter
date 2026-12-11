@@ -1,4 +1,5 @@
 import { EXTRUDE_TILE } from '@vim3d/threejs/esm/geometry.js';
+import { characterAnimationLines } from './characters/animation.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 
 const round = value => Number(value.toFixed(7));
@@ -97,8 +98,22 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
   const asset = material => `${assetRoot}/materials/${material.baseColorTexture}`;
   const seen = new Map();
   const used = new Set(meshes.map(mesh => mesh.name));
+  if (root) used.add(root);
+  const animations = new Map();
+  for (const { animation, animationOffsetY } of meshes) {
+    if (!animation || animations.has(animation)) continue;
+    const stem = `${animation.id}-motion`;
+    let node = stem;
+    for (let i = 2; [node, ...[...animation.parts.keys()].map(part => `${node}-${part}`)]
+      .some(name => used.has(name)); i++) node = `${stem}-${i}`;
+    used.add(node);
+    for (const part of animation.parts.keys()) used.add(`${node}-${part}`);
+    animations.set(animation, node);
+    lines.push(...characterAnimationLines(animation, node, root, animationOffsetY));
+  }
   for (const mesh of meshes) {
-    const { name, geometry, color, material, roofMaterial, tint, emission, ambient } = mesh;
+    const { name, color, material, roofMaterial, tint, emission, ambient, animation, animationPart } = mesh;
+    const geometry = mesh.animationGeometry ?? mesh.geometry;
     const rgb = hexRgb(color);
     if (geometry?.primitive === 'points') {
       const { pointSizeM = 0.35 } = mesh;
@@ -150,7 +165,8 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
       const repeat = style.tileSizeM ? round(EXTRUDE_TILE / style.tileSizeM) : 1;
       lines.push(`texture ${asset(style)}`, `texture repeat ${repeat} ${repeat}`);
     }
-    if (root) lines.push(`parent /obj/${name} /obj/${root}`);
+    const parent = animation ? `${animations.get(animation)}-${animationPart}` : root;
+    if (parent) lines.push(`parent /obj/${name} /obj/${parent}`);
     if (mesh.pointLight) {
       const lamp = `${name}-point`;
       lines.push('add light', `name ${lamp}`, `position ${tuple(mesh.pointLight)}`, 'light point', `diffuse ${tuple(rgb)} 1`);

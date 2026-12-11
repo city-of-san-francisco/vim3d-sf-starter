@@ -40,7 +40,7 @@ test('a district population profile concentrates a capped mix of characters on i
     { name: 'park--path', geometry: surfaceMesh([square(-10, -30, 10, 30)], 0) },
     { name: 'embarcadero-plaza-concrete-apron', geometry: surfaceMesh([square(10, -30, 70, 30)], 0) },
   ];
-  const { spawns } = populateCharacters([{ meshes: surfaces }], {
+  const { meshes, spawns } = populateCharacters([{ meshes: surfaces }], {
     seed: 'city-plaza', bounds: [-25, -20, 25, 20], maxCharacters: 15,
     areaPerCharacter: { lawn: 40, path: 40, plaza: 40 }, picnicChance: 0, dogChance: 0,
   });
@@ -49,6 +49,15 @@ test('a district population profile concentrates a capped mix of characters on i
   assert.deepEqual(new Set(spawns.filter(({ kind }) => kind === 'lawn').map(({ pose }) => pose)), new Set(['picnic-seat']));
   assert.ok(spawns.some(({ kind, pose }) => kind === 'path' && pose === 'walk'));
   assert.ok(spawns.some(({ kind, pose }) => kind === 'plaza' && pose === 'look-up'));
+  const routes = new Set(meshes.map(mesh => mesh.animation).filter(Boolean));
+  assert.ok(routes.size > 0);
+  for (const { id, path } of routes) {
+    assert.equal(spawns.find(spawn => spawn.id === id).kind, 'path');
+    for (const { axis, stops } of path) {
+      if (axis === 'tx') assert.ok(stops.every(({ value }) => Math.abs(value) <= 10));
+      if (axis === 'tz') assert.ok(stops.every(({ value }) => Math.abs(value) <= 20));
+    }
+  }
 });
 
 test('picnic props and both seats are placed together within the population bounds', () => {

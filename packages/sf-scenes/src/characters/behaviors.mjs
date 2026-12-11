@@ -18,7 +18,7 @@ function walkingPath(points, speed) {
   }
   if (!length || !Number.isFinite(length)) throw new Error('Walking path must have finite nonzero length');
 
-  return seconds => {
+  const sample = seconds => {
     const travel = seconds * speed;
     const cycle = travel % (2 * length);
     const reverse = cycle >= length;
@@ -40,6 +40,13 @@ function walkingPath(points, speed) {
       },
     };
   };
+  sample.motion = {
+    duration: 2 * length / speed,
+    gaitDuration: 1.25 / speed,
+    turns: [...segments.map(s => s.start), length, ...segments.map(s => 2 * length - s.start).reverse()]
+      .map(distance => distance / speed),
+  };
+  return sample;
 }
 
 export const CHARACTER_BEHAVIORS = Object.freeze({

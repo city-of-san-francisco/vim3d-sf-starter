@@ -230,9 +230,11 @@ const model = npc.modelAt(4); // Meshes, sampled four seconds into the walk
 
 `idle` and `sit` stay in place, `wander` follows seeded waypoints within its
 `radius`, and `walk-path` walks back and forth along world-space `[x, z]` points.
-Static FBP scenes sample `time` once (default `0`); hosts can call `sample(seconds)`
-for position, heading and pose without building meshes. A host can also inject its
-own behavior factories via the asset's `behaviors` option.
+Generated Vim3D scenes animate `wander` and `walk-path` in the stock viewer
+using Spec 2 channels. The FBP node's `time` sets the starting phase (default
+`0`). PS2 crowds also animate walkers where a short route fits on the path.
+Hosts can call `sample(seconds)` for position, heading and pose without building
+meshes, and inject their own factories through the asset's `behaviors` option.
 
 **Vim3D CLI gap (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 
