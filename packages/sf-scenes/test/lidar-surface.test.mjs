@@ -39,6 +39,8 @@ test('LiDAR surface decimates roofs above grade, drapes imagery and splits off w
   assert.ok(drape.geometry.uvs.every(uv => uv >= 0 && uv <= 1));
   assert.ok(drape.geometry.indices.length / 3 < 64 * 64 * 2 / 4, 'flat regions are decimated');
   assert.ok(walls.geometry.indices.length > 0);
+  const xs = meshes.flatMap(mesh => mesh.geometry.positions.filter((_, i) => i % 3 === 0));
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 35.5, 'no triangle reaches past the narrower crop edge');
 });
 
 test('NAIP search picks the newest item that covers the whole bbox', async () => {

@@ -87,7 +87,12 @@ export function lidarSurface(points, imagery, settings) {
   const frame = mapFrame(settings);
   const [w, s, e, n] = frame.bounds;
   const { cellM, surface, grade } = lidarGrids(points, { ...frame, gridSize });
-  const tile = new Martini(gridSize).createTile(surface);
+  const spanCols = Math.floor((e - w) / cellM + 1e-6), spanRows = Math.floor((n - s) / cellM + 1e-6);
+  const inside = id => vertices[2 * id] <= spanCols && vertices[2 * id + 1] <= spanRows;
+  const floor = surface.reduce((min, z) => Math.min(min, z), Infinity) - 1000;
+  // Cells past the crop sink into a pit so the RTIN refines along the crop edge instead of bridging over it.
+  const tile = new Martini(gridSize).createTile(surface.map((z, cell) =>
+    cell % gridSize <= spanCols && Math.floor(cell / gridSize) <= spanRows ? z : floor));
   const { vertices, triangles } = tile.getMesh(maxErrorM);
   const count = vertices.length / 2;
   const positions = new Float64Array(count * 3), uvs = new Float64Array(count * 2);
@@ -102,9 +107,8 @@ export function lidarSurface(points, imagery, settings) {
   const drape = meshPart(positions, uvs), walls = meshPart(positions);
   for (let i = 0; i < triangles.length; i += 3) {
     let ids = [triangles[i], triangles[i + 1], triangles[i + 2]];
+    if (!ids.every(inside)) continue;
     const [a, b, c] = ids.map(id => positions.subarray(3 * id, 3 * id + 3));
-    const cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
-    if (cx < w || cx > e || -cz < s || -cz > n) continue;
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const up = normal[1] / Math.hypot(...normal);
