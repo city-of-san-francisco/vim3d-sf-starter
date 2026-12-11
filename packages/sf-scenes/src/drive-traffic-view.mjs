@@ -1,7 +1,8 @@
 import { DynamicDrawUsage, Group, InstancedMesh, Object3D } from 'three';
 import { createDriveTraffic } from './drive-traffic.mjs';
 import { CarAsset } from './vehicles/car-asset.mjs';
-import { carGeometryBatches, carMaterial } from './vehicles/car-visual.mjs';
+import { carLightLevels } from './vehicles/car-lights.mjs';
+import { carGeometryBatches, carMaterial, setLampMaterial } from './vehicles/car-visual.mjs';
 
 export function createDriveTrafficView(scene, options, surfaceAt) {
   const traffic = createDriveTraffic(options);
@@ -10,14 +11,20 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
   prototype.rotation.order = 'YXZ';
   scene.add(root);
   const batches = new Map(), materials = new Map(), counts = new Map();
+  let levels = carLightLevels();
 
   function getBatch(type) {
     if (batches.has(type)) return batches.get(type);
     const { model } = new CarAsset({ type, blobShadow: false });
-    const instances = carGeometryBatches(model).map(({ geometry, opacity }, index) => {
-      if (!materials.has(opacity)) materials.set(opacity, carMaterial(opacity));
-      const mesh = new InstancedMesh(geometry, materials.get(opacity), options.count);
-      mesh.name = index ? `${type}--glass` : type;
+    const instances = carGeometryBatches(model).map(({ geometry, opacity, lamp }) => {
+      const key = `${opacity}:${lamp ?? ''}`;
+      if (!materials.has(key)) {
+        const material = carMaterial(opacity, lamp);
+        setLampMaterial(material, lamp, levels);
+        materials.set(key, material);
+      }
+      const mesh = new InstancedMesh(geometry, materials.get(key), options.count);
+      mesh.name = lamp ? `${type}--${lamp}` : opacity < 1 ? `${type}--glass` : type;
       mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       root.add(mesh);
@@ -30,6 +37,10 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
 
   return {
     setTiles: traffic.setTiles,
+    setDaylight(daylight) {
+      levels = carLightLevels({}, daylight);
+      for (const [key, material] of materials) setLampMaterial(material, key.split(':')[1] || undefined, levels);
+    },
     update(x, z, elapsed, player) {
       const cars = traffic.update(x, z, elapsed, player);
       counts.clear();

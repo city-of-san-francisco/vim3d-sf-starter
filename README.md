@@ -103,7 +103,10 @@ for the scene's location, so you get sunrise and sunset glow, daylight, and a da
 night sky with stars. **Sunrise**, **Noon**, **Sunset**, and **Night** jump to
 that day's real sun times, the cycle menu runs the clock from real time up to
 1 hr/s, and **[** / **]** step 15 minutes (also in the command palette).
-Streetlights glow brighter after dark. Start at a given local time with
+Streetlights glow brighter after dark, and car headlights, tail lights and
+cabin lights come on with it: traffic follows the sky, and your car's
+**Headlights** and **Interior** menus pick Auto, On or Off (**L** and **I**
+toggle them, also in the command palette). Start at a given local time with
 `--time HH:MM`, for example `pnpm run view dist/sf-city-drive.vim3d --game --time 19:10`.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu

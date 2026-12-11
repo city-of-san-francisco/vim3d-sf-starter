@@ -21,6 +21,7 @@ import { citySurface } from './game-surface.mjs';
 import { CarAsset, PLAYER_CAR, carDriverEye } from './vehicles/car-asset.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
+import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
@@ -38,6 +39,7 @@ const message = document.querySelector('#message');
 const speed = document.querySelector('#speed');
 const help = document.querySelector('#help');
 const tiles = document.querySelector('#tiles');
+const carLightsRow = document.querySelector('#car-lights');
 
 let noticeTimer;
 
@@ -280,6 +282,7 @@ async function start() {
     tuning.hidden = !driving;
     root.visible = driving;
     customizer.hidden = !driving;
+    carLightsRow.hidden = !driving;
     document.querySelector('#speedometer').hidden = !driving;
     help.textContent = driving
       ? `WASD or arrows · Space brakes · 1–5 cameras · R resets · ${shortcutText} teleport`
@@ -321,6 +324,8 @@ async function start() {
         timeOfDay?.setPreset(payloadValue);
       } else if (action === 'toggle-time-cycle') {
         timeOfDay?.toggleCycle();
+      } else if (action === 'toggle-car-light' && payloadValue) {
+        carLights.toggle(payloadValue);
       }
     },
     onOpenChange(isOpen) {
@@ -332,8 +337,12 @@ async function start() {
 
   const events = new AbortController();
   const { signal } = events;
+  const carLights = attachCarLights(carLightsRow, car, { signal, onChange: () => player.redraw() });
   const timeOfDay = attachTimeOfDay(document.querySelector('#time-of-day'), player, scene, {
-    time: timeSetup?.time, signal, onDaylight: daylight => world?.setDaylight(daylight),
+    time: timeSetup?.time, signal, onDaylight: daylight => {
+      world?.setDaylight(daylight);
+      carLights.setDaylight(daylight);
+    },
   });
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
     canvas.addEventListener(type, event => {
