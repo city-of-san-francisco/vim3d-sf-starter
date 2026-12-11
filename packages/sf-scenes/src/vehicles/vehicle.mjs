@@ -42,6 +42,7 @@ const MATERIAL_FINISH = {
   trim: { roughness: 0.9 },
   chrome: { roughness: 0.5, metalness: 0.5 },
   glass: { roughness: 0.6, metalness: 0.1 },
+  tintedGlass: { roughness: 0.6, metalness: 0.1 },
   tire: { roughness: 0.96 },
   hub: { roughness: 0.62, metalness: 0.35 },
   whitewall: { roughness: 0.9 },
@@ -304,14 +305,15 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
   }
 
   if (fastback) {
-    const roofSlope = buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { quadSlab });
+    const roofSlope = buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { loftPoints, quadSlab });
     buildFastbackInterior(add, { belt, top, bx, zf1, roofSlope }, { box: compactBox, loftPoints, strut });
   } else if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
   for (const s of [-1, 1]) {
     if (!fastback) add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
     const seams = b.windows === 'panel' ? [zf0 - 0.04, zf0 - 1.05] : open ? [zf0 - 0.04, zr0 + 0.06] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
-    for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
-    for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
+    const detailBox = fastback ? compactBox : box;
+    for (const z of seams) add('trim', detailBox(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
+    for (const z of seams.slice(0, -1)) add('chrome', detailBox(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
   }
   if (b.fascia === 'ev-fastback') {
     buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF,
@@ -655,6 +657,7 @@ export function buildVehicle(options = {}) {
       geometry: merged,
       color: palette[slot] ?? CONVERTIBLE_COLORS[slot],
       ...(slot === 'glass' && (spec.body.windows === 'open' || spec.body.cabin?.fastback) && { opacity: 0.24 }),
+      ...(slot === 'tintedGlass' && { opacity: 0.9 }),
       ...(MATERIAL_FINISH[slot] ?? { roughness: 0.85 }),
       center: [cx, cz],
       centerY: cy,

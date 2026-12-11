@@ -135,6 +135,7 @@ export const PALETTES = {
   },
   'waymo-pearl': {
     paint: '#efe6d6', paintShade: '#c7b19c', accent: '#35d1b5', glass: '#535e7b',
+    tintedGlass: '#1f2733',
     trim: '#191a1c', vinyl: '#22252d', hub: '#626268', tail: '#ed4034', light: '#fff8e6',
     seat: '#805083', seatLight: '#a06e9c', cabinLight: '#fff2ce',
     sensorShell: '#252932', sensorLens: '#344d64', badge: '#32a5dd',

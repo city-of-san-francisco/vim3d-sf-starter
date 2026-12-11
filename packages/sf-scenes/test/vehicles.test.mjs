@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Raycaster, Vector3 } from 'three';
+import { Color, Raycaster, Vector3 } from 'three';
 import { signedMeshVolume } from '../src/characters/index.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -233,6 +233,9 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
     assert.ok(car.model.meshes.some(({ name, color }) => name.endsWith(`--${slot}`) && color));
   }
   assert.ok(car.model.meshes.some(({ name, opacity }) => name.endsWith('--glass') && opacity < 0.5));
+  const tint = car.model.meshes.find(({ name }) => name.endsWith('--tintedGlass'));
+  assert.equal(tint.color, '#1f2733');
+  assert.ok(tint.opacity >= 0.85);
   assert.ok(car.model.meshes.some(({ name }) => name.endsWith('--badge')));
   const blue = car.configure({ livery: 'waymo-blue' });
   assert.equal(blue.spec.palette.paint, palette.paint);
@@ -247,6 +250,21 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
   const ring = plain.meshes.find(({ name }) => name.endsWith('--cabinLight')).boundsMeters;
   assert.ok(ring.max[0] - ring.min[0] < 0.25);
   assert.ok(ring.min[1] > body.heightM - 0.03);
+  const visual = createCarVisual(car);
+  try {
+    for (const along of [0.30, 0.40, 0.52, 0.58]) {
+      const next = roof.findIndex(([z]) => along < z);
+      const [z0, y0] = roof[next - 1], [z1, y1] = roof[next];
+      const rise = y0 + (y1 - y0) * (along - z0) / (z1 - z0);
+      const y = body.beltM + (body.heightM - body.beltM) * rise - 0.04;
+      const [edge] = new Raycaster(new Vector3(3, y, (along - 0.5) * body.lengthM), new Vector3(-1, 0, 0))
+        .intersectObject(visual.root, true);
+      assert.equal(new Color().fromBufferAttribute(edge.object.geometry.getAttribute('color'), edge.face.a).getHexString(),
+        palette.paint.slice(1), `body-colored roof edge at ${along}`);
+    }
+  } finally {
+    visual.dispose();
+  }
   assert.throws(() => car.configure({ type: 'sunset-sedan', livery: 'waymo-blue' }), /Unknown vehicle livery/);
 });
 

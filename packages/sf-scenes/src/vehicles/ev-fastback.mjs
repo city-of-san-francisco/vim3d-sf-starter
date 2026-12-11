@@ -31,7 +31,7 @@ export function buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF, no
   add('trim', box(tailW * 1.60, 0.038, 0.15, [0, Math.max(deck, belt) + 0.004, zR + 0.085], [-7, 0, 0]));
 }
 
-export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof }, { quadSlab }) {
+export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof }, { loftPoints, quadSlab }) {
   const rows = [[zr0, deck - 0.015, bx * 0.94], ...b.cabin.fastback.map(([along, rise, inset]) => [
     zR + along * (zF - zR), belt + (top - belt) * rise, tx * inset,
   ]), [zf0, belt - 0.017, bx]];
@@ -46,12 +46,18 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
       panel('paint', { u: [0.924, 1], thickness: 0.014 });
       panel('paint', { u: [0.076, 0.924], v: [0, 0.065], thickness: 0.014 });
     } else if (i === 0) {
-      panel('glass', { thickness: 0.007 });
+      panel('tintedGlass', { thickness: 0.007 });
     } else {
       panel(roof === 'vinyl' ? 'vinyl' : 'paint', { thickness: 0.012 });
     }
   }
   for (const side of [-1, 1]) {
+    add('paint', loftPoints(rows.slice(1, -1).map(([z, y, w]) => [
+      [side * (w - 0.035), y + 0.012, z],
+      [side * (w + 0.044), y + 0.012, z],
+      [side * (w + 0.061), y - 0.075, z],
+      [side * (w - 0.035), y - 0.075, z],
+    ]), true));
     const base = ([z, y, w]) => [side * w, y, z];
     const middle = [zR + (zF - zR) * 0.485, belt - 0.013, bx];
     const lerp = (a, b, t) => a.map((value, axis) => value + (b[axis] - value) * t);
@@ -60,9 +66,9 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
     const panel = (slot, rows, options = {}) => add(slot, quadSlab(rows.map(base), [side, 0, 0],
       { thickness: 0.007, compact: true, ...options }));
     panel('paint', [rows[0], lowerC, upperC, rows[1]], { thickness: 0.012 });
-    panel('glass', [lowerC, middle, rows[2], upperC]);
+    panel('tintedGlass', [lowerC, middle, rows[2], upperC]);
     const frontSide = [middle, rows.at(-1), rows[3], rows[2]];
-    panel('glass', frontSide, { u: [0, 0.88] });
+    panel('tintedGlass', frontSide, { u: [0, 0.88] });
     panel('paint', frontSide, { u: [0.88, 1], thickness: 0.012 });
     panel('trim', [lowerC, middle, rows[2], upperC], { u: [0.91, 1], thickness: 0.022 });
   }
