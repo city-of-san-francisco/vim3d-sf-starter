@@ -5,18 +5,36 @@ import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { createCityDriveWorld } from './city-drive-world.mjs';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
+import {
+  advanceDrive,
+  bridgeSurface,
+  CAR_CAMERAS,
+  DEFAULT_DRIVE_PARAMS,
+  DRIVE_PARAM_SPECS,
+  normalizeDriveParams,
+  seatCityDrive,
+} from './driving.mjs';
 import { createMinimap } from './game-minimap.mjs';
+import { mountGamePalette, paletteShortcutLabel } from './game-palette.jsx';
 import { citySurface } from './game-surface.mjs';
+
+const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
 
 const canvas = document.querySelector('#world');
 const ride = document.querySelector('#ride');
 const camera = document.querySelector('#camera');
 const reset = document.querySelector('#reset');
+const teleportBtn = document.querySelector('#teleport-btn');
+const tuning = document.querySelector('#tuning');
+const tuningFields = document.querySelector('#tuning-fields');
+const tuningReset = document.querySelector('#tuning-reset');
+const paletteRoot = document.querySelector('#palette-root');
 const message = document.querySelector('#message');
 const speed = document.querySelector('#speed');
 const help = document.querySelector('#help');
 const tiles = document.querySelector('#tiles');
+
+let noticeTimer;
 
 function value(result) {
   if ('diagnostics' in result) throw new Error(result.diagnostics.map(({ message }) => message).join('\n'));
@@ -29,9 +47,42 @@ async function json(path) {
   return response.json();
 }
 
-function notice(text = '') {
+function notice(text = '', autoClearMs = 0) {
+  if (noticeTimer) clearTimeout(noticeTimer);
+  noticeTimer = undefined;
   message.textContent = text;
   message.hidden = !text;
+  if (text && autoClearMs > 0) {
+    noticeTimer = setTimeout(() => {
+      message.textContent = '';
+      message.hidden = true;
+    }, autoClearMs);
+  }
+}
+
+function loadDriveParams() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? normalizeDriveParams(JSON.parse(raw)) : { ...DEFAULT_DRIVE_PARAMS };
+  } catch {
+    return { ...DEFAULT_DRIVE_PARAMS };
+  }
+}
+
+function saveDriveParams(params) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(params));
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+}
+
+function formatParamValue(spec, val) {
+  const scaled = val * spec.scale;
+  const text = Number.isInteger(spec.step * spec.scale)
+    ? String(Math.round(scaled))
+    : scaled.toFixed(spec.step < 0.1 ? 2 : 1);
+  return spec.unit ? `${text} ${spec.unit}` : text;
 }
 
 function makeCar(graph) {
@@ -75,7 +126,48 @@ async function start() {
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
+
+  const shortcutText = paletteShortcutLabel();
+  teleportBtn.textContent = `${route.city ? 'Teleport' : 'Commands'} ${shortcutText}`;
+
+  let driveParams = loadDriveParams();
+  const paramControls = new Map();
+  for (const spec of DRIVE_PARAM_SPECS) {
+    const row = document.createElement('label');
+    row.className = 'tuning-row';
+    const name = document.createElement('span');
+    name.textContent = spec.label;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(spec.min);
+    input.max = String(spec.max);
+    input.step = String(spec.step);
+    input.value = String(driveParams[spec.key]);
+    input.setAttribute('aria-label', spec.label);
+    const out = document.createElement('output');
+    out.textContent = formatParamValue(spec, driveParams[spec.key]);
+    input.addEventListener('input', () => {
+      driveParams = normalizeDriveParams({ ...driveParams, [spec.key]: Number(input.value) });
+      out.textContent = formatParamValue(spec, driveParams[spec.key]);
+      saveDriveParams(driveParams);
+    });
+    input.addEventListener('change', () => input.blur());
+    row.append(name, input, out);
+    tuningFields.append(row);
+    paramControls.set(spec.key, { spec, input, out });
+  }
+
+  function resetTuning() {
+    driveParams = { ...DEFAULT_DRIVE_PARAMS };
+    for (const { spec, input, out } of paramControls.values()) {
+      input.value = String(driveParams[spec.key]);
+      out.textContent = formatParamValue(spec, driveParams[spec.key]);
+    }
+    saveDriveParams(driveParams);
+  }
+
   let state, request, last, chassis;
+  let paletteOpen = false;
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
@@ -98,6 +190,33 @@ async function start() {
     if (world) chassis = seatCityDrive(state, undefined, 0, surface);
     pressed.clear();
     drawCar();
+  }
+
+  function teleportTo(destination) {
+    if (!destination?.scene) return;
+    const { x, z, yaw = 0 } = destination.scene;
+    const groundY = surface(x, z) ?? 0;
+    minimap.resetTrail();
+    pressed.clear();
+    if (ride.value === 'coastal-convertible') {
+      state = { x, y: groundY, z, yaw, speed: 0, steering: 0 };
+      if (world) {
+        world.update(x, z);
+        chassis = seatCityDrive(state, undefined, 0, surface);
+      }
+      drawCar();
+    } else {
+      const active = player.getRenderCamera();
+      if (active) {
+        const altitude = Math.max(groundY + 70, 80);
+        active.position.set(x - Math.sin(yaw) * 90, altitude, z - Math.cos(yaw) * 90);
+        active.lookAt(x, groundY + 12, z);
+        active.updateMatrixWorld(true);
+      }
+      if (world) world.update(x, z);
+      player.redraw();
+    }
+    notice(`Teleported to ${destination.label}`, 3000);
   }
 
   function selectCamera() {
@@ -127,7 +246,7 @@ async function start() {
           throttle: Number(held('forward')) - Number(held('reverse')),
           steer: Number(held('left')) - Number(held('right')),
           brake: held('brake'),
-        }, elapsed, surface);
+        }, elapsed, surface, driveParams);
       }
       const previous = chassis;
       if (world) {
@@ -147,12 +266,14 @@ async function start() {
     request = undefined;
     last = undefined;
     pressed.clear();
-    controls.setEnabled(!driving);
+    controls.setEnabled(!driving && !paletteOpen);
     camera.disabled = reset.disabled = !driving;
+    tuning.hidden = !driving;
     root.visible = driving;
     document.querySelector('#speedometer').hidden = !driving;
-    help.textContent = driving ? 'WASD or arrows · Space brakes · 1–5 cameras · R resets'
-      : 'WASD flies · Drag to orbit · Scroll to zoom';
+    help.textContent = driving
+      ? `WASD or arrows · Space brakes · 1–5 cameras · R resets · ${shortcutText} teleport`
+      : `WASD flies · Drag to orbit · Scroll to zoom · ${shortcutText} teleport`;
     if (driving) {
       controls.reset();
       player.pause();
@@ -166,6 +287,34 @@ async function start() {
     }
   }
 
+  const palette = mountGamePalette(paletteRoot, {
+    city: Boolean(route.city),
+    onTeleport: teleportTo,
+    onAction(action, payloadValue) {
+      if (action === 'reset-car') {
+        if (ride.value === 'coastal-convertible') resetCar();
+      } else if (action === 'toggle-mode') {
+        ride.value = ride.value === 'coastal-convertible' ? 'fly' : 'coastal-convertible';
+        changeMode();
+      } else if (action === 'reset-tuning') {
+        resetTuning();
+        notice('Steering & tuning restored to defaults', 2500);
+      } else if (action === 'select-camera' && payloadValue) {
+        if (ride.value !== 'coastal-convertible') {
+          ride.value = 'coastal-convertible';
+          changeMode();
+        }
+        camera.value = payloadValue;
+        selectCamera();
+      }
+    },
+    onOpenChange(isOpen) {
+      paletteOpen = isOpen;
+      pressed.clear();
+      controls.setEnabled(ride.value !== 'coastal-convertible' && !isOpen);
+    },
+  });
+
   const events = new AbortController();
   const { signal } = events;
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
@@ -174,8 +323,8 @@ async function start() {
     }, { capture: true, signal });
   }
   addEventListener('keydown', event => {
-    if (ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
-      || event.target.closest?.('select, button')) return;
+    if (paletteOpen || ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
+      || event.target.closest?.('select, button, input, textarea')) return;
     if (motion[event.code]) {
       event.preventDefault();
       pressed.add(event.code);
@@ -204,6 +353,14 @@ async function start() {
   reset.addEventListener('click', () => {
     resetCar();
     reset.blur();
+  }, { signal });
+  teleportBtn.addEventListener('click', () => {
+    palette.open();
+    teleportBtn.blur();
+  }, { signal });
+  tuningReset.addEventListener('click', () => {
+    resetTuning();
+    tuningReset.blur();
   }, { signal });
 
   const point = new Vector3(), direction = new Vector3();
@@ -239,8 +396,10 @@ async function start() {
   const detachTiles = attachTileBuilders(player, scene, builders, { signal, onError: error => notice(String(error)) });
   addEventListener('pagehide', event => {
     if (event.persisted) return;
+    if (noticeTimer) clearTimeout(noticeTimer);
     if (request !== undefined) cancelAnimationFrame(request);
     events.abort();
+    palette.dispose();
     detachTiles();
     world?.dispose();
     controls.dispose();

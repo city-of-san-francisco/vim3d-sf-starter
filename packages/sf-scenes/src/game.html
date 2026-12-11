@@ -7,23 +7,77 @@
   * { box-sizing: border-box; }
   body { margin: 0; color: #f5ecd8; background: #151d27; font: 14px system-ui, sans-serif; }
   #world { display: block; width: 100vw; height: 100dvh; }
-  aside { position: fixed; inset: 16px auto auto 16px; background: #191e26e8; border: 1px solid #747b83; padding: 12px 14px; }
-  h1 { margin: 0 0 8px; font: bold 16px ui-monospace, monospace; color: #f6cd77; }
+  aside { position: fixed; inset: 16px auto auto 16px; max-width: min(360px, calc(100vw - 32px));
+    background: #191e26e8; border: 1px solid #747b83; padding: 12px 14px; backdrop-filter: blur(8px); }
+  .hud-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  h1 { margin: 0; font: bold 16px ui-monospace, monospace; color: #f6cd77; }
   label { margin-right: 4px; }
   select, button { font: inherit; margin: 0 7px 4px 0; }
+  #teleport-btn { margin: 0; padding: 3px 8px; font: 12px ui-monospace, monospace; color: #f6cd77;
+    background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
+  #teleport-btn:hover { background: #2d3746; border-color: #f6cd77; }
   p { margin: 5px 0 0; }
   output { font: bold 20px ui-monospace, monospace; }
+  #tuning { margin-top: 8px; border-top: 1px solid #747b8355; padding-top: 6px; }
+  #tuning summary { cursor: pointer; font: 12px ui-monospace, monospace; color: #d6dee6; user-select: none; }
+  #tuning-fields { display: grid; gap: 6px; margin-top: 8px; }
+  .tuning-row { display: grid; grid-template-columns: 108px 1fr 58px; align-items: center; gap: 8px; font-size: 12px; }
+  .tuning-row input[type="range"] { width: 100%; accent-color: #f6cd77; margin: 0; }
+  .tuning-row output { font: 12px ui-monospace, monospace; text-align: right; color: #f6cd77; }
+  .tuning-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+  .tuning-actions button { margin: 0; padding: 2px 8px; font-size: 12px; color: #f5ecd8;
+    background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
+  .tuning-actions button:hover { border-color: #f6cd77; }
   #minimap { position: fixed; inset: 16px 16px auto auto; width: 190px; height: 190px;
     background: #191e26e8; border: 1px solid #747b83; pointer-events: none; }
   @media (max-width: 630px) {
     #minimap { inset: auto 12px 12px auto; width: min(38vw, 32dvh, 165px); height: auto; aspect-ratio: 1; }
   }
-  #message { position: fixed; inset: auto auto 16px 16px; white-space: pre-wrap; background: #191e26e8; padding: 8px; }
+  #message { position: fixed; inset: auto auto 16px 16px; white-space: pre-wrap; background: #191e26e8;
+    border: 1px solid #747b8366; padding: 8px 10px; }
+
+  /* Alfred / Spotlight Command Palette (@constructive-io/command-palette + cmdk) */
+  .cp-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start;
+    justify-content: center; padding: min(14vh, 110px) 16px 16px;
+    background: rgba(8, 12, 18, 0.62); backdrop-filter: blur(4px); }
+  .cp-dialog { width: min(560px, 100%); background: #161c24f5; color: #f5ecd8;
+    border: 1px solid #747b83; border-radius: 10px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+    overflow: hidden; }
+  .cp-input-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border-bottom: 1px solid #747b8355; }
+  .cp-search-glyph { font: bold 15px ui-monospace, monospace; color: #f6cd77; }
+  .cp-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none;
+    color: #f5ecd8; font: 15px system-ui, sans-serif; }
+  .cp-input::placeholder { color: #9aa5b1; }
+  .cp-status { font: 12px ui-monospace, monospace; color: #f6cd77; white-space: nowrap; }
+  .cp-list { max-height: min(56vh, 380px); overflow-y: auto; padding: 6px; }
+  .cp-empty { padding: 24px 12px; text-align: center; color: #9aa5b1; font-size: 13px; }
+  .cp-group [cmdk-group-heading] { padding: 6px 10px 4px; font: 600 11px ui-monospace, monospace;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #9aa5b1; }
+  .cp-item { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 10px; border-radius: 6px; cursor: pointer; user-select: none; }
+  .cp-item[data-selected="true"] { background: #263242; color: #fff8ea; }
+  .cp-item[data-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+  .cp-item-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  .cp-item-label { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp-item-desc { font-size: 12px; color: #9aa5b1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp-item[data-selected="true"] .cp-item-desc { color: #d6dee6; }
+  .cp-sep { height: 1px; background: #747b833d; margin: 6px 4px; }
+  .cp-shortcut { display: inline-flex; gap: 3px; flex-shrink: 0; }
+  .cp-shortcut kbd, .cp-footer kbd { display: inline-block; padding: 1px 5px;
+    font: 11px ui-monospace, monospace; color: #e2e8f0; background: #232b36;
+    border: 1px solid #596370; border-radius: 4px; }
+  .cp-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 14px;
+    border-top: 1px solid #747b8355; font-size: 11px; color: #9aa5b1; background: #12171e; }
+  .cp-footer-tip { margin-left: auto; color: #7e8b99; }
 </style>
 <canvas id="world" aria-label="Vim3D game world"></canvas>
 <canvas id="minimap" role="img" aria-label="North-up driving minimap"></canvas>
 <aside aria-label="Game settings">
-  <h1>SF / GAME MODE</h1>
+  <div class="hud-header">
+    <h1>SF / GAME MODE</h1>
+    <button id="teleport-btn" type="button" title="Open teleport & command palette">Teleport ⌘K</button>
+  </div>
   <label for="ride">Mode</label>
   <select id="ride">
     <option value="coastal-convertible">Coastal convertible</option>
@@ -35,7 +89,15 @@
   <p id="help"></p>
   <p id="speedometer"><output id="speed">0</output> mph</p>
   <p id="tiles" hidden></p>
+  <details id="tuning">
+    <summary>Steering &amp; tuning</summary>
+    <div id="tuning-fields"></div>
+    <div class="tuning-actions">
+      <button id="tuning-reset" type="button">Defaults</button>
+    </div>
+  </details>
 </aside>
+<div id="palette-root"></div>
 <p id="message" role="status">Loading the city…</p>
 <script type="module" src="/game.js"></script>
 </html>

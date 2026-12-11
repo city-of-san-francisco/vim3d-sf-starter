@@ -37,7 +37,7 @@ if (values.game) {
   const { driveSetup } = await import('./game-rig.mjs');
   const setup = driveSetup(name);
   const { outputFiles: [bundle] } = await build({
-    entryPoints: [fileURLToPath(file('src/game.mjs'))], bundle: true, format: 'esm', write: false,
+    entryPoints: [fileURLToPath(file('src/game.mjs'))], bundle: true, format: 'esm', jsx: 'automatic', write: false,
   });
   gameAssets.set('/', ['text/html; charset=utf-8', await readFile(file('src/game.html'))]);
   gameAssets.set('/game.js', ['text/javascript; charset=utf-8', bundle.contents]);
