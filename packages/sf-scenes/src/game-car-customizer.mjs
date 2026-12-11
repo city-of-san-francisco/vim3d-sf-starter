@@ -16,6 +16,9 @@ export function attachCarCustomizer(anchor, asset, onChange, signal) {
   for (const id of CAR_TYPES) type.add(new Option(carLabel(id), id));
   const color = field('Paint', 'car-paint', 'input');
   color.type = 'color';
+  color.addEventListener('keydown', event => {
+    if (event.key === 'Escape') color.blur();
+  }, { signal });
   const livery = field('Livery', 'car-livery', 'select');
   for (const id of LIVERY_STYLES) livery.add(new Option(id.replaceAll('-', ' '), id));
   anchor.after(controls);
