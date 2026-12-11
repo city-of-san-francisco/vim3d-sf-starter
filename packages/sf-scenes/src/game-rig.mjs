@@ -5,7 +5,7 @@ import { cityDriveName, cityDriveRoute } from './city-drive-config.mjs';
 import { CAR_CAMERAS } from './driving.mjs';
 import { localProjection } from './geometry.mjs';
 import { serializeObjects } from './vim3d.mjs';
-import { buildVehicle } from './vehicles/vehicle.mjs';
+import { CarAsset, PLAYER_CAR } from './vehicles/car-asset.mjs';
 
 export function driveRoute(name) {
   if (name === cityDriveName) return cityDriveRoute();
@@ -37,8 +37,8 @@ export function driveRoute(name) {
   throw new Error(`Game mode is available for golden-gate-bridge, market-street and ${cityDriveName} scenes`);
 }
 
-export function carRigSource() {
-  const { meshes } = buildVehicle({ archetype: 'coastal-convertible', occupants: true, surfboard: true });
+export function carRigSource({ includeBody = true } = {}) {
+  const meshes = includeBody ? new CarAsset(PLAYER_CAR).model.meshes : [];
   return [
     'vim3d 2',
     serializeObjects(meshes, {}, { root: 'car-rig' }),
@@ -53,7 +53,7 @@ export function carRigSource() {
 
 export function driveSetup(name) {
   const route = driveRoute(name);
-  const rig = compileScene({ path: 'coastal-convertible.vim3d', text: carRigSource() });
+  const rig = compileScene({ path: 'car-camera-rig.vim3d', text: carRigSource({ includeBody: false }) });
   if ('diagnostics' in rig) throw new Error(rig.diagnostics.map(({ message }) => message).join('\n'));
   return { route, rig: toStorageGraph(rig.value) };
 }

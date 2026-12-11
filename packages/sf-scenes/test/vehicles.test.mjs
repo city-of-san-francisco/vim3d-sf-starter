@@ -7,11 +7,14 @@ import { placeTerrainLayers } from '../src/terrain-preview.mjs';
 import {
   ARCHETYPES,
   BODY_STYLES,
+  CarAsset,
   LIVERY_STYLES,
   PALETTES,
   ROOF_STYLES,
+  SELF_DRIVING_CARS,
   SHOWCASE_LINEUP,
   SPOILER_STYLES,
+  STREET_CARS,
   WHEEL_STYLES,
   buildVehicle,
   buildVehicleLineup,
@@ -190,4 +193,43 @@ test('showcase vehicle-lineup scenes compile and evaluate with all eight vehicle
   }
   const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
   assert.equal(lineup.vehicles.length, 8);
+});
+
+test('robotaxi lineup evaluates distinct self-driving bodies with optional sensor rigs', async () => {
+  assert.ok(STREET_CARS.length >= 5);
+  assert.ok(SELF_DRIVING_CARS.length >= 3);
+  const bodies = new Set(), rigs = new Set();
+  const name = 'vehicle-lineup-robotaxis';
+  const frame = checkScene(name, await buildScene(name, (await sceneEntries()).get(name), { offline: true }));
+  for (const archetype of SELF_DRIVING_CARS) {
+    const { body, sensors } = ARCHETYPES[archetype];
+    bodies.add(body);
+    rigs.add(sensors);
+    for (const slot of ['sensorShell', 'sensorLens']) {
+      assert.ok(frame.objects.some(({ path }) => path.includes(`${archetype}--${slot}`)));
+      const bare = buildVehicle({ archetype, sensors: 'none' });
+      assert.ok(!bare.meshes.some(({ name }) => name.endsWith(`--${slot}`)));
+    }
+  }
+  assert.equal(bodies.size, SELF_DRIVING_CARS.length);
+  assert.equal(rigs.size, SELF_DRIVING_CARS.length);
+  assert.throws(() => buildVehicle({ body: 'motorcycle', sensors: 'lidar-dome' }), /closed car body/);
+});
+
+test('a car asset can swap its body, paint and livery without losing valid state on bad input', () => {
+  const car = new CarAsset({ type: 'coastal-convertible', occupants: true });
+  const { spec: original } = car.model;
+  car.configure({ color: '#FFAABB', livery: 'racing-stripes' });
+  assert.equal(car.model.spec.palette.paint, '#FFAABB');
+  assert.notEqual(car.model.spec.palette.paintShade, original.palette.paintShade);
+  assert.equal(car.model.spec.livery, 'racing-stripes');
+  car.configure({ color: null });
+  assert.equal(car.model.spec.palette.paint, original.palette.paint);
+  const waymo = car.configure({ type: 'waymo-i-pace' });
+  assert.equal(waymo.spec.sensors, 'lidar-dome');
+  assert.equal(waymo.spec.occupants, false);
+  assert.equal(waymo.spec.livery, 'side-band');
+  assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
+  assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);
+  assert.equal(car.model, waymo);
 });

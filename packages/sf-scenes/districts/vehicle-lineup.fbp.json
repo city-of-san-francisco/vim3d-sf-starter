@@ -104,6 +104,27 @@
     {
       "name": "scene-rear",
       "type": "scene:compose"
+    },
+    {
+      "name": "robotaxis",
+      "type": "gen:vehicle-lineup",
+      "props": [
+        {
+          "name": "options",
+          "value": {
+            "stage": { "style": "street", "bays": 3, "widthM": 16, "depthM": 13, "bayPitchM": 3.5 },
+            "vehicles": [
+              { "id": "cruise-hatchback", "archetype": "cruise-hatchback", "position": [-3.5, 0], "yawDeg": 28 },
+              { "id": "waymo-i-pace", "archetype": "waymo-i-pace", "position": [0, 0], "yawDeg": 28 },
+              { "id": "zoox-shuttle", "archetype": "zoox-shuttle", "position": [3.5, 0], "yawDeg": 28 }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "scene-robotaxis",
+      "type": "scene:compose"
     }
   ],
   "edges": [
@@ -136,6 +157,10 @@
         "node": "scene-rear",
         "port": "layers"
       }
+    },
+    {
+      "src": { "node": "robotaxis", "port": "layer" },
+      "dst": { "node": "scene-robotaxis", "port": "layers" }
     }
   ]
 }

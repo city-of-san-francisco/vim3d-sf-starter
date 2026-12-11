@@ -18,7 +18,7 @@ export const sources = {
   },
   'street-centerlines': {
     title: 'Streets – Active and Retired', dataset: '3psu-pn9h', geometry: 'line',
-    id: 'cnn', fields: ['streetname', 'classcode'], name: 'streetname',
+    id: 'cnn', fields: ['streetname', 'classcode', 'oneway'], name: 'streetname',
     streetClass: 'classcode', filter: 'active=true',
   },
   'rec-park-properties': {

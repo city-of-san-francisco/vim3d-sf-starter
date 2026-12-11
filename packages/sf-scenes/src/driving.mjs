@@ -12,10 +12,6 @@ export const CAR_CAMERAS = [
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const toward = (value, target, delta) => value + clamp(target - value, -delta, delta);
 const body = BODY_STYLES[ARCHETYPES['coastal-convertible'].body];
-const [frontZ, rearZ] = carAxles(body);
-const halfTrack = carHalfTrack(body);
-const contacts = [[-halfTrack, frontZ], [halfTrack, frontZ], [-halfTrack, rearZ], [halfTrack, rearZ]];
-const chassisMidZ = (frontZ + rearZ) / 2;
 const heightBlend = elapsed => -Math.expm1(-elapsed * 22);
 
 export function easeCityDriveHeight(current, target, elapsed) {
@@ -23,7 +19,18 @@ export function easeCityDriveHeight(current, target, elapsed) {
   return difference > -0.005 ? target : current + difference * heightBlend(elapsed);
 }
 
-export function seatCityDrive({ x, y, z, yaw }, previous, elapsed, surfaceAt) {
+export function createCityDriveSeating(body) {
+  const [frontZ, rearZ] = carAxles(body);
+  const halfTrack = carHalfTrack(body);
+  const contacts = [[-halfTrack, frontZ], [halfTrack, frontZ], [-halfTrack, rearZ], [halfTrack, rearZ]];
+  const chassisMidZ = (frontZ + rearZ) / 2;
+  return (pose, previous, elapsed, surfaceAt) =>
+    seatCar(pose, previous, elapsed, surfaceAt, { body, contacts, chassisMidZ, halfTrack });
+}
+
+export const seatCityDrive = createCityDriveSeating(body);
+
+function seatCar({ x, y, z, yaw }, previous, elapsed, surfaceAt, { body, contacts, chassisMidZ, halfTrack }) {
   const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
   const sample = (across, along) => surfaceAt(x + across * cosYaw + along * sinYaw, z - across * sinYaw + along * cosYaw);
   const [frontRight, frontLeft, rearRight, rearLeft] = contacts.map(([u, v]) => sample(u, v) ?? y);

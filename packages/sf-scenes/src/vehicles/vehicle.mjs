@@ -25,6 +25,7 @@ import {
 import { highRoofVan } from './high-roof-van.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
+import { SENSOR_RIGS } from './sensors.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -87,7 +88,8 @@ export function resolveVehicleSpec(options = {}) {
   const paletteSource = options.palette ?? preset.palette;
   const basePalette = typeof paletteSource === 'string' ? PALETTES[paletteSource] : paletteSource;
   if (!basePalette) throw new Error(`Unknown vehicle palette: ${paletteSource}`);
-  const palette = { vinyl: '#e6dfcf', ...PALETTES['fog-sedan'], ...basePalette, ...(options.colors ?? {}) };
+  const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741',
+    ...PALETTES['fog-sedan'], ...basePalette, ...(options.colors ?? {}) };
   for (const [slot, hex] of Object.entries(palette)) {
     if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) throw new Error(`Invalid hex color for palette.${slot}: ${hex}`);
   }
@@ -96,10 +98,15 @@ export function resolveVehicleSpec(options = {}) {
   const livery = options.livery ?? preset.livery;
   const roof = options.roof ?? preset.roof;
   const spoiler = options.spoiler ?? preset.spoiler;
+  const sensors = options.sensors ?? preset.sensors ?? 'none';
   assertChoice(wheels, WHEEL_STYLES, 'wheels');
   assertChoice(livery, LIVERY_STYLES, 'livery');
   assertChoice(roof, ROOF_STYLES, 'roof');
   assertChoice(spoiler, SPOILER_STYLES, 'spoiler');
+  assertChoice(sensors, ['none', ...Object.keys(SENSOR_RIGS)], 'sensors');
+  if (sensors !== 'none' && (body.kind !== 'car' || body.windows === 'open')) {
+    throw new Error('Vehicle sensors require a closed car body');
+  }
 
   const position = options.position ?? [0, 0];
   if (!Array.isArray(position) || position.length !== 2 || !position.every(Number.isFinite)) {
@@ -124,6 +131,7 @@ export function resolveVehicleSpec(options = {}) {
     livery,
     roof,
     spoiler,
+    sensors,
     hoodScoop: options.hoodScoop ?? preset.hoodScoop ?? false,
     blobShadow: options.blobShadow ?? true,
     occupants: options.occupants ?? false,
@@ -456,6 +464,7 @@ function buildCar(add, spec) {
 
   const roofZ = (zr1 + zf1) / 2;
   if (open) return { footprint: [halfW, L / 2] };
+  if (spec.sensors !== 'none') SENSOR_RIGS[spec.sensors](add, { top, roofZ, tx, bx, belt, zr0, zr1, zf0, zf1 });
   if (spec.roof === 'vinyl') {
     add('vinyl', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]], [0, 1, 0], { thickness: 0.02 }));
   } else if (spec.roof === 'taxi-sign') {

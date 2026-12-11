@@ -46,6 +46,12 @@
         "radius": 0.75,
         "strength": 0.7
       }
+    },
+    "scene-robotaxis": {
+      "skyIntensity": 0.45,
+      "skyLighting": true,
+      "sunIntensity": 1.75,
+      "viewTransform": "agx"
     }
   },
   "cameras": {
@@ -92,6 +98,13 @@
         0
       ],
       "fovy": 30,
+      "znear": 0.1
+    },
+    "scene-robotaxis": {
+      "name": "Robotaxis",
+      "position": [2.2, 5.15, 12],
+      "target": [0, 0.65, 0],
+      "fovy": 33,
       "znear": 0.1
     }
   }

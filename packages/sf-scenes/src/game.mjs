@@ -5,9 +5,12 @@ import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { createCityDriveWorld } from './city-drive-world.mjs';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
+import { advanceDrive, bridgeSurface, CAR_CAMERAS, createCityDriveSeating } from './driving.mjs';
+import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { citySurface } from './game-surface.mjs';
+import { CarAsset, PLAYER_CAR } from './vehicles/car-asset.mjs';
+import { createCarVisual } from './vehicles/car-visual.mjs';
 
 const canvas = document.querySelector('#world');
 const ride = document.querySelector('#ride');
@@ -66,6 +69,10 @@ async function start() {
   if (background) player.adapter.scene.background = new Color(...background);
   value(player.renderFrame(0));
   const { root, adapter } = makeCar(rig);
+  const asset = new CarAsset(PLAYER_CAR);
+  const car = createCarVisual(asset);
+  root.add(car.root);
+  let seatCityDrive = createCityDriveSeating(asset.model.spec.body);
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
   const world = route.city ? createCityDriveWorld(player.adapter.scene, {
@@ -75,7 +82,15 @@ async function start() {
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
-  let state, request, last, chassis;
+  let state, request, last, chassis, lastTrafficFrame;
+  const events = new AbortController();
+  const { signal } = events;
+  const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
+    car.sync();
+    seatCityDrive = createCityDriveSeating(spec.body);
+    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
+    drawCar();
+  }, signal);
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
@@ -134,7 +149,7 @@ async function start() {
         state.y = surface(state.x, state.z) ?? state.y;
         chassis = seatCityDrive(state, chassis, elapsed, surface);
       }
-      if (moving || (chassis && (previous.y !== chassis.y
+      if (streaming?.traffic || moving || (chassis && (previous.y !== chassis.y
         || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
@@ -150,6 +165,7 @@ async function start() {
     controls.setEnabled(!driving);
     camera.disabled = reset.disabled = !driving;
     root.visible = driving;
+    customizer.hidden = !driving;
     document.querySelector('#speedometer').hidden = !driving;
     help.textContent = driving ? 'WASD or arrows · Space brakes · 1–5 cameras · R resets'
       : 'WASD flies · Drag to orbit · Scroll to zoom';
@@ -166,8 +182,6 @@ async function start() {
     }
   }
 
-  const events = new AbortController();
-  const { signal } = events;
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
     canvas.addEventListener(type, event => {
       if (ride.value === 'coastal-convertible') event.stopImmediatePropagation();
@@ -190,6 +204,7 @@ async function start() {
   addEventListener('blur', () => pressed.clear(), { signal });
   document.addEventListener('visibilitychange', () => {
     last = undefined;
+    lastTrafficFrame = undefined;
     pressed.clear();
   }, { signal });
   addEventListener('resize', resize, { signal });
@@ -214,6 +229,10 @@ async function start() {
     active.getWorldPosition(point);
     if (world) {
       world.update(point.x, point.z);
+      const now = performance.now();
+      world.animateTraffic(point.x, point.z, lastTrafficFrame === undefined ? 0 : (now - lastTrafficFrame) / 1000,
+        root.visible ? state : undefined);
+      lastTrafficFrame = now;
       const { loaded, pending, degraded } = world.status;
       tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
         + (degraded ? ` · ${degraded} partial` : '');
@@ -243,6 +262,7 @@ async function start() {
     events.abort();
     detachTiles();
     world?.dispose();
+    car.dispose();
     controls.dispose();
     adapter.dispose();
     player.dispose();

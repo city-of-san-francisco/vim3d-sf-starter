@@ -1,0 +1,45 @@
+import { SELF_DRIVING_CARS, STREET_CARS } from './catalog.mjs';
+import { buildVehicle } from './vehicle.mjs';
+
+export const CAR_TYPES = [...STREET_CARS, ...SELF_DRIVING_CARS];
+export const PLAYER_CAR = {
+  type: 'coastal-convertible', occupants: true, surfboard: true,
+};
+
+export class CarAsset {
+  #options;
+  #model;
+
+  constructor(options) {
+    this.configure(options);
+  }
+
+  get model() { return this.#model; }
+
+  configure({ type = this.#options?.type ?? 'sunset-sedan', color, ...overrides } = {}) {
+    if (!CAR_TYPES.includes(type)) throw new Error(`Unknown car asset type: ${type}`);
+    const old = this.#options?.type === type ? this.#options : {};
+    const resetPaint = color === null;
+    const paint = resetPaint ? undefined : color ?? old.color;
+    const options = { ...old, ...overrides, type, color: paint };
+    const { type: archetype, color: _, ...custom } = options;
+    const colors = { ...custom.colors };
+    if (paint !== undefined) {
+      const paletteColor = channel => Math.round(parseInt(paint.slice(channel, channel + 2), 16) * 0.62)
+        .toString(16).padStart(2, '0');
+      if (typeof paint !== 'string' || !/^#[0-9a-f]{6}$/i.test(paint)) throw new Error('Car color must be a hex color');
+      colors.paint = paint;
+      colors.paintShade = `#${[1, 3, 5].map(paletteColor).join('')}`;
+    }
+    const model = buildVehicle({ ...custom, archetype, colors });
+    if (model.spec.body.kind !== 'car') throw new Error('Car asset requires a car body');
+    this.#options = options;
+    this.#model = model;
+    return model;
+  }
+}
+
+export function carLabel(type) {
+  if (type === 'waymo-i-pace') return 'Waymo I-Pace';
+  return type.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+}

@@ -7,6 +7,8 @@ import { cityDriveBbox, cityDriveBounds, cityDriveOrigin } from './city-drive-co
 import { createCityDriveMaterials, groundTileSize, roadTileSize, tileUVs } from './city-drive-materials.mjs';
 import { driveTileKey, streamDriveTiles } from './city-drive-tiles.mjs';
 import { terrariumUrl } from './dem.mjs';
+import { createDriveStreetlights, driveLampPlacements } from './drive-streetlights.mjs';
+import { createDriveTrafficView } from './drive-traffic-view.mjs';
 import { clipSegment, extent, localProjection } from './geometry.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { buildLayers } from './layers.mjs';
@@ -84,7 +86,7 @@ function groundMaterial(geometry, terrain, materials) {
 }
 
 function streetPolylines(streets, bounds) {
-  return streets.flatMap(({ geometry }) => {
+  return streets.flatMap(({ geometry, properties }) => {
     const lines = geometry?.type === 'LineString' ? [geometry.coordinates]
       : geometry?.type === 'MultiLineString' ? geometry.coordinates : [];
     return lines.flatMap(line => {
@@ -102,7 +104,9 @@ function streetPolylines(streets, bounds) {
         if (!last || Math.hypot(last[0] - start[0], last[1] - start[1]) > 1e-6) parts.push(part = [start]);
         part.push(end);
       }
-      return parts;
+      return parts.map(points => ({
+        points, id: properties?.cnn, direction: properties?.oneway, streetClass: properties?.classcode,
+      }));
     });
   });
 }
@@ -169,36 +173,60 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
 
   const ribbons = buildRibbons({ id: streetsId, source: sources[streetsId], features: streets },
     { origin: cityDriveOrigin, bounds: frameBounds }, { color: '#6c6870', widthM: 9 }, {});
-  const roads = ribbons.map(({ geometry }) => sampler.drapeSurface(geometry, streetLift)).filter(Boolean);
-  batches(tile, roads.map(road => meshGeometry(road, roadTileSize)), materials.road);
-  const minimap = { bounds, streets: streetPolylines(streets, bounds), buildings: [...footprints] };
-  return { tile, heightAt, warnings, terrainLoaded: Boolean(terrain), minimap };
+  const roadSurfaces = ribbons.map(({ geometry }) => sampler.drapeSurface(geometry, streetLift)).filter(Boolean);
+  batches(tile, roadSurfaces.map(road => meshGeometry(road, roadTileSize)), materials.road);
+  const lines = streetPolylines(streets, bounds);
+  const minimap = { bounds, streets: lines.map(({ points }) => points), buildings: [...footprints] };
+  const roads = lines.filter(({ streetClass }) => ![0, 1, 6].includes(Number(streetClass)));
+  return { key, tile, heightAt, warnings, terrainLoaded: Boolean(terrain), minimap, roads };
 }
 
-export function createCityDriveWorld(scene, { radius, flat, onChange, onError }) {
+export function createCityDriveWorld(scene, { radius, flat, traffic = 24, streetlights = true, seed = 2026, onChange, onError }) {
   let disposed = false;
+  let changedRoads = true;
   const materials = createCityDriveMaterials({ onChange: () => { if (!disposed) onChange?.(); } });
   const layer = new Group();
   layer.name = 'city-drive-tiles';
   scene.add(layer);
+  const lamps = streetlights ? createDriveStreetlights() : undefined;
+  const fleet = traffic ? createDriveTrafficView(scene, { count: traffic, seed, radius: Math.min(radius, 125) }, surfaceAt) : undefined;
   const cells = streamDriveTiles({
     bounds: cityDriveBounds, radius, onError,
     async load(cell, signal) {
       const data = await readDriveTile(cell, AbortSignal.any([signal, AbortSignal.timeout(20_000)]), flat);
       signal.throwIfAborted();
       const result = buildDriveTile(cell, data, materials);
+      if (lamps) lamps.add(result.tile, driveLampPlacements({
+        ...result, buildings: result.minimap.buildings,
+      }, seed));
       layer.add(result.tile);
+      changedRoads = true;
       return result;
     },
     remove({ tile }) {
       tile.removeFromParent();
       for (const mesh of tile.children) mesh.geometry.dispose();
+      changedRoads = true;
     },
     onChange,
   });
   const [west, south, east, north] = cityDriveBounds;
+  function surfaceAt(x, z) {
+    if (x < west || x >= east || z < south || z >= north) return undefined;
+    const cell = cells.get(driveTileKey(x, z));
+    const y = cell?.terrainLoaded ? cell.heightAt(x, z) : undefined;
+    return y == null ? 0 : y + wheelClearance;
+  }
   return {
     update: cells.update,
+    animateTraffic(x, z, elapsed, player) {
+      if (!fleet) return;
+      if (changedRoads) {
+        fleet.setTiles([...cells.values()].sort((a, b) => a.key.localeCompare(b.key)));
+        changedRoads = false;
+      }
+      fleet.update(x, z, elapsed, player);
+    },
     *minimapTiles() {
       for (const { minimap } of cells.values()) yield minimap;
     },
@@ -206,17 +234,14 @@ export function createCityDriveWorld(scene, { radius, flat, onChange, onError })
       return { loaded: cells.size, pending: cells.pending,
         degraded: layer.children.filter(tile => cells.get(tile.name.slice('drive-tile-'.length))?.warnings.length).length };
     },
-    surfaceAt(x, z) {
-      if (x < west || x >= east || z < south || z >= north) return undefined;
-      const cell = cells.get(driveTileKey(x, z));
-      const y = cell?.terrainLoaded ? cell.heightAt(x, z) : undefined;
-      return y == null ? 0 : y + wheelClearance;
-    },
+    surfaceAt,
     dispose() {
       disposed = true;
       cells.dispose();
       layer.removeFromParent();
       materials.dispose();
+      lamps?.dispose();
+      fleet?.dispose();
     },
   };
 }
