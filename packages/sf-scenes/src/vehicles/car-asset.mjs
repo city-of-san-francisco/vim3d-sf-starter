@@ -6,6 +6,18 @@ export const PLAYER_CAR = {
   type: 'coastal-convertible', occupants: true, surfboard: true,
 };
 
+export function carDriverEye({ body, rideHeightM, scale }) {
+  if (body.windows === 'open') return;
+  const eyeLevel = 0.76;
+  const { frontBase, frontTop } = body.cabin;
+  const windshieldZ = (frontBase + (frontTop - frontBase) * eyeLevel - 0.5) * body.lengthM;
+  return [
+    body.widthM * 0.22 * scale,
+    (body.beltM + (body.heightM - body.beltM) * eyeLevel + rideHeightM) * scale,
+    (windshieldZ + 0.2) * scale,
+  ];
+}
+
 export class CarAsset {
   #options;
   #model;

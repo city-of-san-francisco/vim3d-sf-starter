@@ -8,7 +8,7 @@ import { createCityDriveWorld } from './city-drive-world.mjs';
 import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { citySurface } from './game-surface.mjs';
-import { CarAsset, PLAYER_CAR } from './vehicles/car-asset.mjs';
+import { CarAsset, PLAYER_CAR, carDriverEye } from './vehicles/car-asset.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
 import { createCityDriveSeating } from './driving.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
@@ -70,6 +70,8 @@ async function start() {
   if (background) player.adapter.scene.background = new Color(...background);
   value(player.renderFrame(0));
   const { root, adapter } = makeCar(rig);
+  const driverCamera = adapter.getCamera('/obj/car-driver');
+  const openDriverEye = driverCamera.position.toArray();
   const asset = new CarAsset(PLAYER_CAR);
   const car = createCarVisual(asset);
   root.add(car.root);
@@ -219,6 +221,8 @@ async function start() {
 
   const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
     car.sync();
+    driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
+    driverCamera.updateMatrix();
     seatCar = createCityDriveSeating(spec.body);
     if (world) chassis = seatCar(state, undefined, 0, surface);
     drawCar();

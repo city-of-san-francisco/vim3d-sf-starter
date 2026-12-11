@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Raycaster, Vector3 } from 'three';
 import { signedMeshVolume } from '../src/characters/index.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { placeTerrainLayers } from '../src/terrain-preview.mjs';
+import { CAR_TYPES, carDriverEye } from '../src/vehicles/car-asset.mjs';
+import { createCarVisual } from '../src/vehicles/car-visual.mjs';
 import {
   ARCHETYPES,
   BODY_STYLES,
@@ -232,4 +235,26 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);
   assert.equal(car.model, waymo);
+});
+
+test('closed cars put Driver POV ahead of their opaque windshield geometry', () => {
+  const asset = new CarAsset({ type: 'coastal-convertible' });
+  assert.equal(carDriverEye(asset.model.spec), undefined);
+  const visual = createCarVisual(asset);
+  const eyes = new Set();
+  try {
+    for (const type of CAR_TYPES.filter(type => type !== 'coastal-convertible')) {
+      const { spec } = asset.configure({ type });
+      const eye = carDriverEye(spec);
+      eyes.add(eye.join(','));
+      visual.sync();
+      const ahead = new Raycaster(new Vector3(...eye), new Vector3(0, 0, 1));
+      assert.equal(ahead.intersectObject(visual.root, true).length, 0, type);
+      assert.ok(new Raycaster(new Vector3(...eye), new Vector3(0, 0, -1))
+        .intersectObject(visual.root, true).length > 0, type);
+    }
+    assert.ok(eyes.size >= 7);
+  } finally {
+    visual.dispose();
+  }
 });
