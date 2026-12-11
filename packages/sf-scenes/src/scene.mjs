@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { populateCharacters } from './characters/population.mjs';
+import { remoteLoaders } from './remote/index.mjs';
 import { cityDriveBbox, cityDriveName, cityDriveOrigin, cityDriveRoute } from './city-drive-config.mjs';
 import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
@@ -78,6 +79,7 @@ export async function buildScene(name, entry, options = {}) {
     throw new Error(`--bake-live is not supported with terrain for ${name}; pass --flat`);
   }
   const materials = await readJson(file('materials/catalog.json'));
+  const remote = offline ? undefined : options.remote ?? remoteLoaders;
   let terrain;
   let vectorTerrain;
   if (config.terrain && !offline && !flat) {
@@ -90,7 +92,7 @@ export async function buildScene(name, entry, options = {}) {
         const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
         terrain = await execute(graph, materials, {
           config, base: target, exaggeration: 1, terraform, fetchTile, offline: !bakeLive, includeLive: true,
-          fetchPage: options.fetchPage,
+          fetchPage: options.fetchPage, remote,
         });
         vectorTerrain = { grid: terrain.ground.descriptor };
       }
@@ -100,7 +102,7 @@ export async function buildScene(name, entry, options = {}) {
     }
   }
   const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, {
-    target, offline: !bakeLive, includeLive: !offline, fetchPage: options.fetchPage,
+    target, offline: !bakeLive, includeLive: !offline, fetchPage: options.fetchPage, remote,
   }))
     .scenes.values()].flat();
   const [w, s, e, n] = mapFrame(config).bounds;
@@ -139,10 +141,11 @@ export async function buildScene(name, entry, options = {}) {
   }).meshes : [];
   const baseMeshes = visibleLayers.flatMap(layer => layer.meshes);
   const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd]);
-  const sources = [...datasets].map(id => {
+  const sources = [...[...datasets].map(id => {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
-  });
+  }), ...layers.flatMap(layer => layer.provenance ?? [])];
+  for (const { imagery } of meshes) if (imagery) options.assets?.set(imagery.path, imagery.png);
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, { elevationM: world.elevationM })
       : worldCommands(world, { ...preset?.lighting, ...config.sceneLighting?.[target] }),

@@ -5882,6 +5882,111 @@
       "name": "scene-regular",
       "type": "scene:compose",
       "props": []
+    },
+    {
+      "name": "data-naip",
+      "type": "source:naip",
+      "props": [
+        {
+          "name": "bbox",
+          "value": [
+            -122.41996,
+            37.77854,
+            -122.41849,
+            37.78001
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "resolutionM",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "name": "data-3dep-lidar",
+      "type": "source:ept",
+      "props": [
+        {
+          "name": "url",
+          "value": "https://usgs-lidar-public.s3.amazonaws.com/CA_SanFrancisco_1_B23/ept.json"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.41996,
+            37.77854,
+            -122.41849,
+            37.78001
+          ]
+        },
+        {
+          "name": "title",
+          "value": "USGS 3DEP LiDAR CA_SanFrancisco_1_B23"
+        },
+        {
+          "name": "publisher",
+          "value": "U.S. Geological Survey"
+        },
+        {
+          "name": "license",
+          "value": "Public domain"
+        },
+        {
+          "name": "datasetUrl",
+          "value": "https://www.usgs.gov/3d-elevation-program"
+        }
+      ]
+    },
+    {
+      "name": "city-hall-lidar",
+      "type": "geo:lidar-surface",
+      "props": [
+        {
+          "name": "district",
+          "value": "civic-center"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.41996,
+            37.77854,
+            -122.41849,
+            37.78001
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.417547,
+            37.779488
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "name": "city-hall-lidar",
+            "maxErrorM": 0.25,
+            "minWallSlope": 0.6,
+            "offsetM": 0.08,
+            "wallColor": "#d9d2c3",
+            "replaces": [
+              "landmark-city-hall"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "scene-naip",
+      "type": "scene:compose",
+      "props": []
     }
   ],
   "edges": [
@@ -6482,6 +6587,46 @@
       },
       "dst": {
         "node": "scene-regular",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "district",
+        "port": "layers"
+      },
+      "dst": {
+        "node": "scene-naip",
+        "port": "base"
+      }
+    },
+    {
+      "src": {
+        "node": "data-naip",
+        "port": "imagery"
+      },
+      "dst": {
+        "node": "city-hall-lidar",
+        "port": "imagery"
+      }
+    },
+    {
+      "src": {
+        "node": "data-3dep-lidar",
+        "port": "points"
+      },
+      "dst": {
+        "node": "city-hall-lidar",
+        "port": "points"
+      }
+    },
+    {
+      "src": {
+        "node": "city-hall-lidar",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-naip",
         "port": "layers"
       }
     }

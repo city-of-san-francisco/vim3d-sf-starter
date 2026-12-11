@@ -13,6 +13,7 @@ import { createDemLoader } from './dem.mjs';
 import { embarcaderoPlazaMeshes } from './embarcadero-plaza.mjs';
 import { extent, localProjection } from './geometry.mjs';
 import { landmarkModels } from './landmarks.mjs';
+import { lidarSurface } from './lidar-surface.mjs';
 import { buildLayers } from './layers.mjs';
 import { evaluateGeometry } from './native-geometry.mjs';
 import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTreeWells, buildTrees, buildWater } from './map-features.mjs';
@@ -113,6 +114,17 @@ const layerBuilders = {
       const result = regularLayers['geo:buildings'].render({ dataset }, { ...settings, options: layer }, materials);
       if (style === 'victorian' && streets) result.sources.push(streets.id);
       return result;
+    },
+  },
+  'geo:lidar-surface': {
+    inputs: [input('points', 'point-cloud', true), input('imagery', 'raster', true)],
+    render({ points, imagery }, settings) {
+      if (!points) return { meshes: [], sources: [] };
+      const { name = 'lidar-surface', replaces = [] } = settings.options ?? {};
+      const assetPath = imagery && `imagery/${name}-${imagery.id}.png`;
+      const meshes = lidarSurface(points, imagery, { ...settings, ...settings.options, name, assetPath });
+      return { meshes, sources: [], provenance: [points.source, imagery?.source].filter(Boolean),
+        replaces: meshes.length ? replaces : [] };
     },
   },
   'gen:bridge': {
@@ -264,7 +276,8 @@ export async function districtGraph(name, config) {
   return graph;
 }
 
-function executionHost(materials, { offline = false, tileFeatures, fetchPage, fetchTile, exaggeration, terraform } = {}) {
+function executionHost(materials, { offline = false, tileFeatures, fetchPage, fetchTile, exaggeration, terraform,
+  remote } = {}) {
   const liveDatasets = new Map();
   function host(type, inputs, outputs, names, impl) {
     return { context, ...parseType(type), inputs, outputs, props: names.map(name => ({ name })), impl };
@@ -301,6 +314,19 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
           }
           return { dataset: { id, source: sources[id], features: await liveDatasets.get(key) } };
         })),
+    host('source:naip', [], [input('imagery', 'raster')], ['bbox', 'origin', 'resolutionM'],
+      async (_, { bbox, origin, resolutionM }) => {
+        if (!remote?.naip) return { imagery: null };
+        const imagery = await remote.naip(bbox, { origin, resolutionM });
+        const { title, publisher, license, datasetUrl } = remote.naipSource;
+        return { imagery: { ...imagery, source: { title, publisher, license, datasetUrl, item: imagery.id, asset: imagery.href } } };
+      }),
+    host('source:ept', [], [input('points', 'point-cloud')], ['url', 'bbox', 'title', 'publisher', 'license', 'datasetUrl'],
+      async (_, { url, bbox, title, publisher, license, datasetUrl }) => {
+        if (!remote?.ept) return { points: null };
+        const points = await remote.ept(url, bbox);
+        return { points: { ...points, source: { title, publisher, license, datasetUrl, ept: url } } };
+      }),
     host('source:planting-rows', [], [datasetPort], ['dataset', 'species', 'reference', 'rows'],
       (_, { dataset: id, species, reference, rows }) => {
         const features = plantingFeatures(id, species, rows);
@@ -332,7 +358,10 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
     }),
     ...['scene:compose', 'scene:live'].map(type =>
       host(type, [input('base', 'map-layers', true), { ...layerPort, name: 'layers', multi: true }],
-        [input('layers', 'map-layers')], [], ({ base, layers }) => ({ layers: [...(base ?? []), ...(layers ?? [])] }))),
+        [input('layers', 'map-layers')], [], ({ base, layers = [] }) => {
+          const replaced = new Set(layers.flatMap(layer => layer.replaces ?? []));
+          return { layers: [...(base ?? []).filter(layer => !replaced.has(layer.id)), ...layers] };
+        })),
   ];
 }
 

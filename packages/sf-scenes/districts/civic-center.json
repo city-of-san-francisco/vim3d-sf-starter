@@ -76,10 +76,25 @@
     "dogChance": 0
   },
   "ps2Cameras": {
-    "district": { "name": "Civic-Plaza", "position": [22, 9, 27], "target": [-87, 21, -6], "znear": 0.25, "fovy": 50 }
+    "district": { "name": "Civic-Plaza", "position": [22, 9, 27], "target": [-87, 21, -6], "znear": 0.25, "fovy": 50 },
+    "scene-naip": { "name": "Civic-Plaza", "position": [22, 9, 27], "target": [-87, 21, -6], "znear": 0.25, "fovy": 50 }
   },
   "cameras": {
     "district": {
+      "name": "Overview",
+      "position": [
+        85,
+        43,
+        24
+      ],
+      "target": [
+        -104,
+        22,
+        -17
+      ],
+      "fovy": 45
+    },
+    "scene-naip": {
       "name": "Overview",
       "position": [
         85,

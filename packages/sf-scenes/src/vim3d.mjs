@@ -126,7 +126,8 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
         `position ${tuple(corner)}`);
     }
     const pulseEmission = emission && emission.strength === undefined;
-    lines.push(`diffuse ${pulseEmission ? '0 0 0' : material && !tint ? '1 1 1' : tuple(rgb)} ${mesh.opacity ?? 1}`);
+    const textured = material || mesh.imagery;
+    lines.push(`diffuse ${pulseEmission ? '0 0 0' : textured && !tint ? '1 1 1' : tuple(rgb)} ${mesh.opacity ?? 1}`);
     if (ambient) {
       const ambientRgb = typeof ambient === 'string' ? hexRgb(ambient) : rgb;
       lines.push(`ambient ${tuple(ambientRgb)} 1`);
@@ -149,6 +150,8 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
       const style = materials[material];
       const repeat = style.tileSizeM ? round(EXTRUDE_TILE / style.tileSizeM) : 1;
       lines.push(`texture ${asset(style)}`, `texture repeat ${repeat} ${repeat}`);
+    } else if (mesh.imagery) {
+      lines.push(`texture ${assetRoot}/${mesh.imagery.path}`, 'texture repeat 1 1');
     }
     if (root) lines.push(`parent /obj/${name} /obj/${root}`);
     if (mesh.pointLight) {

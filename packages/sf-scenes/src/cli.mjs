@@ -1,4 +1,5 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -21,12 +22,18 @@ if (values.list) {
     throw new Error('Choose a scene with pnpm scene --list; use --offline to build all scenes.');
   }
   for (const name of selected) {
-    const text = await buildScene(name, entries.get(name), values);
+    const assets = new Map();
+    const text = await buildScene(name, entries.get(name), { ...values, assets });
     checkScene(name, text);
     if (!values.check) {
       await mkdir(file('dist/'), { recursive: true });
       await cp(file('materials/'), file('dist/materials/'), { recursive: true });
       await writeFile(file(`dist/${sceneFilename(name, values.style)}`), text);
+      for (const [path, bytes] of assets) {
+        const target = file(`dist/${path}`);
+        await mkdir(dirname(target.pathname), { recursive: true });
+        await writeFile(target, bytes);
+      }
     }
     console.log(`${name}: ${values.check ? 'checked' : 'built'}${values.offline ? ' (offline)' : ''}`);
   }

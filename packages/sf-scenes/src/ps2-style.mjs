@@ -17,7 +17,7 @@ export function ps2WorldCommands(origin, { elevationM, haze = true } = {}) {
 
 export function ps2Matte(mesh) {
   if (!mesh.geometry || ['curve', 'points'].includes(mesh.geometry.primitive)
-    || mesh.material?.startsWith('ps2-') || mesh.transmission || mesh.emission) return mesh;
+    || mesh.material?.startsWith('ps2-') || mesh.transmission || mesh.emission || mesh.imagery) return mesh;
   return { ...mesh, material: undefined, roofMaterial: undefined, roughness: 1, metalness: 0,
     surfaceSpecular: [0, 0, 0], shininess: 0 };
 }
