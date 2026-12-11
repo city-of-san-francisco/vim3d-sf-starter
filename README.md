@@ -95,7 +95,7 @@ Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets, and
 **1–5** switch between rear chase, hood, driver POV, left side, and overhead.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
-switches between the convertible and Vim3D's free-fly controls.
+switches between your car and Vim3D's free-fly controls.
 Select **Car**, **Paint**, and **Livery** to customize your ride without leaving
 the game or moving your camera mount. The bridge has deck boundaries; the city
 and downtown are free roam without building collision. The city drive covers mainland

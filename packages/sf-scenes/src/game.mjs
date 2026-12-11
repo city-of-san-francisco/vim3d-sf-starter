@@ -5,12 +5,13 @@ import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { createCityDriveWorld } from './city-drive-world.mjs';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS, createCityDriveSeating } from './driving.mjs';
-import { attachCarCustomizer } from './game-car-customizer.mjs';
+import { advanceDrive, bridgeSurface, CAR_CAMERAS, seatCityDrive } from './driving.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { citySurface } from './game-surface.mjs';
 import { CarAsset, PLAYER_CAR } from './vehicles/car-asset.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
+import { createCityDriveSeating } from './driving.mjs';
+import { attachCarCustomizer } from './game-car-customizer.mjs';
 
 const canvas = document.querySelector('#world');
 const ride = document.querySelector('#ride');
@@ -72,7 +73,8 @@ async function start() {
   const asset = new CarAsset(PLAYER_CAR);
   const car = createCarVisual(asset);
   root.add(car.root);
-  let seatCityDrive = createCityDriveSeating(asset.model.spec.body);
+  let seatCar = seatCityDrive;
+  let lastTrafficFrame;
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
   const world = route.city ? createCityDriveWorld(player.adapter.scene, {
@@ -82,15 +84,7 @@ async function start() {
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
-  let state, request, last, chassis, lastTrafficFrame;
-  const events = new AbortController();
-  const { signal } = events;
-  const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
-    car.sync();
-    seatCityDrive = createCityDriveSeating(spec.body);
-    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
-    drawCar();
-  }, signal);
+  let state, request, last, chassis;
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
@@ -110,7 +104,7 @@ async function start() {
     minimap.resetTrail();
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
-    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
+    if (world) chassis = seatCar(state, undefined, 0, surface);
     pressed.clear();
     drawCar();
   }
@@ -147,7 +141,7 @@ async function start() {
       const previous = chassis;
       if (world) {
         state.y = surface(state.x, state.z) ?? state.y;
-        chassis = seatCityDrive(state, chassis, elapsed, surface);
+        chassis = seatCar(state, chassis, elapsed, surface);
       }
       if (streaming?.traffic || moving || (chassis && (previous.y !== chassis.y
         || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
@@ -182,6 +176,8 @@ async function start() {
     }
   }
 
+  const events = new AbortController();
+  const { signal } = events;
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
     canvas.addEventListener(type, event => {
       if (ride.value === 'coastal-convertible') event.stopImmediatePropagation();
@@ -221,6 +217,12 @@ async function start() {
     reset.blur();
   }, { signal });
 
+  const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
+    car.sync();
+    seatCar = createCityDriveSeating(spec.body);
+    if (world) chassis = seatCar(state, undefined, 0, surface);
+    drawCar();
+  }, signal);
   const point = new Vector3(), direction = new Vector3();
   if (world) tiles.hidden = false;
   player.addRenderHook({ beforeRender() {
