@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group } from 'three';
+import { Group, Matrix4 } from 'three';
 import { buildDriveRoadNetwork, driveLanePose, nextDriveEdge } from '../src/drive-road-network.mjs';
 import { createDriveStreetlights, driveLampPlacements } from '../src/drive-streetlights.mjs';
 import { createDriveTraffic, TRAFFIC_CREW_COUNT } from '../src/drive-traffic.mjs';
@@ -75,6 +75,33 @@ test('rendering prebuilds all crew batches and removes them on disposal', () => 
   assert.equal(batches.filter(mesh => mesh.count === 1 && !mesh.name.includes('--')).length, CAR_TYPES.length);
   fleet.dispose();
   assert.equal(scene.children.length, 0);
+});
+
+test('traffic suspension moves the instanced body independently of the grounded wheels', () => {
+  const scene = new Group();
+  let surface = 0;
+  const fleet = createDriveTrafficView(scene, { radius: 125, count: 1, seed: 12 }, () => surface);
+  try {
+    fleet.setTiles(grid);
+    fleet.update(160, 120, 0);
+    const batches = scene.children[0].children.filter(mesh => mesh.count);
+    const body = batches.find(mesh => !mesh.name.includes('--'));
+    const wheels = batches.find(mesh => mesh.name.endsWith('--wheels'));
+    const height = mesh => {
+      const m = new Matrix4();
+      mesh.getMatrixAt(0, m);
+      return m.elements[13];
+    };
+    assert.equal(height(body), height(wheels));
+    surface = 0.05;
+    fleet.update(160, 120, 0.02);
+    assert.ok(Math.abs(height(wheels) - surface) < 1e-6);
+    assert.ok(height(body) < height(wheels));
+    fleet.update(160, 120, 1);
+    assert.ok(Math.abs(height(body) - height(wheels)) < 1e-5);
+  } finally {
+    fleet.dispose();
+  }
 });
 
 test('streetlights have seeded spacing and styles, follow the terrain and batch into two meshes', () => {

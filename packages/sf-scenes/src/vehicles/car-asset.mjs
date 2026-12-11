@@ -1,4 +1,5 @@
 import { SELF_DRIVING_CARS, STREET_CARS } from './catalog.mjs';
+import { createCarSuspension } from './car-suspension.mjs';
 import { buildVehicle } from './vehicle.mjs';
 
 export const CAR_TYPES = [...STREET_CARS, ...SELF_DRIVING_CARS];
@@ -31,6 +32,11 @@ export class CarAsset {
   }
 
   get model() { return this.#model; }
+
+  createSuspension() {
+    const { suspension, scale } = this.#model.spec;
+    return createCarSuspension(suspension, scale);
+  }
 
   configure({ type = this.#options?.type ?? 'sunset-sedan', color, ...overrides } = {}) {
     if (!CAR_TYPES.includes(type)) throw new Error(`Unknown car asset type: ${type}`);

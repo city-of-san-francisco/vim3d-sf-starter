@@ -5,21 +5,21 @@ import { createCarLamps, lampGlowColor, lampIntensity, lampRole } from './car-li
 
 export function carGeometryBatches({ meshes }) {
   const parts = new Map();
-  for (const { name, geometry: { positions, indices }, color, opacity = 1 } of meshes) {
+  for (const { name, part: motion = 'body', geometry: { positions, indices }, color, opacity = 1 } of meshes) {
     const part = createMeshGeometry(positions, indices);
     const tint = new Color(color);
     const colors = new Float32Array(part.getAttribute('position').count * 3);
     for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
     part.setAttribute('color', new Float32BufferAttribute(colors, 3));
     const lamp = lampRole(name, opacity);
-    const key = `${opacity}:${lamp ?? ''}`;
-    if (!parts.has(key)) parts.set(key, { opacity, lamp, list: [] });
+    const key = `${motion}:${opacity}:${lamp ?? ''}`;
+    if (!parts.has(key)) parts.set(key, { motion, opacity, lamp, list: [] });
     parts.get(key).list.push(part);
   }
-  return Array.from(parts.values(), ({ opacity, lamp, list }) => {
+  return Array.from(parts.values(), ({ motion, opacity, lamp, list }) => {
     const geometry = mergeGeometries(list);
     for (const part of list) part.dispose();
-    return { geometry, opacity, ...(lamp && { lamp }) };
+    return { geometry, motion, opacity, ...(lamp && { lamp }) };
   });
 }
 
@@ -33,17 +33,20 @@ export function setLampMaterial(material, lamp, levels) {
 }
 
 export function createCarVisual(asset, { lamps = true } = {}) {
-  const root = new Group(), body = new Group();
+  const root = new Group(), body = new Group(), grounded = new Group();
   const lights = lamps ? createCarLamps() : undefined;
   let levels = { headlights: false, interior: false };
-  root.add(body);
-  if (lights) root.add(lights.group);
+  body.name = 'sprung-body';
+  grounded.name = 'grounded-parts';
+  root.add(body, grounded);
+  if (lights) body.add(lights.group);
+  let suspension;
   function clear() {
-    for (const mesh of body.children) {
+    for (const mesh of [...body.children, ...grounded.children].filter(object => object.isMesh)) {
       mesh.geometry.dispose();
       mesh.material.dispose();
+      mesh.removeFromParent();
     }
-    body.clear();
   }
   function setLights(next) {
     levels = next;
@@ -53,10 +56,13 @@ export function createCarVisual(asset, { lamps = true } = {}) {
   function sync() {
     const batches = carGeometryBatches(asset.model);
     clear();
-    for (const { geometry, opacity, lamp } of batches) {
+    suspension = asset.createSuspension();
+    body.position.y = 0;
+    body.rotation.set(0, 0, 0);
+    for (const { geometry, motion, opacity, lamp } of batches) {
       const mesh = new Mesh(geometry, carMaterial(opacity, lamp));
       mesh.userData.lamp = lamp;
-      body.add(mesh);
+      (motion === 'body' ? body : grounded).add(mesh);
     }
     lights?.fit(asset.model);
     setLights(levels);
@@ -64,6 +70,15 @@ export function createCarVisual(asset, { lamps = true } = {}) {
   sync();
   return {
     root, sync, setLights,
+    resetSuspension() { suspension.reset(); },
+    updateSuspension(target, elapsed) {
+      const pose = suspension.update(target, elapsed);
+      const y = pose.y - target.y, pitch = pose.pitch - target.pitch, roll = pose.roll - target.roll;
+      const changed = body.position.y !== y || body.rotation.x !== pitch || body.rotation.z !== roll;
+      body.position.y = y;
+      body.rotation.set(pitch, 0, roll, 'YXZ');
+      return changed;
+    },
     get lights() { return levels; },
     dispose() {
       clear();
