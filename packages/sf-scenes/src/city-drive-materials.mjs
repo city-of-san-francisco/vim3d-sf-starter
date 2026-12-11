@@ -8,7 +8,7 @@ const facades = [
 ];
 
 export function createCityDriveMaterials({
-  loader = typeof document === 'undefined' ? undefined : new TextureLoader(), onChange,
+  loader = typeof document === 'undefined' ? undefined : new TextureLoader(), onChange, base = '/materials/',
 } = {}) {
   const textures = new Set();
   const materials = [];
@@ -17,7 +17,7 @@ export function createCityDriveMaterials({
     const material = new MeshStandardMaterial({ roughness: 1, ...params });
     materials.push(material);
     if (loader && key) {
-      const map = loader.load(`/materials/${catalog[key].baseColorTexture}`, onChange, undefined, () => {
+      const map = loader.load(`${base}${catalog[key].baseColorTexture}`, onChange, undefined, () => {
         material.map = null;
         material.needsUpdate = true;
         onChange?.();
@@ -34,9 +34,11 @@ export function createCityDriveMaterials({
   const buildings = facades.map(key => ({
     material: make({ color: catalog[key].color }, key), tileSize: catalog[key].tileSizeM,
   }));
+  const water = make({ vertexColors: true });
+  water.name = 'water';
   return {
     ground: make({ vertexColors: true }, 'grass'),
-    water: make({ vertexColors: true }),
+    water,
     road: make({ color: '#a7a9ad', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 'asphalt'),
     buildingFor: id => buildings[featureSeed(id) % buildings.length],
     dispose() {

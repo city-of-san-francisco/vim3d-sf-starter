@@ -9,7 +9,9 @@
     "test": "node --test",
     "scene": "node src/cli.mjs",
     "view": "node src/view.mjs",
-    "render": "node src/render.mjs"
+    "render": "node src/render.mjs",
+    "shots": "node src/explore/shots.mjs",
+    "explore:site": "node src/explore/site.mjs"
   },
   "dependencies": {
     "@constructive-io/command-palette": "^0.7.7",

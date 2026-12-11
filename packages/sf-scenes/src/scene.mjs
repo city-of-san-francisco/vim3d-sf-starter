@@ -6,6 +6,7 @@ import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
 import { atmosphereHdr, atmosphereLighting, karlLayer, skyFolder } from './golden-hour/index.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
+import { exploreName } from './explore/scenes.mjs';
 import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
@@ -20,7 +21,7 @@ import { venueWorld, worldCommands } from './world.mjs';
 const neighborhoods = 'sf-neighborhoods';
 
 export async function sceneEntries() {
-  const entries = new Map([[neighborhoods, {}], [cityDriveName, {}],
+  const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}],
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
     const graph = await districtGraph(name, config);
@@ -36,6 +37,17 @@ export async function sceneEntries() {
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
   if (entry.landmark) return buildLandmarkScene(name, options);
+  if (name === exploreName) {
+    const { spawn: { x, z } } = cityDriveRoute();
+    const world = venueWorld({ origin: cityDriveOrigin, world: { timezone: 'America/Los_Angeles', datetime: '2026-07-25T19:55:00-07:00' } });
+    return serializeScene({ name: 'San Francisco — Explore', origin: cityDriveOrigin, bbox: cityDriveBbox }, [],
+      { name: 'Explore', position: [x + 60, 120, z + 95], target: [x, 0, z], znear: 0.5, zfar: 40000 },
+      ['building-footprints', 'street-centerlines', 'water-bodies'].map(id => {
+        const { title, datasetUrl, publisher, license } = sourceRequest(id);
+        return { title, datasetUrl, publisher, license };
+      }), { commands: ['vim3d 2', ...worldCommands(world, {}),
+        '# Open with pnpm run view dist/sf-explore.vim3d --explore to stream the city through the Fly for Fog renderer.'] });
+  }
   if (name === cityDriveName) {
     if (options.bakeLive || options['bake-live']) throw new Error(`--bake-live is not supported for ${cityDriveName}`);
     const { spawn: { x, z } } = cityDriveRoute();
