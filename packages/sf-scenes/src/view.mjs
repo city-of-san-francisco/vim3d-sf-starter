@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createRequire } from 'node:module';
-import { basename } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -90,6 +90,14 @@ const server = createServer(async (incoming, outgoing) => {
   if (gameAsset) {
     const [type, body] = gameAsset;
     outgoing.writeHead(200, { 'content-type': type }).end(body);
+    return;
+  }
+  if (/^\/imagery\/[\w.-]+\.png$/.test(path)) {
+    try {
+      outgoing.writeHead(200, { 'content-type': 'image/png' }).end(await readFile(join(dirname(scene), path)));
+    } catch {
+      outgoing.writeHead(404).end();
+    }
     return;
   }
   const asset = assets.get(path);
