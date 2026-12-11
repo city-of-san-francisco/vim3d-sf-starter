@@ -5,7 +5,7 @@ import { signedMeshVolume } from '../src/characters/index.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { placeTerrainLayers } from '../src/terrain-preview.mjs';
-import { CAR_TYPES, carDriverEye } from '../src/vehicles/car-asset.mjs';
+import { CAR_TYPES, carDriverEye, carLabel } from '../src/vehicles/car-asset.mjs';
 import { createCarVisual } from '../src/vehicles/car-visual.mjs';
 import {
   ARCHETYPES,
@@ -185,7 +185,7 @@ test('coastal convertible has an open cockpit, four rear lamps and optional occu
   assertClosedFlatParts(dressed);
 });
 
-test('showcase vehicle-lineup scenes compile and evaluate with all eight vehicles', async () => {
+test('showcase vehicle-lineup scenes compile and evaluate with all nine vehicles', async () => {
   const entries = await sceneEntries();
   for (const name of ['vehicle-lineup', 'vehicle-lineup-closeup', 'vehicle-lineup-rear']) {
     assert.ok(entries.has(name), `missing scene entry ${name}`);
@@ -196,7 +196,78 @@ test('showcase vehicle-lineup scenes compile and evaluate with all eight vehicle
     }
   }
   const lineup = buildVehicleLineup(SHOWCASE_LINEUP);
-  assert.equal(lineup.vehicles.length, 8);
+  assert.equal(lineup.vehicles.length, 9);
+});
+
+test('street showcase asphalt contains every tire and bay line', async () => {
+  const { graph } = (await sceneEntries()).get('vehicle-lineup');
+  const { scenes } = await executeDistrict(graph, {}, { offline: true });
+  const { meshes } = scenes.get('district').find(({ id }) => id === 'lineup');
+  const asphalt = meshes.find(({ name }) => name === 'street-asphalt').boundsMeters;
+  for (const { name, boundsMeters: { min, max } } of meshes.filter(({ name }) =>
+    name.endsWith('--tire') || name.startsWith('street-bay-line-'))) {
+    for (const axis of [0, 2]) assert.ok(min[axis] >= asphalt.min[axis] && max[axis] <= asphalt.max[axis], name);
+  }
+});
+
+test('DeLorean is a two-seat street preset with the DMC-12 dimensions and detail parts', () => {
+  const type = 'delorean-dmc-12';
+  assert.ok(STREET_CARS.includes(type));
+  assert.ok(CAR_TYPES.includes(type));
+  assert.equal(carLabel(type), 'DeLorean DMC-12');
+  const asset = new CarAsset({ type, occupants: false, blobShadow: false });
+  const { spec, stats, meshes } = asset.model;
+  const { lengthM, widthM, heightM, wheelbaseM } = spec.body;
+  assert.deepEqual([lengthM, widthM, heightM, wheelbaseM], [4.27, 1.85, 1.14, 2.41]);
+  const size = stats.bounds.max.map((value, i) => value - stats.bounds.min[i]);
+  [widthM, heightM, lengthM].forEach((value, i) => assert.ok(Math.abs(size[i] - value) < 0.015));
+  assert.deepEqual(spec.seats.map(({ id }) => id), ['driver', 'front-passenger']);
+  assert.equal(spec.wheels, 'turbine');
+  const bySlot = Object.fromEntries(meshes.map(mesh => [mesh.name.split('--')[1], mesh]));
+  assert.equal(bySlot.glass.opacity, 0.23);
+  assert.equal(bySlot.light.geometry.indices.length / 36, 4);
+  assert.ok(bySlot.light.boundsMeters.min[2] > 2);
+  assert.ok(bySlot.tail.boundsMeters.max[2] < -2);
+  assert.ok(bySlot.seat && bySlot.seatLight && bySlot.interior);
+  assert.equal(asset.configure({ color: '#456789' }).meshes.find(({ name }) => name.endsWith('--paint')).color, '#456789');
+});
+
+test('DeLorean detail views compile with their own cameras and asset', async () => {
+  const entries = await sceneEntries();
+  for (const [angle, camera] of [['front', 'DeloreanFront'], ['side', 'DeloreanSide'], ['rear', 'DeloreanRear']]) {
+    const name = `vehicle-lineup-delorean-${angle}`;
+    const frame = checkScene(name, await buildScene(name, entries.get(name), { offline: true }));
+    assert.ok(frame.objects.some(({ path }) => path === `/obj/${camera}`));
+    assert.ok(frame.objects.some(({ path }) => path === '/obj/delorean--glass'));
+  }
+});
+
+test('DeLorean fastback louvers stay below the roof profile and door glass stays clear above the toll window', () => {
+  const asset = new CarAsset({ type: 'delorean-dmc-12', occupants: false });
+  const { body } = asset.model.spec;
+  const { rearBase, rearTop, frontTop } = body.cabin;
+  assert.ok(rearBase >= 0.10 && frontTop - rearTop <= 0.15);
+  const vertices = asset.model.meshes.find(({ name }) => name.endsWith('--trim')).geometry.positions;
+  let louverVertices = 0;
+  for (let i = 0; i < vertices.length; i += 3) {
+    const [x, y, z] = vertices.slice(i, i + 3);
+    const along = z / body.lengthM + 0.5;
+    if (Math.abs(x) < 0.77 && along > rearBase + 0.02 && along < rearTop - 0.015 && y > body.deckM) {
+      const height = body.deckM + (body.heightM - body.deckM) * (along - rearBase) / (rearTop - rearBase);
+      assert.ok(y < height, `louver vertex at ${z} protrudes above the fastback`);
+      louverVertices++;
+    }
+  }
+  assert.ok(louverVertices > 0);
+  const visual = createCarVisual(asset);
+  try {
+    const y = body.beltM + (body.heightM - body.beltM) * 0.345;
+    const ray = new Raycaster(new Vector3(2, y, 0.59), new Vector3(-1, 0, 0));
+    const [pane] = ray.intersectObject(visual.root, true);
+    assert.equal(pane?.object.material.transparent, true);
+  } finally {
+    visual.dispose();
+  }
 });
 
 test('robotaxi lineup evaluates distinct self-driving bodies with optional sensor rigs', async () => {

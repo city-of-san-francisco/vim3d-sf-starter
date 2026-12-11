@@ -6,4 +6,5 @@ export function carAxles({ lengthM, wheelbaseM, wheelRadiusM, windows }) {
   return [front, front - wheelbaseM];
 }
 
-export const carHalfTrack = (body, width = body.wheelWidthM) => body.widthM / 2 - width / 2 + 0.03;
+export const carHalfTrack = (body, width = body.wheelWidthM) =>
+  body.widthM / 2 - width / 2 + (body.wheelOutsetM ?? 0.03);

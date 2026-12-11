@@ -67,16 +67,16 @@
     "district": {
       "name": "LineupFront",
       "position": [
-        4,
+        1.75,
         5.8,
-        34
+        40
       ],
       "target": [
-        0,
+        1.75,
         0.6,
         0
       ],
-      "fovy": 30,
+      "fovy": 34,
       "znear": 0.1
     },
     "scene-closeup": {
@@ -102,7 +102,7 @@
         -34
       ],
       "target": [
-        0.9,
+        1.75,
         0.5,
         0
       ],
@@ -119,6 +119,9 @@
     "scene-waymo-front": { "name": "WaymoFront", "position": [0, 1.52, 7.1], "target": [0, 1.1, 0], "fovy": 30, "znear": 0.1 },
     "scene-waymo-side": { "name": "WaymoSide", "position": [7.9, 1.45, 0], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
     "scene-waymo-rear": { "name": "WaymoRear", "position": [0, 1.52, -7.1], "target": [0, 1.1, 0], "fovy": 30, "znear": 0.1 },
-    "scene-waymo-top": { "name": "WaymoTop", "position": [0, 12.2, -0.04], "target": [0, 0.65, 0], "fovy": 30, "znear": 0.1 }
+    "scene-waymo-top": { "name": "WaymoTop", "position": [0, 12.2, -0.04], "target": [0, 0.65, 0], "fovy": 30, "znear": 0.1 },
+    "scene-delorean-front": { "name": "DeloreanFront", "position": [4.9, 2.08, 5.45], "target": [0, 0.52, 0], "fovy": 25, "znear": 0.1 },
+    "scene-delorean-side": { "name": "DeloreanSide", "position": [8.6, 1.0, 0], "target": [0, 0.58, 0], "fovy": 25, "znear": 0.1 },
+    "scene-delorean-rear": { "name": "DeloreanRear", "position": [-4.7, 2.35, -5.45], "target": [0, 0.54, 0], "fovy": 25, "znear": 0.1 }
   }
 }
