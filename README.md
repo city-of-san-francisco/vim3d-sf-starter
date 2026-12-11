@@ -166,8 +166,12 @@ a procedural digital asset with a registry of car types. Create an asset with
 `new CarAsset({ type: 'waymo-i-pace' })`, then call
 `car.configure({ type: 'mission-lowrider', color: '#9a51b4', livery: 'pinstripe' })`
 to rebuild it at runtime. The same archetypes work in the `gen:vehicle` FBP node
-for static scenes; the `coastal-convertible` also supports `occupants: true` and
-`surfboard: true`.
+for static scenes. Each car gets a seated driver (except driverless presets)
+and a seeded selection of passengers from its remaining seats. Pass `seed`
+to reproduce another crew, or `occupants: false` to display an empty car.
+Custom car bodies can supply `seats` as `{ id, position: [x, y, z], driver?, yawDeg? }`
+entries in car-local metres; `driverless: true` leaves any driver seat empty.
+The `coastal-convertible` also accepts `surfboard: true`.
 
 **Vim3D integration:** Spec 2 already supports transform parenting, including
 cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,
@@ -228,6 +232,27 @@ pnpm render dist/civic-center.ps2.vim3d --ps2 --out dist/civic-ps2
 Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag writes `<scene>.ps2.vim3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.vim3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
 
 Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
+
+Build an individual seeded NPC with [CharacterAsset](packages/sf-scenes/src/characters/character-asset.mjs)
+or pass the same `seed` and `behavior` options to a `gen:character` FBP node.
+The seed varies body proportions, hair, skin and clothing; explicit asset
+options still override the generated appearance.
+
+```js
+const npc = new CharacterAsset({
+  seed: 'market-7',
+  behavior: { type: 'walk-path', path: [[0, 0], [0, 12], [6, 12]], speed: 1.25 },
+});
+const model = npc.modelAt(4); // Meshes, sampled four seconds into the walk
+```
+
+`idle` and `sit` stay in place, `wander` follows seeded waypoints within its
+`radius`, and `walk-path` walks back and forth along world-space `[x, z]` points.
+Generated Vim3D scenes animate `wander` and `walk-path` in the stock viewer
+using Spec 2 channels. The FBP node's `time` sets the starting phase (default
+`0`). PS2 crowds also animate walkers where a short route fits on the path.
+Hosts can call `sample(seconds)` for position, heading and pose without building
+meshes, and inject their own factories through the asset's `behaviors` option.
 
 **Vim3D CLI gap (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 

@@ -599,7 +599,7 @@ function buildTote(addPart, handM, H) {
  * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Vim3D mesh descriptors.
  * Feet (or skateboard wheels) are automatically grounded cleanly at `baseY`.
  */
-export function buildCharacter(options = {}) {
+export function buildCharacter(options = {}, rigged = false) {
   const spec = resolveCharacterSpec(options);
   const { id, build, palette, pose, position, baseY, yawDeg } = spec;
   const H = build.heightM;
@@ -635,9 +635,12 @@ export function buildCharacter(options = {}) {
   const headM = jointMatrix(neckM, [0, dims.neckH, 0], pose.head);
 
   const buckets = new Map();
+  const joints = { body: rootM };
+  let part = 'body';
   const addPart = (slot, mesh) => {
-    if (!buckets.has(slot)) buckets.set(slot, []);
-    buckets.get(slot).push(mesh);
+    const key = rigged ? `${part}--${slot}` : slot;
+    if (!buckets.has(key)) buckets.set(key, { slot, part, list: [] });
+    buckets.get(key).list.push(mesh);
   };
 
   // Neck
@@ -664,6 +667,8 @@ export function buildCharacter(options = {}) {
     ['R', -1, pose.shoulderR, pose.elbowR],
   ]) {
     const shM = jointMatrix(torsoM, [sign * (dims.shoulderHalfW + dims.armR * 0.45), dims.torsoH * 0.88, 0], shRot);
+    part = `arm-${sideName.toLowerCase()}`;
+    if (rigged) joints[part] = shM;
     const elM = jointMatrix(shM, [0, -dims.upperArmL, 0], elRot);
     const haM = mat4Multiply(elM, mat4Translate(0, -dims.forearmL, 0));
     handMatrices[sideName] = haM;
@@ -719,12 +724,17 @@ export function buildCharacter(options = {}) {
     const kneeM = jointMatrix(hipM, [0, -dims.thighL, 0], kneeRot);
     const ankleM = jointMatrix(kneeM, [0, -dims.shinL, 0], ankleRot);
 
+    const side = sign === 1 ? 'l' : 'r';
+    part = `thigh-${side}`;
+    if (rigged) joints[part] = hipM;
     const thigh = facetedPrism(dims.legR * 0.94, dims.legR * 0.96, dims.legR * 1.15, dims.legR * 1.16, dims.thighL * 1.12, {
       sides: 6, origin: 'top',
     });
     addPart('pants', applyMat4(thigh, mat4Multiply(hipM, mat4Translate(0, dims.legR * 0.4, 0))));
 
     // Relaxed Y2K baggy trouser flare at bottom of shin
+    part = `shin-${side}`;
+    if (rigged) joints[part] = kneeM;
     const shin = facetedPrism(dims.legR * 1.02, dims.legR * 1.06, dims.legR * 0.96, dims.legR * 0.98, dims.shinL * 1.1, {
       sides: 6, origin: 'top',
     });
@@ -751,6 +761,7 @@ export function buildCharacter(options = {}) {
   }
 
   // Hand / riding accessories
+  part = spec.accessory === 'skateboard-carry' ? 'arm-l' : 'arm-r';
   if (spec.accessory === 'coffee-cup') {
     buildCoffeeCup(addPart, handMatrices.R, H);
   } else if (spec.accessory === 'tote') {
@@ -765,7 +776,7 @@ export function buildCharacter(options = {}) {
 
   // Grounding pass: find lowest vertex across the character body so feet rest on baseY (or on skateboard deck)
   let minY = Infinity;
-  for (const list of buckets.values()) {
+  for (const { list } of buckets.values()) {
     for (const mesh of list) {
       for (let i = 1; i < mesh.positions.length; i += 3) {
         if (mesh.positions[i] < minY) minY = mesh.positions[i];
@@ -790,7 +801,7 @@ export function buildCharacter(options = {}) {
 
   // Merge each material bucket, bake period PS2 vertex lighting, and place into world coordinates
   const meshes = [];
-  for (const [slot, list] of buckets.entries()) {
+  for (const { slot, part, list } of buckets.values()) {
     const worldMesh = applyMat4(mergeMeshes(list), worldBodyM);
     const baked = bakeVertexLighting(worldMesh, {
       baseY,
@@ -804,7 +815,8 @@ export function buildCharacter(options = {}) {
       ? (spec.stubble ? 'ps2-face-stubble' : 'ps2-face')
       : SLOT_MATERIALS[slot];
     meshes.push({
-      name: `${id}--${slot}`,
+      name: rigged && part !== 'body' ? `${id}--${part}-${slot}` : `${id}--${slot}`,
+      ...(rigged && { rigPart: part }),
       geometry: baked,
       color: slot === 'face' ? palette.skin : palette[slot],
       ...(slotMaterial ? { material: slotMaterial, tint: true } : {}),
@@ -836,6 +848,8 @@ export function buildCharacter(options = {}) {
       mat4Translate(worldMidX, baseY, worldMidZ),
       mat4RotateY(yawDeg + boardYawLocal),
     );
+    if (rigged) joints.board = mat4Multiply(mat4Translate(midLocalX, baseY - groundShiftY, midLocalZ),
+      mat4RotateY(boardYawLocal));
     buildSkateboard(addBoard, boardWorldM, H);
     for (const [slot, list] of boardBuckets.entries()) {
       const merged = mergeMeshes(list);
@@ -844,6 +858,7 @@ export function buildCharacter(options = {}) {
       const finish = MATERIAL_FINISH[slot] ?? { roughness: 0.8 };
       meshes.push({
         name: `${id}--board-${slot}`,
+        ...(rigged && { rigPart: 'board' }),
         geometry: merged,
         color: palette[slot],
         ...finish,
@@ -856,7 +871,12 @@ export function buildCharacter(options = {}) {
   }
 
   const stats = characterStats(meshes);
-  return { id, spec, meshes, stats };
+  const jointTransforms = rigged && Object.fromEntries(Object.entries(joints).map(([name, matrix]) => [
+    name, mat4Multiply(mat4Translate(0, groundShiftY - baseY, 0), matrix),
+  ]));
+  return { id, spec, meshes, stats, anchors: { hipY: hipCenterY + groundShiftY },
+    ...(rigged && { jointTransforms }),
+  };
 }
 
 export function characterStats(meshes) {

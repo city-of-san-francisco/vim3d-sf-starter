@@ -12,6 +12,8 @@ export {
   resolvePose,
 } from './catalog.mjs';
 export { buildCharacter, buildCharacterLineup, characterStats, resolveCharacterSpec } from './character.mjs';
+export { CharacterAsset, seededCharacterOptions } from './character-asset.mjs';
+export { CHARACTER_BEHAVIORS, createCharacterBehavior } from './behaviors.mjs';
 export { characterLayers } from './nodes.mjs';
 export { buildCorgi, picnicBlanket, picnicCups } from './picnic.mjs';
 export { populateCharacters } from './population.mjs';
