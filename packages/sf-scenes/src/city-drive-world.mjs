@@ -237,6 +237,11 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
         degraded: layer.children.filter(tile => cells.get(tile.name.slice('drive-tile-'.length))?.warnings.length).length };
     },
     surfaceAt,
+    setDaylight(daylight) {
+      if (!lamps) return;
+      lamps.setDaylight(daylight);
+      onChange?.();
+    },
     dispose() {
       disposed = true;
       cells.dispose();
