@@ -112,6 +112,7 @@ export function buildGameCommandRegistry({ city, onTeleport, onAction }) {
 function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOpenChange, controllerRef }) {
   const [open, setOpenState] = useState(false);
   const [search, setSearch] = useState('');
+  const [selectedValue, setSelectedValue] = useState('');
   const [searchingAddresses, setSearchingAddresses] = useState(false);
   const openRef = useRef(open);
   openRef.current = open;
@@ -178,7 +179,7 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
             description: destination.description,
             type: 'action',
             group: 'addresses',
-            keywords: [destination.label, ...(destination.keywords ?? [])],
+            keywords: [destination.label, search.trim(), ...(destination.keywords ?? [])],
             priority: index,
             onSelect: () => onTeleport?.(destination),
           };
@@ -186,6 +187,7 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
           ids.push(cmd.id);
         }
         dynamicIdsRef.current = ids;
+        if (ids.length > 0) setSelectedValue(ids[0]);
       } finally {
         if (!controller.signal.aborted) setSearchingAddresses(false);
       }
@@ -233,7 +235,7 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
       }}
     >
       <div className="cp-dialog" role="dialog" aria-modal="true" aria-label="Teleport and commands">
-        <Command label="Teleport and commands" loop>
+        <Command label="Teleport and commands" loop value={selectedValue} onValueChange={setSelectedValue}>
           <div className="cp-input-row">
             <span className="cp-search-glyph" aria-hidden="true">⌘</span>
             <Command.Input
@@ -263,8 +265,8 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
                   {group.commands.map(cmd => (
                     <Command.Item
                       key={cmd.id}
-                      value={`${cmd.label} ${cmd.description ?? ''} ${(cmd.keywords ?? []).join(' ')}`}
-                      keywords={cmd.keywords}
+                      value={cmd.id}
+                      keywords={[cmd.label, cmd.description ?? '', ...(cmd.keywords ?? [])]}
                       disabled={cmd.disabled}
                       className="cp-item"
                       onSelect={() => handleSelect(cmd)}
