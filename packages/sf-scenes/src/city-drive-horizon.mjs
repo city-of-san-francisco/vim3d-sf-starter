@@ -91,6 +91,7 @@ export function createCityDriveHorizon(scene, { flat, onChange, onError, config 
   load = readCityDriveHorizon } = {}) {
   const group = new Group();
   group.name = 'city-drive-horizon';
+  group.userData.vim3dHelper = true;
   const local = createLocalCoverage(cityDriveBounds);
   const span = 2 * (config.cameraFar + config.extent);
   const water = new Mesh(new PlaneGeometry(span, span).rotateX(-Math.PI / 2), local.material({ color: waterColor }));

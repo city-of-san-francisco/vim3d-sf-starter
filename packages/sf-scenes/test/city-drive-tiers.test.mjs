@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
+import { Heightfield } from '@vim3d/core';
+import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
 import { readTerrarium } from '@vim3d/tiles';
-import { Scene, ShaderLib } from 'three';
+import { BoxGeometry, Mesh, PerspectiveCamera, Scene, ShaderLib } from 'three';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
 import { cityDriveLandmarkSpecs, createCityDriveLandmarks, isStreamedLandmarkFootprint } from '../src/city-drive-landmarks.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
@@ -99,4 +101,37 @@ test('horizon hills and water are covered only by loaded street cells', async ()
   const flat = createCityDriveHorizon(scene, { flat: true, load: () => assert.fail('flat mode requested a DEM') });
   assert.equal(scene.getObjectByName('horizon-terrain'), undefined);
   flat.dispose();
+});
+
+test('Free Fly frames local scenery without fitting the horizon water or hills', async () => {
+  const scene = new Scene();
+  const local = new Mesh(new BoxGeometry(100, 10, 100));
+  scene.add(local);
+  const field = new Heightfield({ columns: 2, rows: 2, extent: [-24_000, -24_000, 24_000, 24_000],
+    heights: [0, 0, 200, 200] });
+  const horizon = createCityDriveHorizon(scene, { load: async () => ({ field, sea: 0 }) });
+  await setImmediate();
+  assert.ok(scene.getObjectByName('horizon-terrain'));
+
+  let camera = new PerspectiveCamera(70, 1, 0.3, 30_000);
+  camera.position.set(0, 80, 160);
+  camera.lookAt(0, 0, 0);
+  const element = Object.assign(new EventTarget(), { style: {} });
+  const controls = new Vim3DViewControls({
+    adapter: { scene, world: {} },
+    addRenderHook: () => () => {},
+    getRenderCamera: () => camera,
+    setViewCamera: view => { camera = view; },
+    redraw() {},
+  }, element, { preset: 'game', keyTarget: element });
+  const frame = Object.assign(new Event('keydown', { cancelable: true }), { key: 'f', code: 'KeyF' });
+  element.dispatchEvent(frame);
+  assert.ok(frame.defaultPrevented);
+  assert.deepEqual(controls.getView().target, [0, 0, 0]);
+  assert.ok(camera.position.length() < 200);
+  assert.equal(camera.far, 30_000);
+  controls.dispose();
+  horizon.dispose();
+  local.geometry.dispose();
+  local.material.dispose();
 });
