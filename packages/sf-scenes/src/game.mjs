@@ -116,7 +116,7 @@ async function start() {
   const scene = value(fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts()) }));
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: Boolean(route.city) });
   const player = new Vim3DPlayer(scene, {
     renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),

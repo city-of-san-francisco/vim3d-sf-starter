@@ -4,9 +4,11 @@ import test from 'node:test';
 import { Heightfield } from '@vim3d/core';
 import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
 import { readTerrarium } from '@vim3d/tiles';
-import { BoxGeometry, Mesh, PerspectiveCamera, Scene, ShaderLib } from 'three';
+import { BoxGeometry, EqualStencilFunc, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene } from 'three';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
 import { cityDriveLandmarkSpecs, createCityDriveLandmarks, isStreamedLandmarkFootprint } from '../src/city-drive-landmarks.mjs';
+import { createCityDriveMaterials } from '../src/city-drive-materials.mjs';
+import { buildDriveTile } from '../src/city-drive-world.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const triangles = group => group.children.reduce((count, { geometry }) =>
@@ -70,7 +72,7 @@ test('the default horizon stays in the Terrarium request budget and uses the str
   assert.ok(Math.abs(data.field.sampleHeight(10_000, 10_000) - data.sea) < 1e-9);
 });
 
-test('horizon hills and water are covered only by loaded street cells', async () => {
+test('street ground masks horizon hills and water in screen space', async () => {
   const scene = new Scene();
   const data = await readCityDriveHorizon(new AbortController().signal, undefined, async config => config.zoom === 14
     ? { datum: 21 } : { datum: 30, grid: { columns: 2, rows: 2,
@@ -83,18 +85,28 @@ test('horizon hills and water are covered only by loaded street cells', async ()
   const terrain = scene.getObjectByName('horizon-terrain');
   assert.equal(water.position.y, -21.5);
   assert.equal(terrain.geometry.index.count, 6);
-  function coverage(mesh) {
-    const shader = { ...ShaderLib.lambert, uniforms: {} };
-    mesh.material.onBeforeCompile(shader);
-    assert.match(shader.fragmentShader, /texture2D\(localCoverage.*discard/);
-    return shader.uniforms.localCoverage.value;
+  const materials = createCityDriveMaterials({ loader: null });
+  const { tile } = buildDriveTile({ key: '0/0', bounds: [0, 0, 320, 320] },
+    { buildings: [], streets: [], warnings: [] }, materials);
+  scene.add(tile);
+  assert.equal(tile.children[0].material, materials.ground);
+  for (const material of [materials.ground, materials.water]) {
+    assert.equal(material.stencilWrite, true);
+    assert.equal(material.stencilRef, 1);
+    assert.equal(material.stencilZPass, ReplaceStencilOp);
+    assert.equal(material.stencilZFail, ReplaceStencilOp);
   }
-  const mask = coverage(water);
-  assert.equal(coverage(terrain), mask);
-  horizon.setLocalTile('0/0', true);
-  assert.equal(mask.image.data.filter(value => value === 255).length, 1);
-  horizon.setLocalTile('0/0', false);
-  assert.ok(mask.image.data.every(value => value === 0));
+  assert.equal(materials.road.stencilWrite, false);
+  for (const mesh of [water, terrain]) {
+    assert.ok(mesh.parent.renderOrder > tile.renderOrder);
+    assert.equal(mesh.material.stencilWrite, true);
+    assert.equal(mesh.material.stencilWriteMask, 0);
+    assert.equal(mesh.material.stencilFunc, EqualStencilFunc);
+    assert.equal(mesh.material.stencilRef, 0);
+  }
+  tile.removeFromParent();
+  tile.children[0].geometry.dispose();
+  materials.dispose();
   horizon.dispose();
   assert.equal(scene.children.length, 0);
 

@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three';
+import { MeshStandardMaterial, RepeatWrapping, ReplaceStencilOp, SRGBColorSpace, TextureLoader } from 'three';
 import catalog from '../materials/catalog.json' with { type: 'json' };
 import { featureSeed } from './map-features.mjs';
 
@@ -6,6 +6,9 @@ const facades = [
   'stone-facade', 'brick-facade', 'hps-painted-concrete-plain',
   'hps-steel-sash-windows', 'hps-glazing-curtainwall-blue',
 ];
+const groundCoverage = {
+  stencilWrite: true, stencilRef: 1, stencilZPass: ReplaceStencilOp, stencilZFail: ReplaceStencilOp,
+};
 
 export function createCityDriveMaterials({
   loader = typeof document === 'undefined' ? undefined : new TextureLoader(), onChange,
@@ -35,8 +38,8 @@ export function createCityDriveMaterials({
     material: make({ color: catalog[key].color }, key), tileSize: catalog[key].tileSizeM,
   }));
   return {
-    ground: make({ vertexColors: true }, 'grass'),
-    water: make({ vertexColors: true }),
+    ground: make({ vertexColors: true, ...groundCoverage }, 'grass'),
+    water: make({ vertexColors: true, ...groundCoverage }),
     road: make({ color: '#a7a9ad', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 'asphalt'),
     buildingFor: id => buildings[featureSeed(id) % buildings.length],
     dispose() {
