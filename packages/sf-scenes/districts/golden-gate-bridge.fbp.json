@@ -18,11 +18,18 @@
             "end": [-122.4796021, 37.8285694],
             "deck": { "heightM": 67, "widthM": 27, "depthM": 7 },
             "road": { "lanesPerSide": 3, "laneWidthM": 3.5 },
+            "towerLegTiers": [
+              { "topM": 67, "widthM": 12, "depthM": 22 },
+              { "topM": 125, "widthM": 10.5, "depthM": 18 },
+              { "topM": 170, "widthM": 9.5, "depthM": 16 },
+              { "topM": 205, "widthM": 8.5, "depthM": 14 },
+              { "topM": 227, "widthM": 7.5, "depthM": 12 }
+            ],
             "supports": [
               { "cableM": 69 },
-              { "spanM": 343, "sagM": 36, "cableM": 225,
+              { "spanM": 343, "sagM": 36, "cableM": 225, "offsetM": 19.5,
                 "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
-              { "spanM": 1280, "sagM": 145, "cableM": 225,
+              { "spanM": 1280, "sagM": 145, "cableM": 225, "offsetM": 19.5,
                 "tower": { "heightM": 227, "depthM": 11, "widthM": 6, "crossbarsM": [88, 130, 170, 210] } },
               { "spanM": 343, "sagM": 36, "cableM": 69 }
             ]

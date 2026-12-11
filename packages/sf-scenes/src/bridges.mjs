@@ -14,7 +14,7 @@ function prism(mesh, first, last) {
 export function bridgeModel(origin, { sections, structureColor, deckColor, cableWidthM, hangerWidthM, hangerSpacingM }) {
   const projection = localProjection(origin);
   const hangers = [];
-  const meshes = sections.flatMap(({ id, start, end, deck, supports, road }) => {
+  const meshes = sections.flatMap(({ id, start, end, deck, supports, road, towerLegTiers }) => {
     const [x, z] = projection.scene(projection.eastNorth(start));
     const [endX, endZ] = projection.scene(projection.eastNorth(end));
     const length = Math.hypot(endX - x, endZ - z);
@@ -87,12 +87,17 @@ export function bridgeModel(origin, { sections, structureColor, deckColor, cable
       const { station, offsetM, tower } = anchor;
       if (tower) part(`support-${index + 1}`, structureColor, mesh => {
         const { depthM, widthM, heightM, crossbarsM } = tower;
-        const from = station - depthM / 2, to = station + depthM / 2;
         for (const offset of crossbarsM ? [-offsetM, offsetM] : [0]) {
-          box(mesh, from, to, 0, heightM, offset - widthM / 2, offset + widthM / 2);
+          let bottomM = 0;
+          for (const { topM, widthM: legWidthM, depthM: legDepthM } of towerLegTiers ?? [{ topM: heightM, widthM, depthM }]) {
+            box(mesh, station - legDepthM / 2, station + legDepthM / 2,
+              bottomM, topM, offset - legWidthM / 2, offset + legWidthM / 2);
+            bottomM = topM;
+          }
         }
         for (const y of crossbarsM ?? []) {
-          box(mesh, from, to, y - widthM / 2, y + widthM / 2, -offsetM, offsetM);
+          box(mesh, station - depthM / 2, station + depthM / 2,
+            y - widthM / 2, y + widthM / 2, -offsetM, offsetM);
         }
       });
       if (!index) continue;
