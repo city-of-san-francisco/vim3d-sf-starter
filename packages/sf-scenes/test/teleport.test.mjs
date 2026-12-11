@@ -78,15 +78,17 @@ test('DataSF address provider queries bounded EAS rows, deduplicates, and isolat
     },
   };
 
-  assert.deepEqual(parseAddressQuery('1 S Van Ness'), { houseNumber: '1', streetPrefix: 'SOUTH VAN NESS' });
-  assert.deepEqual(parseAddressQuery('1 Market St'), { houseNumber: '1', streetPrefix: 'MARKET' });
-  assert.deepEqual(parseAddressQuery('555 California,'), { houseNumber: '555', streetPrefix: 'CALIFORNIA' });
+  assert.deepEqual(parseAddressQuery('1 S Van Ness'), { houseNumber: '1', prefix: '1 SOUTH VAN NESS' });
+  assert.deepEqual(parseAddressQuery('1 03rd St'), { houseNumber: '1', prefix: '1 03RD ST' });
+  assert.deepEqual(parseAddressQuery('1 Buena Vista Ave East'), { houseNumber: '1', prefix: '1 BUENA VISTA AVE EAST' });
+  assert.deepEqual(parseAddressQuery('1 A Broderick St'), { houseNumber: '1', prefix: '1 A BRODERICK ST' });
+  assert.deepEqual(parseAddressQuery('555 California,'), { houseNumber: '555', prefix: '555 CALIFORNIA' });
 
   const results = await searchTeleportProviders([provider, failingProvider], '555 California,', new AbortController().signal);
   assert.match(requestedUrl, /3mea-di5p\.json/);
   assert.match(requestedUrl, /%24q=555(\+|%20)CALIFORNIA/);
   assert.match(requestedUrl, /address_number%3D%27555%27/);
-  assert.match(requestedUrl, /starts_with/);
+  assert.match(requestedUrl, /starts_with%28upper%28address%29/);
   assert.equal(results.length, 1);
   assert.equal(results[0].label, '555 CALIFORNIA ST');
   assert.equal(results[0].group, 'addresses');
