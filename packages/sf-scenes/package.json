@@ -12,6 +12,7 @@
     "render": "node src/render.mjs"
   },
   "dependencies": {
+    "@constructive-io/command-palette": "^0.7.7",
     "@fbp/evaluator": "2.2.0",
     "@fbp/spec": "2.2.0",
     "@vim3d/cli": "0.16.3",
@@ -19,7 +20,10 @@
     "@vim3d/geojson": "0.10.0",
     "@vim3d/threejs": "0.20.0",
     "@vim3d/tiles": "0.9.0",
+    "cmdk": "^1.1.1",
     "esbuild": "0.25.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "0.187.0"
   }
 }
