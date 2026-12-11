@@ -31,7 +31,19 @@ export function buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF, no
   add('trim', box(tailW * 1.60, 0.038, 0.15, [0, Math.max(deck, belt) + 0.004, zR + 0.085], [-7, 0, 0]));
 }
 
-export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof }, { loftPoints, quadSlab }) {
+export function buildFastbackStripes(add, profile, offset, quadSlab) {
+  for (let i = 1; i < profile.length; i++) {
+    const [z0, y0] = profile[i - 1], [z1, y1] = profile[i];
+    for (const [x0, x1] of [[-0.30, -0.06], [0.06, 0.30]]) {
+      add('accent', quadSlab([
+        [x0, y0 + offset, z0], [x1, y0 + offset, z0],
+        [x1, y1 + offset, z1], [x0, y1 + offset, z1],
+      ], [0, 1, 0], { thickness: 0.003, compact: true }));
+    }
+  }
+}
+
+export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof, livery }, { loftPoints, quadSlab }) {
   const rows = [[zr0, deck - 0.015, bx * 0.94], ...b.cabin.fastback.map(([along, rise, inset]) => [
     zR + along * (zF - zR), belt + (top - belt) * rise, tx * inset,
   ]), [zf0, belt - 0.017, bx]];
@@ -51,6 +63,7 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
       panel(roof === 'vinyl' ? 'vinyl' : 'paint', { thickness: 0.012 });
     }
   }
+  if (livery === 'racing-stripes') buildFastbackStripes(add, rows.slice(1, -1), 0.014, quadSlab);
   for (const side of [-1, 1]) {
     add('paint', loftPoints(rows.slice(1, -1).map(([z, y, w]) => [
       [side * (w - 0.035), y + 0.012, z],

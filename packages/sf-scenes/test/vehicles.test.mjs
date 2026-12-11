@@ -286,6 +286,30 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.equal(car.model, waymo);
 });
 
+test('I-Pace racing stripes sit on the hood and both fastback roof slopes', () => {
+  const asset = new CarAsset({ type: 'waymo-i-pace', livery: 'none', sensors: 'none' });
+  const { body, palette } = asset.model.spec;
+  const visual = createCarVisual(asset);
+  const sample = () => [0.29, 0.44, 0.86, 0.91].map(along => {
+    const above = new Vector3(0.15, 3, (along - 0.5) * body.lengthM);
+    const [hit] = new Raycaster(above, new Vector3(0, -1, 0)).intersectObject(visual.root, true);
+    const color = new Color().fromBufferAttribute(hit.object.geometry.getAttribute('color'), hit.face.a).getHexString();
+    return { height: hit.point.y, color };
+  });
+  try {
+    const unpainted = sample();
+    asset.configure({ livery: 'racing-stripes' });
+    visual.sync();
+    for (const [{ height, color }, plain] of sample().map((hit, i) => [hit, unpainted[i]])) {
+      assert.notEqual(plain.color, palette.accent.slice(1));
+      assert.equal(color, palette.accent.slice(1));
+      assert.ok(height > plain.height && height < plain.height + 0.01);
+    }
+  } finally {
+    visual.dispose();
+  }
+});
+
 test('closed cars put Driver POV ahead of opaque glass or inside a clear glazed cabin', () => {
   const asset = new CarAsset({ type: 'coastal-convertible' });
   assert.equal(carDriverEye(asset.model.spec), undefined);

@@ -27,7 +27,7 @@ import { highRoofVan } from './high-roof-van.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
-import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
+import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -295,6 +295,10 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
     const floor = fastback ? belt - 0.34 : belt;
     add('paint', loftPoints([...aft, section(zr0, halfW, y0, fastback ? deck - 0.016 : belt, floor),
       section(zf0, halfW, y0, belt, floor), ...fore]));
+    if (fastback && spec.livery === 'racing-stripes') {
+      buildFastbackStripes(add, [[zf0, floor], [z4, noseTop]], 0, quadSlab);
+      buildFastbackStripes(add, [[zR, deck - 0.035], [z1, deck]], 0, quadSlab);
+    }
   }
 
   // Baked lower-body shade band painted onto the rocker panels.
@@ -305,7 +309,9 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
   }
 
   if (fastback) {
-    const roofSlope = buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { loftPoints, quadSlab });
+    const roofSlope = buildFastbackGreenhouse(add, {
+      b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof, livery: spec.livery,
+    }, { loftPoints, quadSlab });
     buildFastbackInterior(add, { belt, top, bx, zf1, roofSlope }, { box: compactBox, loftPoints, strut });
   } else if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
   for (const s of [-1, 1]) {
@@ -461,8 +467,10 @@ function buildCar(add, spec) {
     for (const s of [-1, 1]) add(slot, box(0.024, h, zB - zA, [s * halfW * 0.992, yc, (zA + zB) / 2]));
   };
   if (spec.livery === 'racing-stripes') {
-    stripe(-0.3, -0.06);
-    stripe(0.06, 0.3);
+    if (!fastback) {
+      stripe(-0.3, -0.06);
+      stripe(0.06, 0.3);
+    }
   } else if (spec.livery === 'pinstripe') {
     sideBand('accent', sillY + (belt - sillY) * 0.55, 0.035, z1 + 0.25, z4 - 0.15);
     sideBand('accent', sillY + (belt - sillY) * 0.42, 0.018, z1 + 0.45, z4 - 0.35);
