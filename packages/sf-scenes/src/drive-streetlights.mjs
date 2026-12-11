@@ -36,10 +36,20 @@ export function driveLampPlacements({ key, roads, buildings, heightAt }, seed) {
   return lamps;
 }
 
+const LAMP_DAY_GLOW = 0.65, LAMP_NIGHT_GLOW = 2.4;
+
+export function lampGlow(daylight) {
+  const night = 1 - Math.min(1, Math.max(0, daylight));
+  return LAMP_DAY_GLOW + (LAMP_NIGHT_GLOW - LAMP_DAY_GLOW) * night;
+}
+
 export function createDriveStreetlights() {
   const pole = new MeshStandardMaterial({ color: '#38474c', roughness: 0.9 });
-  const lens = new MeshStandardMaterial({ color: '#fff2bb', emissive: '#edbf67', emissiveIntensity: 0.65 });
+  const lens = new MeshStandardMaterial({ color: '#fff2bb', emissive: '#edbf67', emissiveIntensity: LAMP_DAY_GLOW });
   return {
+    setDaylight(daylight) {
+      lens.emissiveIntensity = lampGlow(daylight);
+    },
     add(parent, lamps) {
       const structure = [], bulbs = [];
       for (const { x, y, z, yaw, scale, style } of lamps) {

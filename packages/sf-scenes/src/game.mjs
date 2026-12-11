@@ -21,6 +21,7 @@ import { citySurface } from './game-surface.mjs';
 import { CarAsset, PLAYER_CAR, carDriverEye } from './vehicles/car-asset.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
+import { attachTimeOfDay } from './game-time-of-day.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
 
@@ -105,7 +106,7 @@ function makeCar(graph) {
 }
 
 async function start() {
-  const [payload, { route, rig, streaming }] = await Promise.all([json('/scene.json'), json('/game.json')]);
+  const [payload, { route, rig, streaming, timeOfDay: timeSetup }] = await Promise.all([json('/scene.json'), json('/game.json')]);
   if ('diagnostics' in payload) value(payload);
   const builders = new TileBuilders(payload.builders ? (await import(payload.builders)).default : []);
   const elevation = new ElevationSources();
@@ -298,6 +299,7 @@ async function start() {
 
   const palette = mountGamePalette(paletteRoot, {
     city: Boolean(route.city),
+    timeOfDay: Boolean(scene.world?.origin),
     onTeleport: teleportTo,
     onAction(action, payloadValue) {
       if (action === 'reset-car') {
@@ -315,6 +317,10 @@ async function start() {
         }
         camera.value = payloadValue;
         selectCamera();
+      } else if (action === 'time-preset' && payloadValue) {
+        timeOfDay?.setPreset(payloadValue);
+      } else if (action === 'toggle-time-cycle') {
+        timeOfDay?.toggleCycle();
       }
     },
     onOpenChange(isOpen) {
@@ -326,6 +332,9 @@ async function start() {
 
   const events = new AbortController();
   const { signal } = events;
+  const timeOfDay = attachTimeOfDay(document.querySelector('#time-of-day'), player, scene, {
+    time: timeSetup?.time, signal, onDaylight: daylight => world?.setDaylight(daylight),
+  });
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
     canvas.addEventListener(type, event => {
       if (ride.value === 'coastal-convertible') event.stopImmediatePropagation();

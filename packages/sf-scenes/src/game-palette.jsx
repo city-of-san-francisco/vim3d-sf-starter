@@ -19,6 +19,13 @@ import {
 
 const PALETTE_SHORTCUT = kbd('k', 'mod');
 
+const TIME_PRESET_COMMANDS = [
+  { id: 'sunrise', label: 'Sunrise', description: 'Jump to local sunrise', keywords: ['dawn', 'morning'] },
+  { id: 'noon', label: 'Noon', description: 'Jump to solar noon', keywords: ['day', 'midday'] },
+  { id: 'sunset', label: 'Sunset', description: 'Jump to local sunset', keywords: ['dusk', 'evening', 'golden hour'] },
+  { id: 'night', label: 'Night', description: 'Jump to solar midnight under the stars', keywords: ['midnight', 'stars', 'dark'] },
+];
+
 export function paletteShortcutLabel() {
   return formatKeyBinding(PALETTE_SHORTCUT).join(formatKeyBinding(PALETTE_SHORTCUT)[0] === '⌘' ? '' : '+');
 }
@@ -34,7 +41,7 @@ function ShortcutBadges({ binding }) {
   );
 }
 
-export function buildGameCommandRegistry({ city, onTeleport, onAction }) {
+export function buildGameCommandRegistry({ city, timeOfDay = false, onTeleport, onAction }) {
   const groups = [
     ...(city
       ? [
@@ -43,6 +50,7 @@ export function buildGameCommandRegistry({ city, onTeleport, onAction }) {
         ]
       : []),
     { id: 'actions', label: 'Drive & Camera', priority: 3 },
+    ...(timeOfDay ? [{ id: 'time', label: 'Time of Day', priority: 4 }] : []),
   ];
 
   const neighborhoodCommands = city
@@ -103,9 +111,34 @@ export function buildGameCommandRegistry({ city, onTeleport, onAction }) {
     })),
   ];
 
+  const timeCommands = timeOfDay
+    ? [
+        ...TIME_PRESET_COMMANDS.map(({ id, label, description, keywords }, index) => ({
+          id: `time:${id}`,
+          label: `Time: ${label}`,
+          description,
+          type: 'action',
+          group: 'time',
+          keywords: ['time', 'sky', 'sun', ...keywords],
+          priority: index,
+          onSelect: () => onAction?.('time-preset', id),
+        })),
+        {
+          id: 'time:toggle-cycle',
+          label: 'Play / pause day-night cycle',
+          description: 'Run the sun through sunrise, sunset and starry night',
+          type: 'action',
+          group: 'time',
+          keywords: ['time', 'cycle', 'timelapse', 'day', 'night'],
+          priority: TIME_PRESET_COMMANDS.length,
+          onSelect: () => onAction?.('toggle-time-cycle'),
+        },
+      ]
+    : [];
+
   return createCommandRegistry({
     groups,
-    commands: [...neighborhoodCommands, ...actionCommands],
+    commands: [...neighborhoodCommands, ...actionCommands, ...timeCommands],
   });
 }
 
@@ -300,12 +333,13 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
 
 export function mountGamePalette(container, {
   city = false,
+  timeOfDay = false,
   onTeleport,
   onAction,
   onOpenChange,
   addressProviders = city ? [createDataSfAddressProvider()] : [],
 }) {
-  const registry = buildGameCommandRegistry({ city, onTeleport, onAction });
+  const registry = buildGameCommandRegistry({ city, timeOfDay, onTeleport, onAction });
   const controllerRef = {
     current: { open: () => {}, close: () => {}, toggle: () => {}, isOpen: () => false },
   };

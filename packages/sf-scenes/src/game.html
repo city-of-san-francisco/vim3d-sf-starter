@@ -28,6 +28,19 @@
   .tuning-actions button { margin: 0; padding: 2px 8px; font-size: 12px; color: #f5ecd8;
     background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
   .tuning-actions button:hover { border-color: #f6cd77; }
+  #time-of-day { margin-top: 8px; border-top: 1px solid #747b8355; padding-top: 6px; font-size: 12px; }
+  .time-header { display: flex; align-items: center; gap: 8px; }
+  .time-header label { font: 12px ui-monospace, monospace; color: #d6dee6; }
+  #time-clock { font: bold 16px ui-monospace, monospace; color: #f6cd77; min-width: 76px; }
+  #time-date { margin-left: auto; font: 12px ui-monospace, monospace; color: #f5ecd8; background: #232b36;
+    border: 1px solid #596370; border-radius: 4px; color-scheme: dark; }
+  #time-slider { width: 100%; margin: 6px 0 4px; accent-color: #f6cd77; }
+  .time-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .time-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+  .time-presets button, #time-speed { margin: 0; padding: 2px 7px; font-size: 12px; color: #f5ecd8;
+    background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
+  .time-presets button:hover, #time-speed:hover { border-color: #f6cd77; }
+  .time-sun { color: #aeb8c2; font: 11px ui-monospace, monospace; }
   #minimap { position: fixed; inset: 16px 16px auto auto; width: 190px; height: 190px;
     background: #191e26e8; border: 1px solid #747b83; pointer-events: none; }
   @media (max-width: 630px) {
@@ -89,6 +102,7 @@
   <p id="help"></p>
   <p id="speedometer"><output id="speed">0</output> mph</p>
   <p id="tiles" hidden></p>
+  <section id="time-of-day" aria-label="Time of day" hidden></section>
   <details id="tuning">
     <summary>Steering &amp; tuning</summary>
     <div id="tuning-fields"></div>

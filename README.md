@@ -98,6 +98,13 @@ and **⌘K / Ctrl+K** opens the Spotlight-style command palette (powered by
 search live SF street addresses (via DataSF EAS), or run camera/mode actions.
 Expand **Steering & tuning** in the HUD to adjust the low-pass steering filter,
 max steering angle, speed damping, acceleration, and top speed live.
+The **Time** control sets the hour and date: Vim3D's solar model places the sun
+for the scene's location, so you get sunrise and sunset glow, daylight, and a dark
+night sky with stars. **Sunrise**, **Noon**, **Sunset**, and **Night** jump to
+that day's real sun times, the cycle menu runs the clock from real time up to
+1 hr/s, and **[** / **]** step 15 minutes (also in the command palette).
+Streetlights glow brighter after dark. Start at a given local time with
+`--time HH:MM`, for example `pnpm run view dist/sf-city-drive.vim3d --game --time 19:10`.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
 switches between your car and Vim3D's free-fly controls.
