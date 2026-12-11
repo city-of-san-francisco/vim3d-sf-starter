@@ -21,7 +21,7 @@ if (values.list) {
     throw new Error('Choose a scene with pnpm scene --list; use --offline to build all scenes.');
   }
   for (const name of selected) {
-    const text = await buildScene(name, entries.get(name), values);
+    const text = await buildScene(name, entries.get(name), { ...values, assets: values.check ? undefined : file('dist/') });
     checkScene(name, text);
     if (!values.check) {
       await mkdir(file('dist/'), { recursive: true });

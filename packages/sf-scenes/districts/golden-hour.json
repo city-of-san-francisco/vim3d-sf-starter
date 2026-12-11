@@ -1,0 +1,227 @@
+{
+  "name": "San Francisco — Golden Hour and Karl the Fog",
+  "graph": true,
+  "bbox": [
+    -122.53,
+    37.745,
+    -122.37,
+    37.86
+  ],
+  "origin": [
+    -122.478572,
+    37.819751
+  ],
+  "terrain": {
+    "bridgeApproaches": [
+      -122.53,
+      37.745,
+      -122.37,
+      37.86
+    ],
+    "zoom": 12,
+    "spacingM": 50,
+    "waterColor": "#17303d",
+    "waterRoughness": 0.07,
+    "groundColor": "#7c7f5f"
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "elevationM": 0,
+    "datetime": "2026-07-25T20:12:00-07:00"
+  },
+  "sceneWorlds": {
+    "scene-gate": {
+      "datetime": "2026-07-25T20:18:00-07:00"
+    },
+    "scene-headlands": {
+      "datetime": "2026-07-25T19:50:00-07:00"
+    },
+    "scene-bay": {
+      "datetime": "2026-07-25T18:00:00-07:00"
+    },
+    "scene-ocean-beach": {
+      "datetime": "2026-07-25T20:15:00-07:00"
+    }
+  },
+  "karl": {
+    "cellM": 50
+  },
+  "sceneKarl": {
+    "scene-ocean-beach": {
+      "late": true
+    },
+    "scene-bay": {
+      "late": true
+    }
+  },
+  "sceneLighting": {
+    "district": {
+      "environment": {
+        "mode": "atmosphere",
+        "intensity": 0.85,
+        "cloud": 0.46
+      },
+      "sunIntensity": 2.6,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 4,
+        "strength": 0.6
+      },
+      "haze": {
+        "density": 0.00012,
+        "height": 600
+      }
+    },
+    "scene-gate": {
+      "environment": {
+        "mode": "atmosphere",
+        "intensity": 0.85,
+        "cloud": 0.46
+      },
+      "sunIntensity": 2.6,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 4,
+        "strength": 0.6
+      },
+      "haze": {
+        "density": 0.00012,
+        "height": 600
+      }
+    },
+    "scene-headlands": {
+      "environment": {
+        "mode": "atmosphere",
+        "intensity": 0.85,
+        "cloud": 0.46
+      },
+      "sunIntensity": 1.6,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 4,
+        "strength": 0.6
+      },
+      "haze": {
+        "density": 0.00012,
+        "height": 600
+      }
+    },
+    "scene-bay": {
+      "environment": {
+        "mode": "atmosphere",
+        "intensity": 0.85,
+        "cloud": 0.46
+      },
+      "sunIntensity": 1.0,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 4,
+        "strength": 0.6
+      },
+      "haze": {
+        "density": 0.00012,
+        "height": 600
+      }
+    },
+    "scene-ocean-beach": {
+      "environment": {
+        "mode": "atmosphere",
+        "intensity": 0.85,
+        "cloud": 0.46
+      },
+      "sunIntensity": 2.6,
+      "viewTransform": "agx",
+      "ao": {
+        "radius": 4,
+        "strength": 0.6
+      },
+      "haze": {
+        "density": 0.00012,
+        "height": 600
+      }
+    }
+  },
+  "heightScale": 1,
+  "cameras": {
+    "district": {
+      "name": "Golden-Hour",
+      "position": [
+        -1843,
+        330,
+        -638
+      ],
+      "target": [
+        4279,
+        0,
+        4411
+      ],
+      "fovy": 52,
+      "znear": 2,
+      "zfar": 40000
+    },
+    "scene-gate": {
+      "name": "Gate-Over-Karl",
+      "position": [
+        1415,
+        300,
+        1238
+      ],
+      "target": [
+        -38,
+        205,
+        -660
+      ],
+      "fovy": 40,
+      "znear": 1,
+      "zfar": 40000
+    },
+    "scene-headlands": {
+      "name": "Battery-Spencer",
+      "position": [
+        -495,
+        175,
+        -993
+      ],
+      "target": [
+        5335,
+        40,
+        2967
+      ],
+      "fovy": 56,
+      "znear": 1,
+      "zfar": 40000
+    },
+    "scene-bay": {
+      "name": "Bay-Toward-Alcatraz",
+      "position": [
+        4850,
+        24,
+        1247
+      ],
+      "target": [
+        4408,
+        20,
+        -1805
+      ],
+      "fovy": 46,
+      "znear": 0.5,
+      "zfar": 40000
+    },
+    "scene-ocean-beach": {
+      "name": "Ocean-Beach",
+      "position": [
+        -2857,
+        14,
+        6576
+      ],
+      "target": [
+        -4972,
+        1,
+        5631
+      ],
+      "fovy": 50,
+      "znear": 0.3,
+      "zfar": 40000
+    }
+  }
+}

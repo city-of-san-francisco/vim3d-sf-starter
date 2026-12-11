@@ -1,0 +1,297 @@
+{
+  "name": "golden-hour",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "bridge",
+      "type": "gen:bridge",
+      "props": [
+        {
+          "name": "origin",
+          "value": [
+            -122.478572,
+            37.819751
+          ]
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.481,
+            37.81,
+            -122.476,
+            37.83
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "structureColor": "#c0362c",
+            "deckColor": "#783b2d",
+            "cableWidthM": 2.4,
+            "hangerWidthM": 0.9,
+            "hangerSpacingM": 26,
+            "sections": [
+              {
+                "id": "golden-gate",
+                "start": [
+                  -122.4775413,
+                  37.8109322
+                ],
+                "end": [
+                  -122.4796021,
+                  37.8285694
+                ],
+                "deck": {
+                  "heightM": 67,
+                  "widthM": 27,
+                  "depthM": 7
+                },
+                "road": {
+                  "lanesPerSide": 3,
+                  "laneWidthM": 3.5
+                },
+                "towerLegTiers": [
+                  {
+                    "topM": 67,
+                    "widthM": 12,
+                    "depthM": 22
+                  },
+                  {
+                    "topM": 125,
+                    "widthM": 10.5,
+                    "depthM": 18
+                  },
+                  {
+                    "topM": 170,
+                    "widthM": 9.5,
+                    "depthM": 16
+                  },
+                  {
+                    "topM": 205,
+                    "widthM": 8.5,
+                    "depthM": 14
+                  },
+                  {
+                    "topM": 227,
+                    "widthM": 7.5,
+                    "depthM": 12
+                  }
+                ],
+                "supports": [
+                  {
+                    "cableM": 69
+                  },
+                  {
+                    "spanM": 343,
+                    "sagM": 36,
+                    "cableM": 225,
+                    "offsetM": 19.5,
+                    "tower": {
+                      "heightM": 227,
+                      "depthM": 11,
+                      "widthM": 6,
+                      "crossbarsM": [
+                        88,
+                        130,
+                        170,
+                        210
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 1280,
+                    "sagM": 145,
+                    "cableM": 225,
+                    "offsetM": 19.5,
+                    "tower": {
+                      "heightM": 227,
+                      "depthM": 11,
+                      "widthM": 6,
+                      "crossbarsM": [
+                        88,
+                        130,
+                        170,
+                        210
+                      ]
+                    }
+                  },
+                  {
+                    "spanM": 343,
+                    "sagM": 36,
+                    "cableM": 69
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-building-footprints",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "building-footprints"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.515,
+            37.745,
+            -122.37,
+            37.835
+          ]
+        },
+        {
+          "name": "maxPositions",
+          "value": 24000
+        }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "gen:buildings"
+    },
+    {
+      "name": "data-street-centerlines",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "dataset",
+          "value": "street-centerlines"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.515,
+            37.745,
+            -122.37,
+            37.835
+          ]
+        }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads"
+    },
+    {
+      "name": "district",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-gate",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-headlands",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-bay",
+      "type": "scene:compose"
+    },
+    {
+      "name": "scene-ocean-beach",
+      "type": "scene:compose"
+    },
+    {
+      "name": "live-map",
+      "type": "scene:live"
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "bridge",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "district",
+        "port": "layers"
+      },
+      "dst": {
+        "node": "scene-gate",
+        "port": "base"
+      }
+    },
+    {
+      "src": {
+        "node": "district",
+        "port": "layers"
+      },
+      "dst": {
+        "node": "scene-headlands",
+        "port": "base"
+      }
+    },
+    {
+      "src": {
+        "node": "district",
+        "port": "layers"
+      },
+      "dst": {
+        "node": "scene-bay",
+        "port": "base"
+      }
+    },
+    {
+      "src": {
+        "node": "district",
+        "port": "layers"
+      },
+      "dst": {
+        "node": "scene-ocean-beach",
+        "port": "base"
+      }
+    },
+    {
+      "src": {
+        "node": "data-building-footprints",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "buildings",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "data-street-centerlines",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "roads",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "roads",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    }
+  ]
+}

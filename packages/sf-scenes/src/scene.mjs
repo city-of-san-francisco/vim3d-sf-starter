@@ -1,9 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { populateCharacters } from './characters/population.mjs';
 import { cityDriveBbox, cityDriveName, cityDriveOrigin, cityDriveRoute } from './city-drive-config.mjs';
 import { createDemLoader } from './dem.mjs';
 import { districts, file, readJson } from './files.mjs';
+import { atmosphereHdr, atmosphereLighting, karlLayer, skyFolder } from './golden-hour/index.mjs';
 import { executeBridgeTerrain } from './bridge-terrain.mjs';
 import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
@@ -138,14 +139,27 @@ export async function buildScene(name, entry, options = {}) {
     sampleHeight: terrain?.ground.sampleHeight,
   }).meshes : [];
   const baseMeshes = visibleLayers.flatMap(layer => layer.meshes);
-  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd]);
+  // Karl the Fog over the district's terrain, or over flat ground when it is built offline.
+  const karl = config.karl && { ...config.karl, ...config.sceneKarl?.[target] };
+  const fog = karl ? karlLayer({ world, karl, grid: vectorTerrain?.grid, bounds: [w, s, e, n] }) : [];
+  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog]);
+  // The golden-hour sky: a picture of the atmosphere at this moment, written beside the scene.
+  let lighting = { ...preset?.lighting, ...config.sceneLighting?.[target] };
+  if (lighting.environment?.mode === 'atmosphere') {
+    const sky = lighting.environment;
+    lighting = atmosphereLighting(name, world, lighting);
+    if (options.assets) {
+      await mkdir(new URL(`${skyFolder}/`, options.assets), { recursive: true });
+      await writeFile(new URL(lighting.environment.asset, options.assets), atmosphereHdr(world, sky));
+    }
+  }
   const sources = [...datasets].map(id => {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, { elevationM: world.elevationM })
-      : worldCommands(world, { ...preset?.lighting, ...config.sceneLighting?.[target] }),
+      : worldCommands(world, lighting),
   }, materials), liveCommands);
 }
 

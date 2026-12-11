@@ -74,6 +74,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `sutro-tower` | An illustrative lattice tower and antennas on local terrain with live street context |
 | `bay-bridge`, `bay-bridge-sunset` | Procedural bridge geometry with daytime and winter sunset views; the sunset view frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
+| `golden-hour`, `golden-hour-gate`, `golden-hour-headlands`, `golden-hour-bay`, `golden-hour-ocean-beach` | A late-July evening with Karl the Fog: a physically based sky written as an HDR environment, a fog bank shaped by how easily ocean air reaches each point, and views of the bridge towers standing out of the fog, the Gate from Battery Spencer, the bay at six and Ocean Beach at sunset |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 | `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, DeLorean DMC-12, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
@@ -93,6 +94,19 @@ pnpm render dist/golden-gate-bridge.vim3d --camera Deck-Flyover --fps 24 --frame
 ### Golden Gate Bridge pixel art
 
 Julia created this separate, stylized render of the same landmark: a top-down journey from San Francisco to Marin through Day, Karl the Fog, Golden Hour, and Night. It generates its own geometry and uses a material-ID pass plus a lit pass to make the pixel-art palettes and effects. The [render skill](.agents/skills/render-goldengate-pixel-art/SKILL.md) documents how to generate all four stills or the 12-second reel locally without fetching geodata.
+
+### Golden hour and Karl the Fog
+
+These scenes light the city with a sky computed for the scene's date and place, and lay Karl the Fog over the terrain:
+
+```sh
+pnpm scene golden-hour golden-hour-gate
+pnpm render dist/golden-hour-gate.vim3d --frames 0-0 --out dist/golden-hour-gate-render
+```
+
+The sky follows sunlight through the atmosphere, scattered by air and haze, with two decks of cloud each lit by the sun at its own height, so they stay red after the ground has gone dark. `pnpm scene` writes it beside the scene as `dist/skies/<scene>.hdr`, and the scene reads it with `world environment hdr`. In the browser renderer it is the background and lights physical materials, which is why the water mirrors it. A district asks for it with `"environment": { "mode": "atmosphere" }` in `sceneLighting`, with optional `intensity`, `cloud` (cover from 0 to 1) and `murk`. When the lighting also sets `haze`, its colour defaults to the horizon at that moment.
+
+Karl comes from a map of how hard it is for ocean air to reach each point of the terrain while keeping to low ground. Air reaches the sea and the Golden Gate most easily, then the western avenues, and downtown last; Twin Peaks is too high for it. The fog covers everything easier to reach than a front that follows the solar hour: it clears from the beach in the early afternoon and is back through the Gate by sunset. A district turns it on with `"karl": {}`. `front` sets it by hand (Ocean Beach is about 0.1, the Golden Gate 0.24, the Marina 0.44 and downtown 0.66), and `late: true` keeps it offshore at sunset, as `golden-hour-ocean-beach` does. The fog is a mesh, so every Vim3D renderer draws it, and its top glows in the colour of the low sun. Buildings stream into these scenes in `pnpm run view`; the render command leaves out live layers, so stills show the terrain, the bridge, the water and the fog.
 
 ### Game mode: drive the Coastal Convertible
 

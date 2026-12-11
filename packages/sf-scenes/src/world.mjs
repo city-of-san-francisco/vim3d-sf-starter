@@ -37,8 +37,16 @@ export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, 
     || !haze.color.every(value => Number.isFinite(value) && value >= 0))) {
     throw new Error('Scene haze requires a density and a nonnegative RGB triple');
   }
+  if (haze && ((haze.anisotropy !== undefined && !(Math.abs(haze.anisotropy) < 1))
+    || (haze.height !== undefined && !(Number.isFinite(haze.height) && haze.height >= 0)))) {
+    throw new Error('Scene haze anisotropy must be in (-1, 1) and its height nonnegative');
+  }
   if (skyLighting !== undefined && typeof skyLighting !== 'boolean') throw new Error('Scene sky lighting must be a boolean');
-  if (environment && !['nishita', 'off'].includes(environment.mode)) throw new Error('Invalid scene environment mode');
+  if (environment && !['nishita', 'off', 'hdr'].includes(environment.mode)) throw new Error('Invalid scene environment mode');
+  if (environment?.mode === 'hdr' && !/^[\w./-]+\.(hdr|exr)$/i.test(environment.asset ?? '')) {
+    throw new Error('An hdr scene environment needs a relative .hdr or .exr asset path');
+  }
+  if (environment?.rotation !== undefined && !Number.isFinite(environment.rotation)) throw new Error('Invalid scene environment rotation');
   if (viewTransform !== undefined && !['standard', 'agx'].includes(viewTransform)) throw new Error('Invalid scene view transform');
   return [
     `world origin ${world.latitude} ${world.longitude} ${world.elevationM ?? 0}`,
@@ -50,7 +58,10 @@ export function worldCommands(world, { skyIntensity, skyLighting, sunIntensity, 
     ...(skyLighting !== undefined ? [`world sky lighting ${skyLighting ? 'on' : 'off'}`] : []),
     ...(sunIntensity !== undefined ? [`world sun intensity ${sunIntensity}`] : []),
     ...(haze ? [`world haze density ${haze.density}`, `world haze color ${haze.color.join(' ')}`] : []),
-    ...(environment ? [`world environment ${environment.mode}`] : []),
+    ...(haze?.anisotropy !== undefined ? [`world haze anisotropy ${haze.anisotropy}`] : []),
+    ...(haze?.height !== undefined ? [`world haze height ${haze.height}`] : []),
+    ...(environment ? [environment.mode === 'hdr' ? `world environment hdr ${environment.asset}` : `world environment ${environment.mode}`] : []),
+    ...(environment?.rotation !== undefined ? [`world environment rotation ${environment.rotation}`] : []),
     ...(environment?.intensity !== undefined ? [`world environment intensity ${environment.intensity}`] : []),
     ...(environment?.air !== undefined ? [`world environment air ${environment.air}`] : []),
     ...(environment?.dust !== undefined ? [`world environment dust ${environment.dust}`] : []),
