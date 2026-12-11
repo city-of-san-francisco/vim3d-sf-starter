@@ -122,7 +122,10 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
     next => {
       setOpenState(next);
       onOpenChange?.(next);
-      if (!next) setSearch('');
+      if (!next) {
+        setSearch('');
+        setSelectedValue('');
+      }
     },
     [onOpenChange],
   );
