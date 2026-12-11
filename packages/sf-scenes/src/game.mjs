@@ -187,7 +187,7 @@ async function start() {
   }
   addEventListener('keydown', event => {
     if (ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
-      || event.target.closest?.('select, button')) return;
+      || event.target.closest?.('select, button, input, textarea')) return;
     if (motion[event.code]) {
       event.preventDefault();
       pressed.add(event.code);
