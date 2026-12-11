@@ -9,7 +9,7 @@ export const SENSOR_RIGS = {
   'lidar-dome'(add, { top, roofZ, bx, belt, zf0, hood, zF, deck, zR, tailW, frontZ, halfW, fastback }) {
     const z = roofZ + (fastback ? -0.20 : 0.12);
     add('sensorShell', transformMesh(facetedBox(bx * 1.56, 0.12, 0.75, { chamfer: 0.14 }),
-      { translate: [0, top + 0.008, z], rotate: [fastback ? -6 : 0, 0, 0] }));
+      { translate: [0, top + (fastback ? 0.055 : 0.008), z], rotate: [fastback ? -3 : 0, 0, 0] }));
     add('sensorShell', drum(0.26, 0.25, 0.09, 0, top + 0.063, z));
     add('sensorLens', drum(0.25, 0.22, 0.237, 0, top + 0.153, z));
     add('sensorShell', drum(0.22, 0.133, 0.104, 0, top + 0.390, z));

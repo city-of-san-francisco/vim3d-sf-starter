@@ -304,8 +304,8 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
   }
 
   if (fastback) {
-    buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { quadSlab });
-    buildFastbackInterior(add, { belt, top, bx, zf1 }, { box: compactBox, loftPoints, strut });
+    const roofSlope = buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { quadSlab });
+    buildFastbackInterior(add, { belt, top, bx, zf1, roofSlope }, { box: compactBox, loftPoints, strut });
   } else if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
   for (const s of [-1, 1]) {
     if (!fastback) add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));

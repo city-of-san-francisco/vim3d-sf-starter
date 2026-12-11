@@ -225,6 +225,7 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
   assert.deepEqual([body.lengthM, body.widthM, body.heightM, body.wheelbaseM], [4.75, 1.93, 1.66, 2.90]);
   assert.equal(body.rimRadiusM * 2, 0.5588);
   assert.equal(palette.paint, '#efe6d6');
+  assert.equal(body.beltM, 0.95);
   const roof = body.cabin.fastback;
   assert.ok(roof.every(([z, y], i) => i === 0 || (z > roof[i - 1][0] && y > roof[i - 1][1])));
   assert.ok(car.model.stats.heightM - body.heightM > 0.47);
@@ -239,6 +240,13 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
   assert.notEqual(blue.spec.palette.sensorLens, palette.sensorLens);
   const plain = car.configure({ livery: 'none', sensors: 'none' });
   assert.ok(!plain.meshes.some(({ name }) => name.endsWith('--badge') || name.includes('--sensor')));
+  assert.ok(Math.abs(plain.stats.heightM - body.heightM) < 0.02);
+  const roofPanel = plain.meshes.find(({ name }) => name.endsWith('--vinyl'));
+  assert.equal(roofPanel.opacity, undefined);
+  assert.ok(roofPanel.boundsMeters.max[1] >= body.heightM);
+  const ring = plain.meshes.find(({ name }) => name.endsWith('--cabinLight')).boundsMeters;
+  assert.ok(ring.max[0] - ring.min[0] < 0.25);
+  assert.ok(ring.min[1] > body.heightM - 0.03);
   assert.throws(() => car.configure({ type: 'sunset-sedan', livery: 'waymo-blue' }), /Unknown vehicle livery/);
 });
 
@@ -267,7 +275,7 @@ test('closed cars put Driver POV ahead of opaque glass or inside a clear glazed 
   const eyes = new Set();
   try {
     for (const type of CAR_TYPES.filter(type => type !== 'coastal-convertible')) {
-      const { spec } = asset.configure({ type });
+      const { spec, meshes } = asset.configure({ type });
       const eye = carDriverEye(spec);
       eyes.add(eye.join(','));
       visual.sync();
@@ -276,6 +284,16 @@ test('closed cars put Driver POV ahead of opaque glass or inside a clear glazed 
       if (spec.body.driverEye) {
         assert.ok(visible.length > 0, type);
         assert.ok(visible.every(({ object }) => object.material.transparent), type);
+        for (const dx of [-0.30, 0, 0.20]) {
+          const road = new Raycaster(new Vector3(...eye), new Vector3(dx, -0.23, 1).normalize(), 0, 1.7);
+          assert.ok(road.intersectObject(visual.root, true).every(({ object }) => object.material.transparent), type);
+        }
+        const light = meshes.find(({ name }) => name.endsWith('--cabinLight'));
+        const rim = new Vector3(light.boundsMeters.max[0] - 0.009, light.centerY, light.center[1]);
+        const toLight = rim.sub(new Vector3(...eye));
+        const roof = new Raycaster(new Vector3(...eye), toLight.clone().normalize());
+        const [firstHit] = roof.intersectObject(visual.root, true);
+        assert.ok(firstHit && Math.abs(firstHit.distance - toLight.length()) < 0.01, type);
       } else {
         assert.equal(visible.length, 0, type);
       }

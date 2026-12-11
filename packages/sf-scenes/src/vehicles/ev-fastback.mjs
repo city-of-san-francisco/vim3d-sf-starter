@@ -19,10 +19,10 @@ export function buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF, no
     const headlamp = [[0.59, -0.035], [0.95, 0.011], [0.94, -0.061], [0.64, -0.084]];
     plate('vinyl', headlamp.map(([u, y]) => [side * noseW * u, hood - 0.14 + y]), zF - 0.014, 0.045);
     add('light', strut([side * noseW * 0.63, hood - 0.185, zF + 0.033],
-      [side * noseW * 0.94, hood - 0.146, zF + 0.033], 0.021, 4));
+      [side * noseW * 0.94, hood - 0.146, zF + 0.033], 0.021, 4, true));
     add('tail', box(0.33, 0.068, 0.07, [side * tailW * 0.76, deck - 0.20, zR]));
     add('tail', strut([side * tailW * 0.90, deck - 0.20, zR - 0.022],
-      [side * halfW * 0.98, deck - 0.16, zR + 0.22], 0.025, 4));
+      [side * halfW * 0.98, deck - 0.16, zR + 0.22], 0.025, 4, true));
     add('signal', box(0.23, 0.027, 0.018, [side * tailW * 0.77, y0 + 0.29, zR - 0.041]));
   }
   add('vinyl', box(tailW * 1.82, 0.064, 0.047, [0, deck - 0.20, zR]));
@@ -37,31 +37,36 @@ export function buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, z
   ]), [zf0, belt - 0.017, bx]];
   const crossSection = ([z, y, w], side) => [side * w, y, z];
   for (let i = 0; i < rows.length - 1; i++) {
-    const a = rows[i], b = rows[i + 1];
-    const quad = [crossSection(a, -1), crossSection(a, 1), crossSection(b, 1), crossSection(b, -1)];
-    const roofPanel = i > 0 && i < rows.length - 2;
-    add(roofPanel ? (roof === 'vinyl' ? 'vinyl' : 'paint') : 'glass',
-      quadSlab(quad, [0, 1, 0], { thickness: roofPanel ? 0.018 : 0.007, compact: true }));
+    const a = rows[i], next = rows[i + 1];
+    const quad = [crossSection(a, -1), crossSection(a, 1), crossSection(next, 1), crossSection(next, -1)];
+    const panel = (slot, options) => add(slot, quadSlab(quad, [0, 1, 0], { compact: true, ...options }));
+    if (i === rows.length - 2) {
+      panel('glass', { u: [0.076, 0.924], v: [0.065, 1], thickness: 0.007 });
+      panel('paint', { u: [0, 0.076], thickness: 0.014 });
+      panel('paint', { u: [0.924, 1], thickness: 0.014 });
+      panel('paint', { u: [0.076, 0.924], v: [0, 0.065], thickness: 0.014 });
+    } else if (i === 0) {
+      panel('glass', { thickness: 0.007 });
+    } else {
+      panel(roof === 'vinyl' ? 'vinyl' : 'paint', { thickness: 0.012 });
+    }
   }
   for (const side of [-1, 1]) {
     const base = ([z, y, w]) => [side * w, y, z];
     const middle = [zR + (zF - zR) * 0.485, belt - 0.013, bx];
-    const lower = [rows[0], middle, rows.at(-1)];
-    for (let i = 0; i < 2; i++) {
-      const quad = [base(lower[i]), base(lower[i + 1]), base(rows[i + 2]), base(rows[i + 1])];
-      add('glass', quadSlab(quad, [side, 0, 0], { thickness: 0.007, compact: true }));
-    }
-    const arch = rows.map(row => crossSection(row, side));
-    for (const [i, u] of [[0, [0.94, 1]], [3, [0, 0.06]]]) {
-      const quad = [crossSection(rows[i], -1), crossSection(rows[i], 1),
-        crossSection(rows[i + 1], 1), crossSection(rows[i + 1], -1)];
-      add('trim', quadSlab(quad, [0, 1, 0], {
-        u: side < 0 ? u : [1 - u[1], 1 - u[0]], thickness: 0.018, compact: true,
-      }));
-    }
-    add('trim', quadSlab([base(lower[0]), base(lower[1]), arch[2], arch[1]], [side, 0, 0],
-      { u: [0.945, 1], thickness: 0.022, compact: true }));
+    const lerp = (a, b, t) => a.map((value, axis) => value + (b[axis] - value) * t);
+    const lowerC = lerp(rows[0], middle, 0.47);
+    const upperC = lerp(rows[1], rows[2], 0.14);
+    const panel = (slot, rows, options = {}) => add(slot, quadSlab(rows.map(base), [side, 0, 0],
+      { thickness: 0.007, compact: true, ...options }));
+    panel('paint', [rows[0], lowerC, upperC, rows[1]], { thickness: 0.012 });
+    panel('glass', [lowerC, middle, rows[2], upperC]);
+    const frontSide = [middle, rows.at(-1), rows[3], rows[2]];
+    panel('glass', frontSide, { u: [0, 0.88] });
+    panel('paint', frontSide, { u: [0.88, 1], thickness: 0.012 });
+    panel('trim', [lowerC, middle, rows[2], upperC], { u: [0.91, 1], thickness: 0.022 });
   }
+  return (rows[3][1] - rows[2][1]) / (rows[3][0] - rows[2][0]);
 }
 
 export function buildFastbackArch(add, side, { halfW, y0, z, radius }, { loftPoints }) {
@@ -92,22 +97,24 @@ export function buildRobotaxiMarks(add, { halfW, sillY, belt, zf0, zr0, deck, ho
   buildW(add, (x, y) => [x, hood - 0.18 + y, zF + 0.012], 0.13, strut);
 }
 
-export function buildFastbackInterior(add, { belt, top, bx, zf1 }, { box, loftPoints, strut }) {
+export function buildFastbackInterior(add, { belt, top, bx, zf1, roofSlope }, { box, loftPoints, strut }) {
   add('interior', box(bx * 1.64, 0.045, 2.56, [0, belt - 0.29, -0.08]));
-  add('trim', box(bx * 1.83, 0.24, 0.46, [0, belt - 0.063, 1.01]));
+  add('trim', box(bx * 1.83, 0.085, 0.39, [0, belt - 0.07, 1.02]));
   add('interior', box(0.23, 0.16, 1.30, [0, belt - 0.17, 0.13]));
-  for (const x of [-0.39, 0.39]) for (const z of [-0.96, x > 0 ? -0.34 : 0.29]) {
-    add('seat', box(0.41, 0.428, 0.14, [x, belt + 0.041, z], [-9, 0, 0]));
-    add('seatLight', box(0.39, 0.105, 0.32, [x, belt - 0.155, z + 0.14]));
-    add('seatLight', box(0.23, 0.095, 0.104, [x, belt + 0.272, z - 0.024]));
+  for (const x of [-0.39, 0.39]) for (const z of [-1.09, -0.52]) {
+    add('seat', box(0.41, 0.428, 0.14, [x, belt + 0.12, z], [-9, 0, 0]));
+    add('seatLight', box(0.39, 0.105, 0.32, [x, belt - 0.076, z + 0.14]));
+    add('seatLight', box(0.23, 0.095, 0.104, [x, belt + 0.351, z - 0.024]));
   }
-  add('trim', box(0.31, 0.21, 0.044, [0, belt + 0.145, 0.82]));
-  add('vinyl', box(0.27, 0.164, 0.01, [0, belt + 0.145, 0.794]));
-  buildW(add, (x, y) => [-x, belt + 0.145 + y, 0.787], 0.16, strut, ['accent', 'accent']);
+  add('vinyl', box(0.19, 0.105, 0.028, [0, belt + 0.022, 0.83]));
+  buildW(add, (x, y) => [-x, belt + 0.022 + y, 0.814], 0.10, strut, ['accent', 'accent']);
   const ring = Array.from({ length: 9 }, (_, i) => {
     const angle = Math.PI * 2 * i / 8;
-    const point = (r, y) => [Math.cos(angle) * r, top - 0.108 + y, zf1 - 0.10 + Math.sin(angle) * r * 0.69];
-    return [point(0.255, 0), point(0.305, 0), point(0.305, 0.014), point(0.255, 0.014)];
+    const point = (r, y) => {
+      const z = -0.12 + Math.sin(angle) * r * 0.69;
+      return [Math.cos(angle) * r, top + z * roofSlope - 0.011 + y, zf1 + z];
+    };
+    return [point(0.101, 0), point(0.119, 0), point(0.119, 0.007), point(0.101, 0.007)];
   });
   add('cabinLight', loftPoints(ring, true));
 }
