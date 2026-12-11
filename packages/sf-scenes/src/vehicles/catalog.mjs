@@ -54,9 +54,13 @@ export const BODY_STYLES = {
   'electric-crossover': {
     kind: 'car',
     lengthM: 4.75, widthM: 1.93, heightM: 1.66,
-    wheelbaseM: 2.90, wheelRadiusM: 0.39, wheelWidthM: 0.27, clearanceM: 0.20,
-    hoodM: 1.04, beltM: 1.12, deckM: 1.16,
-    cabin: { rearBase: 0.033, rearTop: 0.24, frontTop: 0.57, frontBase: 0.78 },
+    wheelbaseM: 2.90, wheelRadiusM: 0.43, wheelWidthM: 0.29, clearanceM: 0.27,
+    hoodM: 1.07, beltM: 1.14, deckM: 1.26,
+    cabin: { rearBase: 0.025, rearTop: 0.165, frontTop: 0.59, frontBase: 0.81,
+      fastback: [[0.165, 0.49, 0.94], [0.37, 0.82, 1], [0.59, 1, 1]] },
+    driverEye: [0.36, 1.34, -0.15],
+    driverFovy: 80,
+    rimRadiusM: 0.2794,
     noseTaper: 0.93, tailTaper: 0.96, roofInset: 0.84, windows: 'full',
     fascia: 'ev-fastback',
   },
@@ -130,8 +134,9 @@ export const PALETTES = {
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'waymo-pearl': {
-    paint: '#f4e5ce', paintShade: '#b5a18e', accent: '#35d1b5', glass: '#303747',
-    trim: '#24262b', vinyl: '#22252d', hub: '#53575d', tail: '#ed4034', light: '#fff8e6',
+    paint: '#efe6d6', paintShade: '#c7b19c', accent: '#35d1b5', glass: '#535e7b',
+    trim: '#191a1c', vinyl: '#22252d', hub: '#626268', tail: '#ed4034', light: '#fff8e6',
+    seat: '#805083', seatLight: '#a06e9c', cabinLight: '#fff2ce',
     sensorShell: '#252932', sensorLens: '#344d64', badge: '#32a5dd',
   },
   'zoox-mint': {

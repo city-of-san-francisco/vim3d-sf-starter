@@ -16,6 +16,11 @@
     "timezone": "America/Los_Angeles",
     "datetime": "2026-09-18T16:15:00-07:00"
   },
+  "sceneWorlds": {
+    "scene-robotaxis": { "datetime": "2026-09-18T10:20:00-07:00" },
+    "scene-waymo-front": { "datetime": "2026-09-18T13:05:00-07:00" },
+    "scene-waymo-side": { "datetime": "2026-09-18T08:50:00-07:00" }
+  },
   "sceneLighting": {
     "district": {
       "skyIntensity": 0.34,
@@ -49,10 +54,14 @@
     },
     "scene-robotaxis": {
       "skyIntensity": 0.45,
-      "skyLighting": true,
-      "sunIntensity": 1.75,
-      "viewTransform": "agx"
-    }
+      "skyLighting": false,
+      "sunIntensity": 1.25,
+      "viewTransform": "standard"
+    },
+    "scene-waymo-front": { "skyIntensity": 0.46, "skyLighting": false, "sunIntensity": 1.5, "viewTransform": "standard" },
+    "scene-waymo-side": { "skyIntensity": 0.46, "skyLighting": false, "sunIntensity": 1.55, "viewTransform": "standard" },
+    "scene-waymo-rear": { "skyIntensity": 0.56, "skyLighting": true, "sunIntensity": 1.25, "viewTransform": "standard" },
+    "scene-waymo-top": { "skyIntensity": 0.47, "skyLighting": true, "sunIntensity": 1.25, "viewTransform": "standard" }
   },
   "cameras": {
     "district": {
@@ -107,9 +116,9 @@
       "fovy": 33,
       "znear": 0.1
     },
-    "scene-waymo-front": { "name": "WaymoFront", "position": [0, 1.44, 6.6], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
+    "scene-waymo-front": { "name": "WaymoFront", "position": [0, 1.52, 7.1], "target": [0, 1.1, 0], "fovy": 30, "znear": 0.1 },
     "scene-waymo-side": { "name": "WaymoSide", "position": [7.9, 1.45, 0], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
-    "scene-waymo-rear": { "name": "WaymoRear", "position": [0, 1.44, -6.6], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
+    "scene-waymo-rear": { "name": "WaymoRear", "position": [0, 1.52, -7.1], "target": [0, 1.1, 0], "fovy": 30, "znear": 0.1 },
     "scene-waymo-top": { "name": "WaymoTop", "position": [0, 12.2, -0.04], "target": [0, 0.65, 0], "fovy": 30, "znear": 0.1 }
   }
 }

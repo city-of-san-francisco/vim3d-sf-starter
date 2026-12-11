@@ -223,6 +223,15 @@ test('the I-Pace uses sketch proportions and offers an independent blue sensor l
   const car = new CarAsset({ type: 'waymo-i-pace' });
   const { body, palette } = car.model.spec;
   assert.deepEqual([body.lengthM, body.widthM, body.heightM, body.wheelbaseM], [4.75, 1.93, 1.66, 2.90]);
+  assert.equal(body.rimRadiusM * 2, 0.5588);
+  assert.equal(palette.paint, '#efe6d6');
+  const roof = body.cabin.fastback;
+  assert.ok(roof.every(([z, y], i) => i === 0 || (z > roof[i - 1][0] && y > roof[i - 1][1])));
+  assert.ok(car.model.stats.heightM - body.heightM > 0.47);
+  for (const slot of ['seat', 'seatLight', 'cabinLight']) {
+    assert.ok(car.model.meshes.some(({ name, color }) => name.endsWith(`--${slot}`) && color));
+  }
+  assert.ok(car.model.meshes.some(({ name, opacity }) => name.endsWith('--glass') && opacity < 0.5));
   assert.ok(car.model.meshes.some(({ name }) => name.endsWith('--badge')));
   const blue = car.configure({ livery: 'waymo-blue' });
   assert.equal(blue.spec.palette.paint, palette.paint);
@@ -251,7 +260,7 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.equal(car.model, waymo);
 });
 
-test('closed cars put Driver POV ahead of their opaque windshield geometry', () => {
+test('closed cars put Driver POV ahead of opaque glass or inside a clear glazed cabin', () => {
   const asset = new CarAsset({ type: 'coastal-convertible' });
   assert.equal(carDriverEye(asset.model.spec), undefined);
   const visual = createCarVisual(asset);
@@ -263,7 +272,13 @@ test('closed cars put Driver POV ahead of their opaque windshield geometry', () 
       eyes.add(eye.join(','));
       visual.sync();
       const ahead = new Raycaster(new Vector3(...eye), new Vector3(0, 0, 1));
-      assert.equal(ahead.intersectObject(visual.root, true).length, 0, type);
+      const visible = ahead.intersectObject(visual.root, true);
+      if (spec.body.driverEye) {
+        assert.ok(visible.length > 0, type);
+        assert.ok(visible.every(({ object }) => object.material.transparent), type);
+      } else {
+        assert.equal(visible.length, 0, type);
+      }
       assert.ok(new Raycaster(new Vector3(...eye), new Vector3(0, 0, -1))
         .intersectObject(visual.root, true).length > 0, type);
     }

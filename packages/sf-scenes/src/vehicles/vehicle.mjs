@@ -27,7 +27,7 @@ import { highRoofVan } from './high-roof-van.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
-import { buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
+import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -93,7 +93,8 @@ export function resolveVehicleSpec(options = {}) {
   const livery = options.livery ?? preset.livery;
   const variant = LIVERY_VARIANTS[archetypeName]?.[livery];
   const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd',
-    ...PALETTES['fog-sedan'], ...basePalette, ...variant, ...(options.colors ?? {}) };
+    ...PALETTES['fog-sedan'], ...(body.cabin?.fastback ? PALETTES['waymo-pearl'] : {}),
+    ...basePalette, ...variant, ...(options.colors ?? {}) };
   for (const [slot, hex] of Object.entries(palette)) {
     if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) throw new Error(`Invalid hex color for palette.${slot}: ${hex}`);
   }
@@ -159,7 +160,7 @@ function orient(mesh) {
 }
 
 /** Lofts rings of 3D points (same count per ring, each ring convex) and caps both ends. */
-function loftPoints(rings) {
+function loftPoints(rings, compact = false) {
   const sides = rings[0].length;
   const positions = [];
   const indices = [];
@@ -176,6 +177,13 @@ function loftPoints(rings) {
   }
   for (const [row, flip] of [[0, false], [rings.length - 1, true]]) {
     const ring = rings[row];
+    if (compact) {
+      const first = row * sides;
+      for (let i = 1; i < sides - 1; i++) {
+        indices.push(first, first + (flip ? i + 1 : i), first + (flip ? i : i + 1));
+      }
+      continue;
+    }
     const center = positions.length / 3;
     positions.push(...[0, 1, 2].map(k => ring.reduce((sum, p) => sum + p[k], 0) / sides));
     for (let i = 0; i < sides; i++) {
@@ -188,6 +196,9 @@ function loftPoints(rings) {
 }
 
 const box = (w, h, d, center, rotate) => transformMesh(facetedBox(w, h, d), { translate: center, rotate });
+const compactBox = (w, h, d, translate, rotate) => transformMesh(loftPoints([-h / 2, h / 2].map(y => [
+  [w / 2, y, d / 2], [-w / 2, y, d / 2], [-w / 2, y, -d / 2], [w / 2, y, -d / 2],
+]), true), { translate, rotate });
 
 /** N-gon wheel/disc whose axle runs along X; a vertex points straight down so it sits on the ground. */
 function xDisc(radius, width, sides, center) {
@@ -205,24 +216,27 @@ const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 
  * Thin painted panel laid on a quad a→b→c→d (u runs a→b, v runs a→d), pushed out along
  * the face normal on the side of `outward`. Used for glass, stripes and other painted detail.
  */
-function quadSlab([a, b, c, d], outward, { u = [0, 1], v = [0, 1], thickness = 0.016 } = {}) {
+function quadSlab([a, b, c, d], outward, { u = [0, 1], v = [0, 1], thickness = 0.016, compact = false } = {}) {
   const at = (uu, vv) => lerp3(lerp3(a, b, uu), lerp3(d, c, uu), vv);
   const corners = [at(u[0], v[0]), at(u[1], v[0]), at(u[1], v[1]), at(u[0], v[1])];
   let n = norm(cross(sub(corners[1], corners[0]), sub(corners[3], corners[0])));
   if (dot(n, outward) < 0) n = n.map(x => -x);
   const shift = (p, t) => [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t];
-  return loftPoints([corners.map(p => shift(p, -thickness * 0.4)), corners.map(p => shift(p, thickness))]);
+  return loftPoints([corners.map(p => shift(p, -thickness * 0.4)), corners.map(p => shift(p, thickness))], compact);
 }
 
 /** Straight low-poly tube between two points. */
-function strut(p0, p1, radius, sides = 5) {
+function strut(p0, p1, radius, sides = 5, compact = false) {
   const axis = sub(p1, p0);
   const length = Math.hypot(...axis);
   const v = norm(axis);
   const ref = Math.abs(v[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0];
   const u = norm(cross(v, ref));
   const w = cross(u, v);
-  const prism = facetedPrism(radius, radius, radius, radius, length, { sides });
+  const prism = compact ? loftPoints([0, length].map(y => Array.from({ length: sides }, (_, i) => {
+    const angle = 2 * Math.PI * i / sides;
+    return [radius * Math.cos(angle), y, radius * Math.sin(angle)];
+  })), true) : facetedPrism(radius, radius, radius, radius, length, { sides });
   return applyMat4(prism, [
     u[0], v[0], w[0], p0[0],
     u[1], v[1], w[1], p0[1],
@@ -243,7 +257,7 @@ function buildWheel(add, spec, { radius, width, side, hubOffset }) {
       add('whitewall', xDisc(radius * 0.84, 0.014, 10, [x + f * 0.005, 0, 0]));
     }
     const hubR = { steel: 0.56, wire: 0.66, mag: 0.68, whitewall: 0.58 }[spec.wheels];
-    add(spec.wheels === 'wire' ? 'chrome' : 'hub', xDisc(radius * hubR, 0.02, 8, [x + f * 0.014, 0, 0]));
+    add(spec.wheels === 'wire' ? 'chrome' : 'hub', xDisc(spec.body.rimRadiusM ?? radius * hubR, 0.02, 8, [x + f * 0.014, 0, 0]));
     const capSlot = { steel: 'chrome', wire: 'accent', mag: 'trim', whitewall: 'chrome' }[spec.wheels];
     const capR = { steel: 0.3, wire: 0.17, mag: 0.26, whitewall: 0.34 }[spec.wheels];
     add(capSlot, xDisc(radius * capR, 0.02, 6, [x + f * 0.026, 0, 0]));
@@ -255,16 +269,20 @@ function buildWheel(add, spec, { radius, width, side, hubOffset }) {
 function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
   z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }, spec) {
   // Hull: 8-point cross-sections from tail to nose, with the classic angular shoulder chamfer.
-  const section = (z, w, yb, yt) => {
+  const fastback = b.cabin.fastback;
+  const section = (z, w, yb, yt, floor = yt) => {
     const ch = 0.05;
     const wb = w * 0.9;
     const wt = w * 0.985;
     return [
       [-wb, yb, z], [wb, yb, z], [w, sillY, z], [wt, yt - ch, z],
-      [wt - ch, yt, z], [-(wt - ch), yt, z], [-wt, yt - ch, z], [-w, sillY, z],
+      [wt - ch, yt, z],
+      ...(fastback ? [[wt * 0.84, floor, z], [-wt * 0.84, floor, z]] : []),
+      [-(wt - ch), yt, z], [-wt, yt - ch, z], [-w, sillY, z],
     ];
   };
-  const aft = [section(zR, halfW * b.tailTaper, y0 + 0.1, deck - 0.1), section(z1, halfW * 0.995, y0, deck)];
+  const aft = [section(zR, halfW * b.tailTaper, y0 + 0.1, deck - (fastback ? 0.035 : 0.1)),
+    section(z1, halfW * 0.995, y0, deck)];
   const fore = [section(z4, halfW * 0.995, y0, noseTop), section(zF, halfW * b.noseTaper, y0 + 0.1, hood - 0.14)];
   const open = b.windows === 'open';
   if (open) {
@@ -273,7 +291,9 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
     convertibleCabin(add, { halfW, y0, belt, top, zr0, zf0, zf1, bx, tx, spec },
       { box, loftPoints, quadSlab, strut });
   } else {
-    add('paint', loftPoints([...aft, section(zr0, halfW, y0, belt), section(zf0, halfW, y0, belt), ...fore]));
+    const floor = fastback ? belt - 0.34 : belt;
+    add('paint', loftPoints([...aft, section(zr0, halfW, y0, fastback ? deck - 0.016 : belt, floor),
+      section(zf0, halfW, y0, belt, floor), ...fore]));
   }
 
   // Baked lower-body shade band painted onto the rocker panels.
@@ -283,16 +303,19 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
     ], [s, 0, 0], { thickness: 0.012 }));
   }
 
-  if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
+  if (fastback) {
+    buildFastbackGreenhouse(add, { b, belt, deck, top, bx, tx, zR, zF, zr0, zf0, roof: spec.roof }, { quadSlab });
+    buildFastbackInterior(add, { belt, top, bx, zf1 }, { box: compactBox, loftPoints, strut });
+  } else if (!open) buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx });
   for (const s of [-1, 1]) {
-    add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
+    if (!fastback) add('paint', box(0.1, 0.09, 0.07, [s * (bx + 0.06), belt + 0.07, zf0 - 0.1]));
     const seams = b.windows === 'panel' ? [zf0 - 0.04, zf0 - 1.05] : open ? [zf0 - 0.04, zr0 + 0.06] : [zf0 - 0.04, (zf0 + zr0) / 2, zr0 + 0.06];
     for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
     for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
   }
   if (b.fascia === 'ev-fastback') {
     buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF,
-      noseW: halfW * b.noseTaper, tailW: halfW * b.tailTaper }, { box, loftPoints, strut });
+      noseW: halfW * b.noseTaper, tailW: halfW * b.tailTaper }, { box: compactBox, loftPoints, strut });
   } else {
     buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open });
   }
@@ -383,6 +406,7 @@ function buildCar(add, spec) {
   const tx = halfW * b.roofInset * 0.93;
   const cargo = b.windows === 'cargo';
   const open = b.windows === 'open';
+  const fastback = b.cabin.fastback;
   const [frontZ, rearZ] = carAxles(b);
   if (cargo) {
     for (const { slot, geometry } of highRoofVan({
@@ -401,7 +425,9 @@ function buildCar(add, spec) {
     const width = b.wheelWidthM * scale;
     const archR = r * 1.2;
     for (const s of [-1, 1]) {
-      if (!cargo) {
+      if (fastback) {
+        buildFastbackArch(add, s, { halfW, y0, z, radius: r }, { loftPoints });
+      } else if (!cargo) {
         const arch = [[z + archR, y0 + 0.005]];
         for (let i = 0; i <= 5; i++) {
           const a = (Math.PI * i) / 5;
@@ -473,11 +499,11 @@ function buildCar(add, spec) {
     add('trim', box(tailW * 2, 0.035, 0.24, [0, spoilerBase + 0.21, zR + 0.18], [8, 0, 0]));
   }
 
-  const roofZ = (zr1 + zf1) / 2;
+  const roofZ = fastback ? zf1 : (zr1 + zf1) / 2;
   if (open) return { footprint: [halfW, L / 2] };
   if (spec.sensors !== 'none') SENSOR_RIGS[spec.sensors](add, { top, roofZ, tx, bx, belt, zr0, zr1, zf0, zf1,
-    deck, hood, zR, zF, tailW });
-  if (spec.roof === 'vinyl') {
+    deck, hood, zR, zF, tailW, frontZ, halfW, fastback });
+  if (spec.roof === 'vinyl' && !fastback) {
     add('vinyl', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]], [0, 1, 0], { thickness: 0.02 }));
   } else if (spec.roof === 'taxi-sign') {
     add('trim', box(0.5, 0.03, 0.2, [0, top + 0.015, roofZ + 0.1]));
@@ -628,7 +654,7 @@ export function buildVehicle(options = {}) {
       name: `${id}--${slot}`,
       geometry: merged,
       color: palette[slot] ?? CONVERTIBLE_COLORS[slot],
-      ...(slot === 'glass' && spec.body.windows === 'open' && { opacity: 0.24 }),
+      ...(slot === 'glass' && (spec.body.windows === 'open' || spec.body.cabin?.fastback) && { opacity: 0.24 }),
       ...(MATERIAL_FINISH[slot] ?? { roughness: 0.85 }),
       center: [cx, cz],
       centerY: cy,
