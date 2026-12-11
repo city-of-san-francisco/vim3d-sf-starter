@@ -102,7 +102,7 @@ export function attachTimeOfDay(container, player, scene, { time, onDaylight, si
     changed();
   }
   function tick(now) {
-    if (lastTick !== undefined && !document.hidden) epoch += Math.min(now - lastTick, 1000) * speed.minutesPerSecond;
+    if (lastTick !== undefined && !document.hidden) epoch += Math.min(now - lastTick, 1000) * speed.minutesPerSecond * 60;
     lastTick = now;
     changed();
     cycle = requestAnimationFrame(tick);
