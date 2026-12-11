@@ -89,6 +89,10 @@ pnpm scene golden-gate-bridge
 pnpm render dist/golden-gate-bridge.vim3d --camera Deck-Flyover --fps 24 --frames 0-288:72 --out dist/golden-gate-flyover
 ```
 
+### Golden Gate Bridge pixel art
+
+Julia created this separate, stylized render of the same landmark: a top-down journey from San Francisco to Marin through Day, Karl the Fog, Golden Hour, and Night. It generates its own geometry and uses a material-ID pass plus a lit pass to make the pixel-art palettes and effects. The [render skill](.agents/skills/render-goldengate-pixel-art/SKILL.md) documents how to generate all four stills or the 12-second reel locally without fetching geodata.
+
 ### Game mode: drive the Coastal Convertible
 
 ```sh
