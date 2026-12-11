@@ -72,11 +72,22 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
 | `bayview-hunters-point`, `bayview-hunters-point-baseline`, `bayview-hunters-point-terrain-108`, `bayview-hunters-point-storm-42`, `bayview-hunters-point-slr-66`, `bayview-hunters-point-extreme-144`, `bayview-hunters-point-treatment-plant`, `bayview-hunters-point-seawall`, `bayview-hunters-point-seawall-corridor`, `bayview-hunters-point-shipyard`, `bayview-hunters-point-shipyard-baseline`, `bayview-hunters-point-shipyard-terrain`, `bayview-hunters-point-shipyard-seawall`, `bayview-hunters-point-shipyard-42`, `bayview-hunters-point-shipyard-66`, `bayview-hunters-point-shipyard-144`, `bayview-hunters-point-shipyard-waterfront`, `bayview-hunters-point-shipyard-waterfront-baseline`, `bayview-hunters-point-shipyard-waterfront-42`, `bayview-hunters-point-shipyard-waterfront-66`, `bayview-hunters-point-shipyard-waterfront-144`, `bayview-hunters-point-shipyard-waterfront-seawall`, `bayview-hunters-point-shipyard-parcel-b`, `bayview-hunters-point-shipyard-parcel-b-baseline`, `bayview-hunters-point-shipyard-parcel-b-42`, `bayview-hunters-point-shipyard-parcel-b-66`, `bayview-hunters-point-shipyard-crane`, `bayview-hunters-point-shipyard-drydock-4`, `bayview-hunters-point-shipyard-building-101`, `bayview-hunters-point-shipyard-building-115`, `bayview-hunters-point-shipyard-wharf` | Example coastal flood & sea-level testing use case covering Bayview Hunters Point and the full Hunters Point Naval Shipyard (the 1947 Regunning gantry crane on the Gun Mole Pier, Drydocks 2–4 at their surveyed sizes with Drydock 4's 40 ft gauge portal-crane tracks and portal cranes, moored ships & tugboats, footprint-accurate Navy Buildings 101, 115, 140, 204, 205, 207, 211, 231, 253 and 281 with Shipyard-derived textures, Parcels A–G outlines & per-parcel flood impact, Southeast Treatment Plant & sewer pump stations), with reusable depth-banded surge/seawall/parcel/shipyard modules, with-buildings and terrain-only views, dry baseline (+0") through 42"/66"/108"/144" gradual flood progression, unbuilt vs built seawall scenarios, low-oblique waterfront hero angles, and close-ups of the crane, Drydock 4, Building 101 and the Wharf District shops (build with `--bake-live` to include the surrounding DataSF footprints in renders) |
 | `sutro-tower` | An illustrative lattice tower and antennas on local terrain with live street context |
-| `bay-bridge`, `bay-bridge-sunset`, `golden-gate-bridge` | Procedural bridge geometry with daytime and winter sunset views; `bay-bridge-sunset` frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
+| `bay-bridge`, `bay-bridge-sunset` | Procedural bridge geometry with daytime and winter sunset views; the sunset view frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
+| `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 | `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
 | `vehicle-lineup-robotaxis` | Waymo I-Pace, Zoox-style shuttle, and Cruise-style electric hatchback with three faceted sensor rigs |
+| `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
+
+### Golden Gate Bridge flyover
+
+Build with public elevation and render the northbound `Deck-Flyover` camera. The default camera remains the oblique overview.
+
+```sh
+pnpm scene golden-gate-bridge
+pnpm render dist/golden-gate-bridge.vim3d --camera Deck-Flyover --fps 24 --frames 0-288:72 --out dist/golden-gate-flyover
+```
 
 ### Game mode: drive the Coastal Convertible
 
@@ -158,8 +169,12 @@ a procedural digital asset with a registry of car types. Create an asset with
 `new CarAsset({ type: 'waymo-i-pace' })`, then call
 `car.configure({ type: 'mission-lowrider', color: '#9a51b4', livery: 'pinstripe' })`
 to rebuild it at runtime. The same archetypes work in the `gen:vehicle` FBP node
-for static scenes; the `coastal-convertible` also supports `occupants: true` and
-`surfboard: true`.
+for static scenes. Each car gets a seated driver (except driverless presets)
+and a seeded selection of passengers from its remaining seats. Pass `seed`
+to reproduce another crew, or `occupants: false` to display an empty car.
+Custom car bodies can supply `seats` as `{ id, position: [x, y, z], driver?, yawDeg? }`
+entries in car-local metres; `driverless: true` leaves any driver seat empty.
+The `coastal-convertible` also accepts `surfboard: true`.
 
 **Vim3D integration:** Spec 2 already supports transform parenting, including
 cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,
@@ -220,6 +235,27 @@ pnpm render dist/civic-center.ps2.vim3d --ps2 --out dist/civic-ps2
 Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and native Vim3D haze. The flag writes `<scene>.ps2.vim3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.vim3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
 
 Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
+
+Build an individual seeded NPC with [CharacterAsset](packages/sf-scenes/src/characters/character-asset.mjs)
+or pass the same `seed` and `behavior` options to a `gen:character` FBP node.
+The seed varies body proportions, hair, skin and clothing; explicit asset
+options still override the generated appearance.
+
+```js
+const npc = new CharacterAsset({
+  seed: 'market-7',
+  behavior: { type: 'walk-path', path: [[0, 0], [0, 12], [6, 12]], speed: 1.25 },
+});
+const model = npc.modelAt(4); // Meshes, sampled four seconds into the walk
+```
+
+`idle` and `sit` stay in place, `wander` follows seeded waypoints within its
+`radius`, and `walk-path` walks back and forth along world-space `[x, z]` points.
+Generated Vim3D scenes animate `wander` and `walk-path` in the stock viewer
+using Spec 2 channels. The FBP node's `time` sets the starting phase (default
+`0`). PS2 crowds also animate walkers where a short route fits on the path.
+Hosts can call `sample(seconds)` for position, heading and pose without building
+meshes, and inject their own factories through the asset's `behaviors` option.
 
 **Vim3D CLI gap (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 

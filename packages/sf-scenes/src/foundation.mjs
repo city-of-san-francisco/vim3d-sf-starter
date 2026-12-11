@@ -8,7 +8,9 @@ export function shiftMesh(mesh, dy) {
   if (geometry.primitive === 'extrude' || geometry.primitive === 'stack') {
     return { ...mesh, geometry: { ...geometry, base: geometry.base + dy } };
   }
-  if (geometry.positions) return { ...mesh, geometry: { ...geometry,
+  if (geometry.positions) return { ...mesh,
+    ...(mesh.animation && { animationOffsetY: (mesh.animationOffsetY ?? 0) + dy }),
+    geometry: { ...geometry,
     positions: geometry.positions.map((value, i) => i % 3 === 1 ? value + dy : value),
   } };
   if (geometry.vertices) return { ...mesh, geometry: { ...geometry,

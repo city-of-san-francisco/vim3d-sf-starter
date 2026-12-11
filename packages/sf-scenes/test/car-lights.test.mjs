@@ -55,10 +55,10 @@ test('car visual switches lamp glow and beams without changing its light count',
     asset.configure({ type: 'mission-van' });
     visual.sync();
     assert.ok(glow('headlight') > 1, 'lights stay on across a car swap');
-    assert.equal(glow('window'), 0);
+    assert.equal(glow('interior'), 0);
     visual.setLights({ headlights: false, interior: true });
     assert.equal(glow('headlight'), 0);
-    assert.ok(glow('window') > 0, 'enclosed cabins show their light through the windows');
+    assert.ok(glow('interior') > 0, 'the cabin glows behind the translucent glazing');
     assert.ok(lights.find(({ name }) => name === 'car-interior-light').intensity > 0);
   } finally {
     visual.dispose();

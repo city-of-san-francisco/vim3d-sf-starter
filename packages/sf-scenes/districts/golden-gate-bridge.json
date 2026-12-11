@@ -6,5 +6,17 @@
   "terrain": { "bridgeApproaches": [-122.493, 37.804, -122.465, 37.839], "zoom": 14, "spacingM": 20 },
   "world": { "timezone": "America/Los_Angeles", "elevationM": 0, "datetime": "2026-12-01T10:30:00-08:00" },
   "heightScale": 1,
-  "cameras": { "district": { "position": [1775, 530, 365], "target": [-10, 72, 40] } }
+  "cameras": {
+    "district": {
+      "position": [1775, 530, 365], "target": [-10, 72, 40],
+      "additionalCameras": [
+        {
+          "name": "Deck-Flyover",
+          "position": [99, 430, 1070], "target": [99, 67, 1070],
+          "up": [-0.0923, 0, -0.9957], "fovy": 34, "znear": 1, "zfar": 3000,
+          "travel": { "end": [-99, 430, -1070], "seconds": 12, "moveTarget": true }
+        }
+      ]
+    }
+  }
 }

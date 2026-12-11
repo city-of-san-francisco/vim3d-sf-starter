@@ -2,26 +2,16 @@ import { definitionType } from '@fbp/spec';
 import { extent } from '../geometry.mjs';
 import { shiftMesh } from '../foundation.mjs';
 import { geometryBounds, surfaceMesh } from '../meshes.mjs';
+import { characterSceneMeshes } from './animation.mjs';
+import { CharacterAsset, seededCharacterOptions } from './character-asset.mjs';
 import { buildCharacter } from './character.mjs';
-import { ARCHETYPES } from './catalog.mjs';
 import { buildCorgi, picnicBlanket, picnicCups } from './picnic.mjs';
+import { seededRandom } from './seed.mjs';
 
-const archetypes = Object.keys(ARCHETYPES);
 const radius = 0.85;
 const picnicRadius = 2.1;
 const cellSize = 12;
 const defaultAreaPerCharacter = { lawn: 160, path: 75, plaza: 210 };
-
-function seededRandom(seed) {
-  let state = 2166136261;
-  for (const letter of String(seed)) state = Math.imul(state ^ letter.codePointAt(0), 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let n = Math.imul(state ^ state >>> 15, state | 1);
-    n ^= n + Math.imul(n ^ n >>> 7, n | 61);
-    return ((n ^ n >>> 14) >>> 0) / 0x100000000;
-  };
-}
 
 function surfaceKind(type, { name, material }) {
   if (type === 'gen:character-lineup' && name === 'studio-floor') return 'plaza';
@@ -173,19 +163,43 @@ export function populateCharacters(layers, {
     if (spawns.length + offset >= maxCharacters || !available(point, radius)) return;
     const id = `ped-${spawns.length + offset + 1}`;
     const [x, z] = point;
-    const body = pose === 'dog' ? buildCorgi({ id, position: [x, 0, z], yawDeg: yaw }) : buildCharacter({
-      id, position: point, yawDeg: yaw, pose, archetype: archetypes[Math.floor(random() * archetypes.length)],
-      accessory: 'none', backpack: 'none', hat: 'none',
-    }).meshes;
+    const characterSeed = pose === 'dog' ? undefined : random();
+    const spec = { id, position: point, yawDeg: yaw, pose };
+    const body = pose === 'dog' ? buildCorgi({ id, position: [x, 0, z], yawDeg: yaw })
+      : buildCharacter(seededCharacterOptions(characterSeed, spec)).meshes;
     const baseY = contactHeight(body, support);
     if (baseY !== undefined) return {
-      body, spawn: { id, point, baseY: baseY + topOffset, pose, kind },
+      body, characterSeed, spawn: { id, point, baseY: baseY + topOffset, pose, kind },
     };
   }
-  function commit({ body, spawn }) {
-    meshes.push(...body.map(mesh => shiftMesh(mesh, spawn.baseY)));
+  function commit({ body, characterSeed, spawn }) {
+    const { id, point, baseY, pose, kind } = spawn;
+    const route = kind === 'path' && pathFrom(point);
+    if (route) {
+      const asset = new CharacterAsset({
+        id, seed: characterSeed, pose, baseY,
+        behavior: { type: 'walk-path', path: route, speed: pose === 'jog-stride' ? 2.5 : 1.25 },
+      });
+      meshes.push(...characterSceneMeshes(asset, 0, support));
+    } else {
+      meshes.push(...body.map(mesh => shiftMesh(mesh, baseY)));
+    }
     spawns.push(spawn);
     occupied.push({ point: spawn.point, radius });
+  }
+  function pathFrom(point) {
+    const [x, z] = point;
+    const phase = seededRandom(`route:${seed}:${spawns.length}`)() * Math.PI * 2;
+    for (const length of [2.5, 1.25]) {
+      for (let i = 0; i < 8; i++) {
+        const angle = phase + i * Math.PI / 4;
+        const dx = Math.sin(angle) * length, dz = Math.cos(angle) * length;
+        if ([0.25, 0.5, 0.75, 1].every(t => {
+          const p = [x + dx * t, z + dz * t];
+          return sample(...p)?.kind === 'path' && available(p, radius);
+        })) return [point, [x + dx, z + dz]];
+      }
+    }
   }
   function add(point, pose, yaw, kind) {
     const candidate = prepare(point, pose, yaw, kind);
