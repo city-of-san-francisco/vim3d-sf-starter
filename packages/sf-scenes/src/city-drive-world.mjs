@@ -106,6 +106,7 @@ function streetPolylines(streets, bounds) {
       }
       return parts.map(points => ({
         points, id: properties?.cnn, direction: properties?.oneway, streetClass: properties?.classcode,
+        layer: properties?.layer,
       }));
     });
   });
@@ -177,7 +178,8 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
   batches(tile, roadSurfaces.map(road => meshGeometry(road, roadTileSize)), materials.road);
   const lines = streetPolylines(streets, bounds);
   const minimap = { bounds, streets: lines.map(({ points }) => points), buildings: [...footprints] };
-  const roads = lines.filter(({ streetClass }) => ![0, 1, 6].includes(Number(streetClass)));
+  const roads = lines.filter(({ streetClass, layer }) =>
+    ![0, 1, 6].includes(Number(streetClass)) && !layer?.startsWith('PAPER'));
   return { key, tile, heightAt, warnings, terrainLoaded: Boolean(terrain), minimap, roads };
 }
 
