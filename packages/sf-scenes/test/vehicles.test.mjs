@@ -229,9 +229,9 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.equal(car.model.spec.livery, 'racing-stripes');
   car.configure({ color: null });
   assert.equal(car.model.spec.palette.paint, original.palette.paint);
-  const waymo = car.configure({ type: 'waymo-i-pace' });
+  const waymo = car.configure({ type: 'waymo-i-pace', occupants: false });
   assert.equal(waymo.spec.sensors, 'lidar-dome');
-  assert.equal(waymo.spec.driverless, true);
+  assert.equal(waymo.spec.occupants, false);
   assert.equal(waymo.spec.livery, 'side-band');
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);

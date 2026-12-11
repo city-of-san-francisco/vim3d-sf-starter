@@ -24,10 +24,10 @@ import {
   WHEEL_STYLES,
 } from './catalog.mjs';
 import { highRoofVan } from './high-roof-van.mjs';
+import { buildVehicleOccupants, vehicleSeatLayout } from './vehicle-occupants.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
-import { buildVehicleOccupants, vehicleSeatLayout } from './vehicle-occupants.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
