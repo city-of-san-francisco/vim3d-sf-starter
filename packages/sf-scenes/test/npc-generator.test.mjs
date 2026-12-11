@@ -6,6 +6,7 @@ import { characterLayers } from '../src/characters/nodes.mjs';
 import { CarAsset, CAR_TYPES } from '../src/vehicles/car-asset.mjs';
 import { buildVehicle } from '../src/vehicles/vehicle.mjs';
 import { serializeObjects } from '../src/vim3d.mjs';
+import materials from '../materials/catalog.json' with { type: 'json' };
 
 test('character seeds reproduce geometry and vary body type and palette independently', () => {
   const build = seed => new CharacterAsset({ seed }).modelAt();
@@ -84,6 +85,24 @@ test('stock Vim3D channels animate seeded paths, headings and limb poses', () =>
   const seated = meshes.find(mesh => mesh.name.startsWith('seated--')).name;
   assert.deepEqual(initial.get(`/obj/${seated}`).worldMatrix, advanced.get(`/obj/${seated}`).worldMatrix);
   assert.deepEqual(location(objectsAt(540).get('/obj/walker-motion')), [5, 0, 10]);
+});
+
+test('animated scene nodes honor an absolute baseY over sloped terrain', () => {
+  const heightfield = { columns: 2, rows: 2, origin: [0, -2], spacing: [8, 4], heights: [0, 4, 4, 8] };
+  const behavior = { type: 'walk-path', path: [[0, 0], [4, 0]], speed: 1 };
+  const meshes = (id, options) => characterLayers['gen:character'].render({ heightfield }, {
+    options: { behavior, ...options },
+  }, {}, id).meshes;
+  const compiled = compileScene({ path: 'sloped-walk.vim3d',
+    text: serializeObjects([...meshes('fixed', { baseY: 0 }), ...meshes('terrain', {})], materials),
+  });
+  assert.equal(compiled.diagnostics, undefined, JSON.stringify(compiled.diagnostics));
+  const pathAt = (frame, id) => evaluateFrame(compiled.value, frame).value.objects
+    .find(object => object.path === `/obj/${id}-motion`).worldMatrix.slice(12, 15);
+  assert.deepEqual(pathAt(0, 'fixed'), [0, 0, 0]);
+  assert.deepEqual(pathAt(60, 'fixed'), [2, 0, 0]);
+  assert.deepEqual(pathAt(0, 'terrain'), [0, 2, 0]);
+  assert.deepEqual(pathAt(60, 'terrain'), [2, 3, 0]);
 });
 
 test('registered cars have a driver unless driverless, and passengers respect explicit seat capacity', () => {

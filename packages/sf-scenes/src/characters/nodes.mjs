@@ -82,7 +82,7 @@ export const characterLayers = {
       const { time = 0, ...character } = options;
       const spec = { ...character, id: options.id ?? id ?? options.archetype ?? 'character' };
       const asset = options.seed !== undefined || options.behavior !== undefined;
-      const sampler = heightfield ? heightSampler(heightfield) : null;
+      const sampler = heightfield && spec.baseY == null ? heightSampler(heightfield) : null;
       const sampleHeight = sampler ? (x, z) => sampler.sampleHeight(x, z) : undefined;
       const meshes = asset ? characterSceneMeshes(new CharacterAsset(spec), time, sampleHeight) : buildCharacter({
         ...spec, baseY: spec.baseY ?? sampleHeight?.(...(spec.position ?? [0, 0])) ?? 0,
