@@ -34,6 +34,8 @@ test('seeded traffic rotates through the complete fleet and retires distant or u
   const a = spawn(12), b = spawn(12), c = spawn(43);
   const poses = cars => cars.map(({ type, x, z }) => [type, x, z]);
   assert.deepEqual(poses(a.cars), poses(b.cars));
+  assert.deepEqual(a.cars.map(car => car.crew), b.cars.map(car => car.crew));
+  assert.ok(new Set(a.cars.map(car => car.crew)).size > 1);
   assert.notDeepEqual(poses(a.cars), poses(c.cars));
   assert.deepEqual(new Set(a.cars.map(({ type }) => type)), new Set(CAR_TYPES));
   assert.ok(a.cars.every(({ x, z }) => Math.hypot(x - 160, z - 120) <= 125));
@@ -66,7 +68,7 @@ test('rendering pools the fleet by car type and removes live meshes on disposal'
   fleet.update(1000, 120, 1);
   assert.ok(batches.every(mesh => mesh.count === 0));
   fleet.update(160, 120, 0);
-  assert.ok(batches.every(mesh => mesh.count === 1));
+  assert.equal(batches.filter(mesh => mesh.count === 1 && !mesh.name.endsWith('--glass')).length, CAR_TYPES.length);
   fleet.dispose();
   assert.equal(scene.children.length, 0);
 });

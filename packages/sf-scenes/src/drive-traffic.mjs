@@ -13,6 +13,7 @@ function shuffle(items, rng) {
 
 export function createDriveTraffic({ seed, count, radius }) {
   const rng = streetRandom(seed, 'traffic');
+  const crewRandom = streetRandom(seed, 'traffic-occupants');
   const cars = [];
   let tiles, network, candidates = [], fleet = [];
   let cacheX = Infinity, cacheZ = Infinity;
@@ -91,7 +92,7 @@ export function createDriveTraffic({ seed, count, radius }) {
         || cars.some(car => Math.hypot(spawn.x - car.x, spawn.z - car.z) < separation)) continue;
       if (!fleet.length) fleet = shuffle([...CAR_TYPES], rng);
       cars.push({ ...spawn, type: fleet.pop(), next: nextDriveEdge(spawn.edge, network, rng),
-        pace: 0.85 + rng() * 0.3 });
+        pace: 0.85 + rng() * 0.3, crew: Math.floor(crewRandom() * 3) });
       if (cars.length >= count) break;
     }
     return cars;

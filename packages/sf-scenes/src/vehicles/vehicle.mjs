@@ -19,6 +19,7 @@ import {
   LIVERY_STYLES,
   PALETTES,
   ROOF_STYLES,
+  SELF_DRIVING_CARS,
   SPOILER_STYLES,
   WHEEL_STYLES,
 } from './catalog.mjs';
@@ -26,6 +27,7 @@ import { highRoofVan } from './high-roof-van.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
+import { buildVehicleOccupants, vehicleSeatLayout } from './vehicle-occupants.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -134,7 +136,10 @@ export function resolveVehicleSpec(options = {}) {
     sensors,
     hoodScoop: options.hoodScoop ?? preset.hoodScoop ?? false,
     blobShadow: options.blobShadow ?? true,
-    occupants: options.occupants ?? false,
+    occupants: options.occupants ?? body.kind === 'car',
+    driverless: options.driverless ?? SELF_DRIVING_CARS.includes(archetypeName),
+    seats: vehicleSeatLayout(body, typeof bodySource === 'string' ? bodySource : preset.body, rideHeightM),
+    seed: options.seed,
     surfboard: options.surfboard ?? false,
     rideHeightM,
     steerDeg,
@@ -625,7 +630,9 @@ export function buildVehicle(options = {}) {
     });
   }
 
-  return { id, spec, meshes, stats: vehicleStats(meshes) };
+  const cabin = buildVehicleOccupants(spec, worldM, foundation, minY);
+  meshes.push(...cabin.meshes);
+  return { id, spec, meshes, occupants: cabin.occupants, stats: vehicleStats(meshes) };
 }
 
 export function vehicleStats(meshes) {

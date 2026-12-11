@@ -3,25 +3,14 @@ import { extent } from '../geometry.mjs';
 import { shiftMesh } from '../foundation.mjs';
 import { geometryBounds, surfaceMesh } from '../meshes.mjs';
 import { buildCharacter } from './character.mjs';
-import { ARCHETYPES } from './catalog.mjs';
+import { seededCharacterOptions } from './character-asset.mjs';
 import { buildCorgi, picnicBlanket, picnicCups } from './picnic.mjs';
+import { seededRandom } from './seed.mjs';
 
-const archetypes = Object.keys(ARCHETYPES);
 const radius = 0.85;
 const picnicRadius = 2.1;
 const cellSize = 12;
 const defaultAreaPerCharacter = { lawn: 160, path: 75, plaza: 210 };
-
-function seededRandom(seed) {
-  let state = 2166136261;
-  for (const letter of String(seed)) state = Math.imul(state ^ letter.codePointAt(0), 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let n = Math.imul(state ^ state >>> 15, state | 1);
-    n ^= n + Math.imul(n ^ n >>> 7, n | 61);
-    return ((n ^ n >>> 14) >>> 0) / 0x100000000;
-  };
-}
 
 function surfaceKind(type, { name, material }) {
   if (type === 'gen:character-lineup' && name === 'studio-floor') return 'plaza';
@@ -173,10 +162,9 @@ export function populateCharacters(layers, {
     if (spawns.length + offset >= maxCharacters || !available(point, radius)) return;
     const id = `ped-${spawns.length + offset + 1}`;
     const [x, z] = point;
-    const body = pose === 'dog' ? buildCorgi({ id, position: [x, 0, z], yawDeg: yaw }) : buildCharacter({
-      id, position: point, yawDeg: yaw, pose, archetype: archetypes[Math.floor(random() * archetypes.length)],
-      accessory: 'none', backpack: 'none', hat: 'none',
-    }).meshes;
+    const body = pose === 'dog' ? buildCorgi({ id, position: [x, 0, z], yawDeg: yaw }) : buildCharacter(
+      seededCharacterOptions(random(), { id, position: point, yawDeg: yaw, pose }),
+    ).meshes;
     const baseY = contactHeight(body, support);
     if (baseY !== undefined) return {
       body, spawn: { id, point, baseY: baseY + topOffset, pose, kind },

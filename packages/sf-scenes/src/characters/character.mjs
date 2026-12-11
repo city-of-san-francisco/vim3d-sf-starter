@@ -856,7 +856,7 @@ export function buildCharacter(options = {}) {
   }
 
   const stats = characterStats(meshes);
-  return { id, spec, meshes, stats };
+  return { id, spec, meshes, stats, anchors: { hipY: hipCenterY + groundShiftY } };
 }
 
 export function characterStats(meshes) {

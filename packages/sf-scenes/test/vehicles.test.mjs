@@ -33,7 +33,7 @@ function assertClosedFlatParts(built) {
 
 test('every vehicle archetype builds within PS2-era low-poly budget and rests cleanly on baseY', () => {
   for (const [name, preset] of Object.entries(ARCHETYPES)) {
-    const built = buildVehicle({ archetype: name, baseY: 1.25, position: [2.5, -1.5], yawDeg: 25 });
+    const built = buildVehicle({ archetype: name, baseY: 1.25, position: [2.5, -1.5], yawDeg: 25, occupants: false });
     assert.equal(built.id, name);
     assert.ok(built.meshes.length >= 8, `${name} should emit distinct material buckets`);
     assert.ok(built.stats.triangles >= 400 && built.stats.triangles <= 2200,
@@ -168,7 +168,7 @@ test('the high-roof van two-tone livery paints both rockers without changing the
 test('coastal convertible has an open cockpit, four rear lamps and optional occupants and surfboard', () => {
   const archetype = 'coastal-convertible';
   const part = (car, slot) => car.meshes.find(({ name }) => name.endsWith(`--${slot}`));
-  const bare = buildVehicle({ archetype });
+  const bare = buildVehicle({ archetype, occupants: false });
   const glass = part(bare, 'glass');
   assert.ok(glass.boundsMeters.min[2] > 0, 'only the front windscreen has glass');
   assert.equal(glass.opacity, 0.24);
@@ -178,9 +178,10 @@ test('coastal convertible has an open cockpit, four rear lamps and optional occu
     assert.ok(tailXs.some(value => Math.abs(value - x) < 0.014));
   }
   assert.equal(part(bare, 'board'), undefined);
-  assert.equal(part(bare, 'driverSkin'), undefined);
+  assert.deepEqual(bare.occupants, []);
   const dressed = buildVehicle({ archetype, occupants: true, surfboard: true });
-  for (const detail of ['driverSkin', 'passengerSkin', 'board', 'stringer']) assert.ok(part(dressed, detail));
+  assert.ok(dressed.meshes.some(({ name }) => name.startsWith(`${archetype}-driver--`)));
+  for (const detail of ['board', 'stringer']) assert.ok(part(dressed, detail));
   assertClosedFlatParts(dressed);
 });
 
@@ -230,7 +231,7 @@ test('a car asset can swap its body, paint and livery without losing valid state
   assert.equal(car.model.spec.palette.paint, original.palette.paint);
   const waymo = car.configure({ type: 'waymo-i-pace' });
   assert.equal(waymo.spec.sensors, 'lidar-dome');
-  assert.equal(waymo.spec.occupants, false);
+  assert.equal(waymo.spec.driverless, true);
   assert.equal(waymo.spec.livery, 'side-band');
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);

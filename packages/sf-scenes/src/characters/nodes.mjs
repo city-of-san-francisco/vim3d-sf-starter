@@ -2,6 +2,7 @@ import { heightSampler } from '../arch/heightfield.mjs';
 import { geometryObject } from '../arch/building-base.mjs';
 import { SHOWCASE_LINEUP } from './catalog.mjs';
 import { buildCharacter, buildCharacterLineup } from './character.mjs';
+import { CharacterAsset } from './character-asset.mjs';
 import { facetedBox, transformMesh } from './mesh.mjs';
 
 const optional = (name, type) => ({ name, type, optional: true });
@@ -77,10 +78,14 @@ export const characterLayers = {
   'gen:character': {
     inputs: [optional('heightfield', 'dem-grid')],
     render({ heightfield }, { options = {} }, _materials, id) {
-      const position = options.position ?? [0, 0];
+      const { time = 0, ...character } = options;
+      const spec = { ...character, id: options.id ?? id ?? options.archetype ?? 'character' };
+      const asset = options.seed !== undefined || options.behavior !== undefined;
       const sampler = heightfield ? heightSampler(heightfield) : null;
-      const baseY = options.baseY ?? (sampler ? (sampler.sampleHeight(position[0], position[1]) ?? 0) : 0);
-      const { meshes } = buildCharacter({ ...options, id: options.id ?? id ?? options.archetype ?? 'character', baseY });
+      const sampleHeight = sampler ? (x, z) => sampler.sampleHeight(x, z) : undefined;
+      const { meshes } = asset ? new CharacterAsset(spec).modelAt(time, sampleHeight) : buildCharacter({
+        ...spec, baseY: spec.baseY ?? sampleHeight?.(...(spec.position ?? [0, 0])) ?? 0,
+      });
       return { meshes: meshes.map(mesh => ({ ...mesh, fixedCharacter: true })), sources: [] };
     },
   },

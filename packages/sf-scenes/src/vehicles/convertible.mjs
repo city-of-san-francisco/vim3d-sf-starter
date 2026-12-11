@@ -1,8 +1,6 @@
 import { chamferedRectRing } from '../characters/mesh.mjs';
 
 export const CONVERTIBLE_COLORS = {
-  driverSkin: '#b17b53', passengerSkin: '#cf956a', hair: '#392b24', cap: '#aa502d',
-  driverShirt: '#d59252', passengerShirt: '#287b7c', print: '#e4d7aa',
   board: '#f0deb1', stringer: '#a44c3f',
 };
 
@@ -39,42 +37,6 @@ export function convertibleCabin(add, { halfW, y0, belt, top, zr0, zf0, zf1, bx,
     const x = s * seatX;
     add('interior', box(halfW * 0.63, 0.17, 0.56, [x, seatY - 0.06, seatZ]));
     add('interior', box(halfW * 0.65, belt - seatY + 0.2, 0.14, [x, (belt + seatY) / 2 + 0.06, seatZ - 0.27], [-12, 0, 0]));
-    if (!spec.occupants) continue;
-    const driver = s > 0;
-    const shirt = driver ? 'driverShirt' : 'passengerShirt';
-    const skin = driver ? 'driverSkin' : 'passengerSkin';
-    const z = seatZ + 0.045;
-    const ring = (y, zc, w, d) => chamferedRectRing(w, d, 0.32).map(([dx, dz]) => [x + dx, y, zc + dz]);
-    add(shirt, loftPoints([
-      ring(seatY, z + 0.09, 0.15, 0.095), ring(belt + 0.23, z, 0.222, 0.113), ring(belt + 0.29, z, 0.144, 0.085),
-    ]));
-    add(skin, strut([x, belt + 0.26, z + 0.01], [x, belt + 0.38, z + 0.03], 0.065, 6));
-    add(skin, loftPoints([
-      ring(belt + 0.33, z + 0.055, 0.066, 0.078), ring(belt + 0.43, z + 0.036, 0.105, 0.105),
-      ring(belt + 0.53, z + 0.024, 0.09, 0.093),
-    ]));
-    add(driver ? 'cap' : 'hair', loftPoints([
-      ring(belt + 0.465, z + 0.017, 0.11, 0.114), ring(belt + 0.55, z + 0.022, 0.104, 0.106),
-      ring(belt + 0.585, z + 0.021, 0.058, 0.063),
-    ]));
-    if (driver) {
-      add('cap', box(0.174, 0.022, 0.11, [x, belt + 0.474, z + 0.144]));
-      add('hair', strut([x, belt + 0.48, z - 0.062], [x + 0.095, belt + 0.135, z - 0.17], 0.066, 5));
-    } else {
-      for (const [dx, dy] of [[-0.14, 0.15], [0.08, 0.2], [0.15, 0.1], [-0.03, 0.08]]) {
-        for (const angle of [0, 60, 120]) {
-          add('print', box(0.045, 0.012, 0.009, [x + dx, belt + dy, z - 0.106], [0, 0, angle]));
-        }
-      }
-    }
-    for (const arm of [-1, 1]) {
-      const shoulder = [x + arm * 0.17, belt + 0.225, z];
-      const elbow = [x + arm * 0.21, belt + 0.035, z + 0.23];
-      const hand = driver ? wheel[arm > 0 ? 0 : 5] : [x + arm * 0.255, belt + 0.015, z + 0.39];
-      add(shirt, strut(shoulder, shoulder.map((n, i) => n * 0.55 + elbow[i] * 0.45), 0.078, 5));
-      add(skin, strut(shoulder.map((n, i) => n * 0.65 + elbow[i] * 0.35), elbow, 0.058, 5));
-      add(skin, strut(elbow, hand, 0.047, 5));
-    }
   }
   if (spec.surfboard) {
     const tipZ = seatZ + 0.31;

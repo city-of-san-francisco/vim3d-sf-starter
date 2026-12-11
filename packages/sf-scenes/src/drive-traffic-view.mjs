@@ -11,20 +11,20 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
   scene.add(root);
   const batches = new Map(), materials = new Map(), counts = new Map();
 
-  function getBatch(type) {
-    if (batches.has(type)) return batches.get(type);
-    const { model } = new CarAsset({ type, blobShadow: false });
+  function getBatch(type, crew, key) {
+    if (batches.has(key)) return batches.get(key);
+    const { model } = new CarAsset({ type, blobShadow: false, seed: `${options.seed}:${type}:${crew}` });
     const instances = carGeometryBatches(model).map(({ geometry, opacity }, index) => {
       if (!materials.has(opacity)) materials.set(opacity, carMaterial(opacity));
       const mesh = new InstancedMesh(geometry, materials.get(opacity), options.count);
-      mesh.name = index ? `${type}--glass` : type;
+      mesh.name = index ? `${key}--glass` : key;
       mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       root.add(mesh);
       return mesh;
     });
     const batch = { instances, wheelbase: model.spec.body.wheelbaseM, track: model.spec.body.widthM * 0.8 };
-    batches.set(type, batch);
+    batches.set(key, batch);
     return batch;
   }
 
@@ -34,9 +34,10 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
       const cars = traffic.update(x, z, elapsed, player);
       counts.clear();
       for (const car of cars) {
-        const { instances, wheelbase, track } = getBatch(car.type);
-        const index = counts.get(car.type) ?? 0;
-        counts.set(car.type, index + 1);
+        const key = `${car.type}-crew-${car.crew + 1}`;
+        const { instances, wheelbase, track } = getBatch(car.type, car.crew, key);
+        const index = counts.get(key) ?? 0;
+        counts.set(key, index + 1);
         const s = Math.sin(car.yaw), c = Math.cos(car.yaw);
         const center = surfaceAt(car.x, car.z) ?? 0;
         const contact = (u, v) => surfaceAt(car.x + u * c + v * s, car.z - u * s + v * c) ?? center;
@@ -50,8 +51,8 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
         prototype.updateMatrix();
         for (const mesh of instances) mesh.setMatrixAt(index, prototype.matrix);
       }
-      for (const [type, { instances }] of batches) for (const mesh of instances) {
-        mesh.count = counts.get(type) ?? 0;
+      for (const [key, { instances }] of batches) for (const mesh of instances) {
+        mesh.count = counts.get(key) ?? 0;
         if (mesh.count) mesh.instanceMatrix.needsUpdate = true;
       }
     },
