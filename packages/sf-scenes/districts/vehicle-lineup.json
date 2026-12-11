@@ -67,16 +67,16 @@
     "district": {
       "name": "LineupFront",
       "position": [
-        4,
+        1.75,
         5.8,
-        34
+        40
       ],
       "target": [
         1.75,
         0.6,
         0
       ],
-      "fovy": 30,
+      "fovy": 34,
       "znear": 0.1
     },
     "scene-closeup": {

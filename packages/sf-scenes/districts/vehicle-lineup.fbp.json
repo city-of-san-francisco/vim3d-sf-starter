@@ -12,7 +12,7 @@
             "stage": {
               "style": "street",
               "bays": 9,
-              "widthM": 34,
+              "widthM": 40,
               "bayCenterX": 1.75
             },
             "vehicles": [

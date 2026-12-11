@@ -199,6 +199,17 @@ test('showcase vehicle-lineup scenes compile and evaluate with all nine vehicles
   assert.equal(lineup.vehicles.length, 9);
 });
 
+test('street showcase asphalt contains every tire and bay line', async () => {
+  const { graph } = (await sceneEntries()).get('vehicle-lineup');
+  const { scenes } = await executeDistrict(graph, {}, { offline: true });
+  const { meshes } = scenes.get('district').find(({ id }) => id === 'lineup');
+  const asphalt = meshes.find(({ name }) => name === 'street-asphalt').boundsMeters;
+  for (const { name, boundsMeters: { min, max } } of meshes.filter(({ name }) =>
+    name.endsWith('--tire') || name.startsWith('street-bay-line-'))) {
+    for (const axis of [0, 2]) assert.ok(min[axis] >= asphalt.min[axis] && max[axis] <= asphalt.max[axis], name);
+  }
+});
+
 test('DeLorean is a two-seat street preset with the DMC-12 dimensions and detail parts', () => {
   const type = 'delorean-dmc-12';
   assert.ok(STREET_CARS.includes(type));
