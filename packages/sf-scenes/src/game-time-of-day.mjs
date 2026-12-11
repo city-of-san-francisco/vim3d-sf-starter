@@ -55,7 +55,10 @@ export function attachTimeOfDay(container, player, scene, { time, onDaylight, si
       eventsDate = day;
       presetButtons.replaceChildren(...timePresets(events).map(({ id, label, minutes }) => element('button', {
         type: 'button', textContent: label, title: `${label} · ${formatClock(minutes)}`,
-        onclick: () => setPreset(id),
+        onclick: event => {
+          setPreset(id);
+          event.currentTarget.blur();
+        },
       })));
       const sunrise = events.sunrise === undefined ? '—' : formatClock(events.sunrise);
       const sunset = events.sunset === undefined ? '—' : formatClock(events.sunset);
