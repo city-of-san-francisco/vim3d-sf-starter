@@ -4,6 +4,8 @@ import { readTerrarium } from '@vim3d/tiles';
 import { Color, Float32BufferAttribute, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cityDriveBbox, cityDriveBounds, cityDriveOrigin } from './city-drive-config.mjs';
+import { createCityDriveHorizon } from './city-drive-horizon.mjs';
+import { createCityDriveLandmarks, isStreamedLandmarkFootprint } from './city-drive-landmarks.mjs';
 import { createCityDriveMaterials, groundTileSize, roadTileSize, tileUVs } from './city-drive-materials.mjs';
 import { driveTileKey, streamDriveTiles } from './city-drive-tiles.mjs';
 import { terrariumUrl } from './dem.mjs';
@@ -155,6 +157,7 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
   const footprints = new Set();
   for (const { geometry, foundation, center, feature } of shells) {
     footprints.add(foundation.rings);
+    if (isStreamedLandmarkFootprint(features[feature.index].geometry.coordinates)) continue;
     // Extend the foundation to the lowest sampled point; roofs stay level on slopes.
     const bottom = sampler.footprintBase(foundation.rings[0]) ?? heightAt(...center) ?? 0;
     const { material, tileSize } = materials.buildingFor(features[feature.index].properties[sources[buildingsId].id]);
@@ -192,6 +195,10 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
   scene.add(layer);
   const lamps = streetlights ? createDriveStreetlights() : undefined;
   const fleet = traffic ? createDriveTrafficView(scene, { count: traffic, seed, radius: Math.min(radius, 125) }, surfaceAt) : undefined;
+  const horizon = createCityDriveHorizon(scene, { flat, onChange, onError });
+  const landmarks = createCityDriveLandmarks(scene, {
+    flat, localHeight, horizonHeight: horizon.heightAt, seaLevel: horizon.seaLevel,
+  });
   const cells = streamDriveTiles({
     bounds: cityDriveBounds, radius, onError,
     async load(cell, signal) {
@@ -202,25 +209,33 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
         ...result, buildings: result.minimap.buildings,
       }, seed));
       layer.add(result.tile);
+      horizon.setLocalTile(result.key, true);
       changedRoads = true;
       return result;
     },
-    remove({ tile }) {
+    remove({ key, tile }) {
       tile.removeFromParent();
       for (const mesh of tile.children) mesh.geometry.dispose();
+      horizon.setLocalTile(key, false);
       changedRoads = true;
     },
     onChange,
   });
   const [west, south, east, north] = cityDriveBounds;
+  function localHeight(x, z) {
+    const cell = cells.get(driveTileKey(x, z));
+    return cell?.terrainLoaded ? cell.heightAt(x, z) : undefined;
+  }
   function surfaceAt(x, z) {
     if (x < west || x >= east || z < south || z >= north) return undefined;
-    const cell = cells.get(driveTileKey(x, z));
-    const y = cell?.terrainLoaded ? cell.heightAt(x, z) : undefined;
+    const y = localHeight(x, z);
     return y == null ? 0 : y + wheelClearance;
   }
   return {
     update: cells.update,
+    updateLandmarks(x, z) {
+      landmarks.update(x, z);
+    },
     animateTraffic(x, z, elapsed, player) {
       if (!fleet) return;
       if (changedRoads) {
@@ -244,6 +259,8 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
     dispose() {
       disposed = true;
       cells.dispose();
+      landmarks.dispose();
+      horizon.dispose();
       layer.removeFromParent();
       materials.dispose();
       lamps?.dispose();

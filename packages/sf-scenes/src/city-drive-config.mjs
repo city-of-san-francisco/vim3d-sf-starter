@@ -5,6 +5,7 @@ export const cityDriveOrigin = [-122.4202, 37.7783];
 export const cityDriveBbox = [-122.517, 37.707, -122.355, 37.835];
 export const defaultDriveRadius = 420;
 export const maxDriveRadius = 1200;
+export const cityDriveHorizon = Object.freeze({ extent: 24_000, cameraFar: 30_000, zoom: 11, spacing: 180 });
 const projection = localProjection(cityDriveOrigin);
 const project = point => projection.scene(projection.eastNorth(point));
 const [west, south, east, north] = cityDriveBbox;

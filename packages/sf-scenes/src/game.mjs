@@ -4,6 +4,7 @@ import { ElevationSources } from '@vim3d/tiles';
 import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
+import { cityDriveHorizon } from './city-drive-config.mjs';
 import { createCityDriveWorld } from './city-drive-world.mjs';
 import {
   advanceDrive,
@@ -237,8 +238,8 @@ async function start() {
 
   function selectCamera() {
     const choice = adapter.getCamera(`/obj/car-${camera.value}`);
-    if (!route.bridge) {
-      choice.far = world ? streaming.radius + 320 : 650;
+    if (!route.bridge && !world) {
+      choice.far = 650;
       choice.updateProjectionMatrix();
     }
     player.setViewCamera(choice);
@@ -415,7 +416,12 @@ async function start() {
     if (!active) return;
     active.getWorldPosition(point);
     if (world) {
+      if (active.far !== cityDriveHorizon.cameraFar) {
+        active.far = cityDriveHorizon.cameraFar;
+        active.updateProjectionMatrix();
+      }
       world.update(point.x, point.z);
+      world.updateLandmarks(point.x, point.z);
       const now = performance.now();
       world.animateTraffic(point.x, point.z, lastTrafficFrame === undefined ? 0 : (now - lastTrafficFrame) / 1000,
         root.visible ? state : undefined);

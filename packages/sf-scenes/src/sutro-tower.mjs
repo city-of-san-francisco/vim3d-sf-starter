@@ -19,14 +19,16 @@ function beam(start, end, radius, tipRadius = radius) {
   return mesh;
 }
 
-export function sutroTowerMeshes() {
+export function sutroTowerMeshes({ distant = false } = {}) {
   const rings = heightLevels.map((y, i) => directions.map(([x, z]) => [x * spans[i], groundTopM + y, z * spans[i]]));
   const foundation = { rings: [rings[0].map(([x, , z]) => [x, z])], base: groundTopM };
   const part = (name, color, beams) => ({ name: `sutro-tower--${name}`, color, geometry: mergedGeometry(beams), foundation });
-  const meshes = rings.slice(1).map((high, level) => {
-    const low = rings[level];
+  const levels = distant ? [rings[0], rings[5], rings[8], rings.at(-1)] : rings;
+  const meshes = levels.slice(1).map((high, level) => {
+    const low = levels[level];
     const members = low.flatMap((foot, leg) => {
       const next = (leg + 1) % low.length;
+      if (distant) return [beam(foot, high[leg], 1.6), beam(high[leg], high[next], 0.9)];
       return [beam(foot, high[leg], 0.8), beam(high[leg], high[next], 0.42),
         beam(foot, high[next], 0.28), beam(low[next], high[leg], 0.28)];
     });
