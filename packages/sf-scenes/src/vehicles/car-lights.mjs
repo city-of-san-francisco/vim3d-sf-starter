@@ -10,12 +10,15 @@ const LAMP_GLOW = {
   headlight: { color: '#fff1cf', on: 2.2 },
   tail: { color: '#ff2b1c', on: 1.4 },
   interior: { color: '#ffcf8a', on: 0.22 },
+  window: { color: '#ffcf8a', on: 0.3 },
 };
 const BEAM = { color: '#fff1d8', intensity: 320, distance: 70, angle: 0.58, penumbra: 0.6, reach: 12, drop: 1.3 };
 const CABIN = { color: '#ffd6a0', intensity: 0.7, distance: 2.4, rise: 0.4 };
 
-export function lampRole(meshName) {
-  return LAMP_SLOTS[meshName.slice(meshName.lastIndexOf('--') + 2)];
+// Opaque glazing hides the cabin, so a lit interior shows as warm windows instead.
+export function lampRole(meshName, opacity = 1) {
+  const slot = meshName.slice(meshName.lastIndexOf('--') + 2);
+  return slot === 'glass' ? (opacity < 1 ? undefined : 'window') : LAMP_SLOTS[slot];
 }
 
 function lit(mode, daylight, threshold) {
@@ -37,7 +40,7 @@ export function lampGlowColor(role) {
 }
 
 export function lampIntensity(role, levels) {
-  const on = role === 'interior' ? levels.interior : levels.headlights;
+  const on = role === 'interior' || role === 'window' ? levels.interior : levels.headlights;
   return on ? LAMP_GLOW[role].on : 0;
 }
 

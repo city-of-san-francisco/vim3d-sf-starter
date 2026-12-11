@@ -11,7 +11,7 @@ export function carGeometryBatches({ meshes }) {
     const colors = new Float32Array(part.getAttribute('position').count * 3);
     for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
     part.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    const lamp = lampRole(name);
+    const lamp = lampRole(name, opacity);
     const key = `${opacity}:${lamp ?? ''}`;
     if (!parts.has(key)) parts.set(key, { opacity, lamp, list: [] });
     parts.get(key).list.push(part);

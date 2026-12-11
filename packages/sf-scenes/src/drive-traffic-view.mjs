@@ -11,7 +11,9 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
   prototype.rotation.order = 'YXZ';
   scene.add(root);
   const batches = new Map(), materials = new Map(), counts = new Map();
-  let levels = carLightLevels();
+  // Traffic drives with its cabin lights off, like real cars.
+  const lightsFor = daylight => carLightLevels({ interior: 'off' }, daylight);
+  let levels = lightsFor(1);
 
   function getBatch(type) {
     if (batches.has(type)) return batches.get(type);
@@ -38,7 +40,7 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
   return {
     setTiles: traffic.setTiles,
     setDaylight(daylight) {
-      levels = carLightLevels({}, daylight);
+      levels = lightsFor(daylight);
       for (const [key, material] of materials) setLampMaterial(material, key.split(':')[1] || undefined, levels);
     },
     update(x, z, elapsed, player) {

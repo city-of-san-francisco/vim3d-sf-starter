@@ -21,7 +21,8 @@ test('lamp roles come from vehicle mesh slots', () => {
   assert.equal(lampRole('sunset-sedan--tail'), 'tail');
   assert.equal(lampRole('sunset-sedan--interior'), 'interior');
   assert.equal(lampRole('sunset-sedan--paint'), undefined);
-  assert.equal(lampRole('sunset-sedan--glass'), undefined);
+  assert.equal(lampRole('sunset-sedan--glass'), 'window');
+  assert.equal(lampRole('coastal-convertible--glass', 0.24), undefined);
 });
 
 test('every car asset batches headlights and tail lights for the night', () => {
@@ -54,8 +55,10 @@ test('car visual switches lamp glow and beams without changing its light count',
     asset.configure({ type: 'mission-van' });
     visual.sync();
     assert.ok(glow('headlight') > 1, 'lights stay on across a car swap');
+    assert.equal(glow('window'), 0);
     visual.setLights({ headlights: false, interior: true });
     assert.equal(glow('headlight'), 0);
+    assert.ok(glow('window') > 0, 'enclosed cabins show their light through the windows');
     assert.ok(lights.find(({ name }) => name === 'car-interior-light').intensity > 0);
   } finally {
     visual.dispose();
