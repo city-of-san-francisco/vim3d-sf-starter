@@ -206,15 +206,12 @@ async function start() {
       }
       drawCar();
     } else {
-      const active = player.getRenderCamera();
-      if (active) {
-        const altitude = Math.max(groundY + 70, 80);
-        active.position.set(x - Math.sin(yaw) * 90, altitude, z - Math.cos(yaw) * 90);
-        active.lookAt(x, groundY + 12, z);
-        active.updateMatrixWorld(true);
-      }
+      const altitude = Math.max(groundY + 70, 80);
+      controls.setView({
+        position: [x - Math.sin(yaw) * 90, altitude, z - Math.cos(yaw) * 90],
+        target: [x, groundY + 12, z],
+      });
       if (world) world.update(x, z);
-      player.redraw();
     }
     notice(`Teleported to ${destination.label}`, 3000);
   }
