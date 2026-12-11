@@ -53,11 +53,12 @@ export const BODY_STYLES = {
   },
   'electric-crossover': {
     kind: 'car',
-    lengthM: 4.68, widthM: 2.02, heightM: 1.57,
-    wheelbaseM: 2.99, wheelRadiusM: 0.38, wheelWidthM: 0.27, clearanceM: 0.2,
-    hoodM: 0.95, beltM: 1.08, deckM: 1.08,
-    cabin: { rearBase: 0.05, rearTop: 0.23, frontTop: 0.65, frontBase: 0.83 },
-    noseTaper: 0.87, tailTaper: 0.94, roofInset: 0.85, windows: 'full',
+    lengthM: 4.75, widthM: 1.93, heightM: 1.66,
+    wheelbaseM: 2.90, wheelRadiusM: 0.39, wheelWidthM: 0.27, clearanceM: 0.20,
+    hoodM: 1.04, beltM: 1.12, deckM: 1.16,
+    cabin: { rearBase: 0.033, rearTop: 0.24, frontTop: 0.57, frontBase: 0.78 },
+    noseTaper: 0.93, tailTaper: 0.96, roofInset: 0.84, windows: 'full',
+    fascia: 'ev-fastback',
   },
   'robotaxi-shuttle': {
     kind: 'car',
@@ -129,8 +130,9 @@ export const PALETTES = {
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'waymo-pearl': {
-    paint: '#e9eee7', paintShade: '#a3aeb0', accent: '#29b49e', glass: '#283e4c',
-    sensorShell: '#dbe5dc', sensorLens: '#173b43',
+    paint: '#f4e5ce', paintShade: '#b5a18e', accent: '#35d1b5', glass: '#303747',
+    trim: '#24262b', vinyl: '#22252d', hub: '#53575d', tail: '#ed4034', light: '#fff8e6',
+    sensorShell: '#252932', sensorLens: '#344d64', badge: '#32a5dd',
   },
   'zoox-mint': {
     paint: '#75cfc2', paintShade: '#396e75', accent: '#324855', glass: '#223740',
@@ -144,6 +146,12 @@ export const PALETTES = {
 
 export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall'];
 export const LIVERY_STYLES = ['none', 'racing-stripes', 'pinstripe', 'two-tone', 'checker', 'side-band'];
+export const LIVERY_VARIANTS = {
+  'waymo-i-pace': {
+    waymo: {},
+    'waymo-blue': { sensorShell: '#274677', sensorLens: '#478dd1' },
+  },
+};
 export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl'];
 export const SPOILER_STYLES = ['none', 'ducktail', 'wing'];
 
@@ -181,8 +189,8 @@ export const ARCHETYPES = {
     roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
   },
   'waymo-i-pace': {
-    body: 'electric-crossover', palette: 'waymo-pearl', wheels: 'mag', livery: 'side-band',
-    roof: 'none', spoiler: 'none', sensors: 'lidar-dome',
+    body: 'electric-crossover', palette: 'waymo-pearl', wheels: 'mag', livery: 'waymo',
+    roof: 'vinyl', spoiler: 'none', sensors: 'lidar-dome',
   },
   'zoox-shuttle': {
     body: 'robotaxi-shuttle', palette: 'zoox-mint', wheels: 'steel', livery: 'two-tone',

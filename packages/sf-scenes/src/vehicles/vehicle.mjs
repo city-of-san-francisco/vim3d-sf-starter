@@ -17,6 +17,7 @@ import {
   ARCHETYPES,
   BODY_STYLES,
   LIVERY_STYLES,
+  LIVERY_VARIANTS,
   PALETTES,
   ROOF_STYLES,
   SPOILER_STYLES,
@@ -26,6 +27,7 @@ import { highRoofVan } from './high-roof-van.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
+import { buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -88,19 +90,20 @@ export function resolveVehicleSpec(options = {}) {
   const paletteSource = options.palette ?? preset.palette;
   const basePalette = typeof paletteSource === 'string' ? PALETTES[paletteSource] : paletteSource;
   if (!basePalette) throw new Error(`Unknown vehicle palette: ${paletteSource}`);
-  const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741',
-    ...PALETTES['fog-sedan'], ...basePalette, ...(options.colors ?? {}) };
+  const livery = options.livery ?? preset.livery;
+  const variant = LIVERY_VARIANTS[archetypeName]?.[livery];
+  const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd',
+    ...PALETTES['fog-sedan'], ...basePalette, ...variant, ...(options.colors ?? {}) };
   for (const [slot, hex] of Object.entries(palette)) {
     if (typeof hex !== 'string' || !HEX_COLOR.test(hex)) throw new Error(`Invalid hex color for palette.${slot}: ${hex}`);
   }
 
   const wheels = options.wheels ?? preset.wheels;
-  const livery = options.livery ?? preset.livery;
   const roof = options.roof ?? preset.roof;
   const spoiler = options.spoiler ?? preset.spoiler;
   const sensors = options.sensors ?? preset.sensors ?? 'none';
   assertChoice(wheels, WHEEL_STYLES, 'wheels');
-  assertChoice(livery, LIVERY_STYLES, 'livery');
+  assertChoice(livery, [...LIVERY_STYLES, ...Object.keys(LIVERY_VARIANTS[archetypeName] ?? {})], 'livery');
   assertChoice(roof, ROOF_STYLES, 'roof');
   assertChoice(spoiler, SPOILER_STYLES, 'spoiler');
   assertChoice(sensors, ['none', ...Object.keys(SENSOR_RIGS)], 'sensors');
@@ -287,7 +290,12 @@ function buildStockCarBody(add, { b, halfW, y0, hood, belt, deck, top, zR, zF, s
     for (const z of seams) add('trim', box(0.02, belt - sillY - 0.05, 0.016, [s * halfW * 0.992, (belt + sillY) / 2 - 0.02, z]));
     for (const z of seams.slice(0, -1)) add('chrome', box(0.024, 0.03, 0.13, [s * halfW * 0.995, belt - 0.12, z - 0.16]));
   }
-  buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open });
+  if (b.fascia === 'ev-fastback') {
+    buildFastbackTrim(add, { halfW, hood, deck, belt, y0, zR, zF,
+      noseW: halfW * b.noseTaper, tailW: halfW * b.tailTaper }, { box, loftPoints, strut });
+  } else {
+    buildCarLamps(add, { b, halfW, y0, hood, deck, zR, zF, open });
+  }
 }
 
 function buildGreenhouse(add, { b, belt, top, zr0, zr1, zf0, zf1, bx, tx }) {
@@ -413,6 +421,9 @@ function buildCar(add, spec) {
   }
 
   // Livery: painted-on detail geometry.
+  if (b.fascia === 'ev-fastback' && ['waymo', 'waymo-blue'].includes(spec.livery)) {
+    buildRobotaxiMarks(add, { halfW, sillY, belt, zf0, zr0, deck, hood, zR, zF }, { strut });
+  }
   const stripe = (x0, x1) => {
     add('accent', quadSlab([[x0, belt, zf0], [x1, belt, zf0], [x1, noseTop, z4], [x0, noseTop, z4]], [0, 1, 0], { thickness: 0.01 }));
     if (!open) add('accent', quadSlab([[x0, top, zr1], [x1, top, zr1], [x1, top, zf1], [x0, top, zf1]], [0, 1, 0], { thickness: 0.01 }));
@@ -464,7 +475,8 @@ function buildCar(add, spec) {
 
   const roofZ = (zr1 + zf1) / 2;
   if (open) return { footprint: [halfW, L / 2] };
-  if (spec.sensors !== 'none') SENSOR_RIGS[spec.sensors](add, { top, roofZ, tx, bx, belt, zr0, zr1, zf0, zf1 });
+  if (spec.sensors !== 'none') SENSOR_RIGS[spec.sensors](add, { top, roofZ, tx, bx, belt, zr0, zr1, zf0, zf1,
+    deck, hood, zR, zF, tailW });
   if (spec.roof === 'vinyl') {
     add('vinyl', quadSlab([[-tx, top, zr1], [tx, top, zr1], [tx, top, zf1], [-tx, top, zf1]], [0, 1, 0], { thickness: 0.02 }));
   } else if (spec.roof === 'taxi-sign') {

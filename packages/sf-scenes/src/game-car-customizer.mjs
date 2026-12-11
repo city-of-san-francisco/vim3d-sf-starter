@@ -1,5 +1,5 @@
 import { CAR_TYPES, PLAYER_CAR, carLabel } from './vehicles/car-asset.mjs';
-import { LIVERY_STYLES } from './vehicles/catalog.mjs';
+import { LIVERY_STYLES, LIVERY_VARIANTS } from './vehicles/catalog.mjs';
 
 export function attachCarCustomizer(anchor, asset, onChange, signal) {
   const controls = document.createElement('p');
@@ -20,13 +20,20 @@ export function attachCarCustomizer(anchor, asset, onChange, signal) {
     if (event.key === 'Escape') color.blur();
   }, { signal });
   const livery = field('Livery', 'car-livery', 'select');
-  for (const id of LIVERY_STYLES) livery.add(new Option(id.replaceAll('-', ' '), id));
   anchor.after(controls);
 
+  let liveryType;
   function refresh() {
     const { archetype, palette, livery: currentLivery } = asset.model.spec;
     type.value = archetype;
     color.value = palette.paint;
+    if (liveryType !== archetype) {
+      livery.length = 0;
+      for (const id of [...LIVERY_STYLES, ...Object.keys(LIVERY_VARIANTS[archetype] ?? {})]) {
+        livery.add(new Option(id.replace('waymo', 'Waymo').replaceAll('-', ' '), id));
+      }
+      liveryType = archetype;
+    }
     livery.value = currentLivery;
   }
   function bind(input, read) {

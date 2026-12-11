@@ -219,6 +219,20 @@ test('robotaxi lineup evaluates distinct self-driving bodies with optional senso
   assert.throws(() => buildVehicle({ body: 'motorcycle', sensors: 'lidar-dome' }), /closed car body/);
 });
 
+test('the I-Pace uses sketch proportions and offers an independent blue sensor livery', () => {
+  const car = new CarAsset({ type: 'waymo-i-pace' });
+  const { body, palette } = car.model.spec;
+  assert.deepEqual([body.lengthM, body.widthM, body.heightM, body.wheelbaseM], [4.75, 1.93, 1.66, 2.90]);
+  assert.ok(car.model.meshes.some(({ name }) => name.endsWith('--badge')));
+  const blue = car.configure({ livery: 'waymo-blue' });
+  assert.equal(blue.spec.palette.paint, palette.paint);
+  assert.notEqual(blue.spec.palette.sensorShell, palette.sensorShell);
+  assert.notEqual(blue.spec.palette.sensorLens, palette.sensorLens);
+  const plain = car.configure({ livery: 'none', sensors: 'none' });
+  assert.ok(!plain.meshes.some(({ name }) => name.endsWith('--badge') || name.includes('--sensor')));
+  assert.throws(() => car.configure({ type: 'sunset-sedan', livery: 'waymo-blue' }), /Unknown vehicle livery/);
+});
+
 test('a car asset can swap its body, paint and livery without losing valid state on bad input', () => {
   const car = new CarAsset({ type: 'coastal-convertible', occupants: true });
   const { spec: original } = car.model;
@@ -231,7 +245,7 @@ test('a car asset can swap its body, paint and livery without losing valid state
   const waymo = car.configure({ type: 'waymo-i-pace' });
   assert.equal(waymo.spec.sensors, 'lidar-dome');
   assert.equal(waymo.spec.occupants, false);
-  assert.equal(waymo.spec.livery, 'side-band');
+  assert.equal(waymo.spec.livery, 'waymo');
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);
   assert.equal(car.model, waymo);

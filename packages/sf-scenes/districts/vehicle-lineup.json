@@ -106,6 +106,10 @@
       "target": [0, 0.65, 0],
       "fovy": 33,
       "znear": 0.1
-    }
+    },
+    "scene-waymo-front": { "name": "WaymoFront", "position": [0, 1.44, 6.6], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
+    "scene-waymo-side": { "name": "WaymoSide", "position": [7.9, 1.45, 0], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
+    "scene-waymo-rear": { "name": "WaymoRear", "position": [0, 1.44, -6.6], "target": [0, 1, 0], "fovy": 30, "znear": 0.1 },
+    "scene-waymo-top": { "name": "WaymoTop", "position": [0, 12.2, -0.04], "target": [0, 0.65, 0], "fovy": 30, "znear": 0.1 }
   }
 }
