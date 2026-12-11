@@ -209,12 +209,14 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
         ...result, buildings: result.minimap.buildings,
       }, seed));
       layer.add(result.tile);
+      horizon.setLocalTile(result.key, true);
       changedRoads = true;
       return result;
     },
-    remove({ tile }) {
+    remove({ key, tile }) {
       tile.removeFromParent();
       for (const mesh of tile.children) mesh.geometry.dispose();
+      horizon.setLocalTile(key, false);
       changedRoads = true;
     },
     onChange,

@@ -4,13 +4,11 @@ import test from 'node:test';
 import { Heightfield } from '@vim3d/core';
 import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
 import { readTerrarium } from '@vim3d/tiles';
-import { BoxGeometry, EqualStencilFunc, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene } from 'three';
+import { BoxGeometry, EqualStencilFunc, KeepStencilOp, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene, ShaderLib } from 'three';
 import { cityDriveBounds, defaultDriveRadius } from '../src/city-drive-config.mjs';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
 import { cityDriveLandmarkSpecs, createCityDriveLandmarks, isStreamedLandmarkFootprint } from '../src/city-drive-landmarks.mjs';
-import { createCityDriveMaterials } from '../src/city-drive-materials.mjs';
 import { driveTilesAt } from '../src/city-drive-tiles.mjs';
-import { buildDriveTile } from '../src/city-drive-world.mjs';
 import { SF_NEIGHBORHOODS } from '../src/teleport.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
@@ -75,7 +73,7 @@ test('the default horizon stays in the Terrarium request budget and uses the str
   assert.ok(Math.abs(data.field.sampleHeight(10_000, 10_000) - data.sea) < 1e-9);
 });
 
-test('street ground masks horizon hills and water in screen space', async () => {
+test('horizon terrain honors resident street cells and only fills seams over visible fallback water', async () => {
   const scene = new Scene();
   const data = await readCityDriveHorizon(new AbortController().signal, undefined, async config => config.zoom === 14
     ? { datum: 21 } : { datum: 30, grid: { columns: 2, rows: 2,
@@ -86,30 +84,34 @@ test('street ground masks horizon hills and water in screen space', async () => 
   assert.equal(horizon.heightAt(1000, 1000), 29);
   const water = scene.getObjectByName('bay-water');
   const terrain = scene.getObjectByName('horizon-terrain');
+  const fill = scene.getObjectByName('horizon-seam-fill');
   assert.equal(water.position.y, -21.5);
   assert.equal(terrain.geometry.index.count, 6);
-  const materials = createCityDriveMaterials({ loader: null });
-  const { tile } = buildDriveTile({ key: '0/0', bounds: [0, 0, 320, 320] },
-    { buildings: [], streets: [], warnings: [] }, materials);
-  scene.add(tile);
-  assert.equal(tile.children[0].material, materials.ground);
-  for (const material of [materials.ground, materials.water]) {
-    assert.equal(material.stencilWrite, true);
-    assert.equal(material.stencilRef, 1);
-    assert.equal(material.stencilZPass, ReplaceStencilOp);
-    assert.equal(material.stencilZFail, ReplaceStencilOp);
+  assert.equal(fill.geometry, terrain.geometry);
+  assert.ok(terrain.parent.renderOrder > 0);
+  assert.ok(terrain.renderOrder < water.renderOrder && water.renderOrder < fill.renderOrder);
+  assert.equal(water.material.stencilWrite, true);
+  assert.equal(water.material.stencilZPass, ReplaceStencilOp);
+  assert.equal(water.material.stencilZFail, KeepStencilOp);
+  assert.equal(fill.material.stencilWrite, true);
+  assert.equal(fill.material.stencilFunc, EqualStencilFunc);
+  assert.equal(fill.material.stencilRef, water.material.stencilRef);
+  assert.equal(fill.material.stencilWriteMask, 0);
+  assert.equal(fill.material.depthWrite, false);
+  function coverage(mesh, inside) {
+    const shader = { ...ShaderLib.lambert, uniforms: {} };
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader, /if \(covered != horizonFill\) discard/);
+    assert.equal(shader.uniforms.horizonFill.value, inside);
+    return shader.uniforms.localCoverage.value;
   }
-  assert.equal(materials.road.stencilWrite, false);
-  for (const mesh of [water, terrain]) {
-    assert.ok(mesh.parent.renderOrder > tile.renderOrder);
-    assert.equal(mesh.material.stencilWrite, true);
-    assert.equal(mesh.material.stencilWriteMask, 0);
-    assert.equal(mesh.material.stencilFunc, EqualStencilFunc);
-    assert.equal(mesh.material.stencilRef, 0);
-  }
-  tile.removeFromParent();
-  tile.children[0].geometry.dispose();
-  materials.dispose();
+  const mask = coverage(terrain, false);
+  assert.equal(coverage(water, false), mask);
+  assert.equal(coverage(fill, true), mask);
+  horizon.setLocalTile('0/0', true);
+  assert.equal(mask.image.data.filter(value => value === 255).length, 1);
+  horizon.setLocalTile('0/0', false);
+  assert.ok(mask.image.data.every(value => value === 0));
   horizon.dispose();
   assert.equal(scene.children.length, 0);
 
