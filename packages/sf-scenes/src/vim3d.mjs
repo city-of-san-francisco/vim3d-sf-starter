@@ -22,32 +22,36 @@ export function serializeScene(config, meshes, camera, provenance, geo, material
     for (const { path, macro } of geo.includes) lines.push(`include ${path}`, `${macro} ${assetRoot}`);
     lines.push('');
   }
-  const cameras = [camera];
-  for (const [i, { name, position, target, znear, fovy }] of cameras.entries()) {
-    lines.push(i === 0 ? 's Cam0' : 'add camera', `name ${name}`, `position ${tuple(position)}`,
-      `camera lookat ${tuple(target)}`);
+  const cameras = [camera, ...(camera.additionalCameras ?? [])];
+  for (const [i, { name, position, target, up, znear, zfar, fovy }] of cameras.entries()) {
+    lines.push(i === 0 ? 's Cam0' : 'add camera', `name ${name}`, `position ${tuple(position)}`);
+    if (up) lines.push(`up ${tuple(up)}`);
+    lines.push(`camera lookat ${tuple(target)}`);
     if (znear !== undefined) lines.push(`znear ${round(znear)}`);
     if (fovy !== undefined) lines.push(`fovy ${round(fovy)}`);
-    if (camera.zfar !== undefined) lines.push(`zfar ${round(camera.zfar)}`);
+    if (zfar !== undefined) lines.push(`zfar ${round(zfar)}`);
     lines.push('');
   }
   lines.push(`view camera ${cameras[0].name}`, '');
-  if (camera.travel) {
-    const { name, position, target, travel: { end, orbitDegrees, seconds } } = camera;
+  for (const { name, position, target, travel } of cameras) {
+    if (!travel) continue;
+    const { end, orbitDegrees, seconds, moveTarget } = travel;
     const aim = `${name}-aim`;
     lines.push('add null', `name ${aim}`, `position ${tuple(target)}`);
     const progress = `clamp($T / ${round(seconds)}, 0, 1)`;
-    const drive = (axis, expression) => lines.push(`expr /obj/${name}/${axis} "${expression}"`);
+    const drive = (object, axis, expression) => lines.push(`expr /obj/${object}/${axis} "${expression}"`);
     if (orbitDegrees !== undefined) {
       const dx = position[0] - target[0], dz = position[2] - target[2];
       const radius = round(Math.hypot(dx, dz));
       const angle = `${round(Math.atan2(dz, dx))} + (${round(orbitDegrees)}) * $PI / 180 * ${progress}`;
-      drive('tx', `${round(target[0])} + ${radius} * cos(${angle})`);
-      drive('tz', `${round(target[2])} + ${radius} * sin(${angle})`);
+      drive(name, 'tx', `${round(target[0])} + ${radius} * cos(${angle})`);
+      drive(name, 'tz', `${round(target[2])} + ${radius} * sin(${angle})`);
     } else {
       for (const [i, axis] of ['tx', 'ty', 'tz'].entries()) {
         if (position[i] === end[i]) continue;
-        drive(axis, `${round(position[i])} + (${round(end[i] - position[i])}) * ${progress}`);
+        const offset = `(${round(end[i] - position[i])}) * ${progress}`;
+        drive(name, axis, `${round(position[i])} + ${offset}`);
+        if (moveTarget) drive(aim, axis, `${round(target[i])} + ${offset}`);
       }
     }
     lines.push(`lookat ${name} ${aim}`, '');

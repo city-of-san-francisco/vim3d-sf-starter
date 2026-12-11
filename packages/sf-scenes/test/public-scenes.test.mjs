@@ -197,6 +197,31 @@ test('Sutro Tower and the daytime bridge compile with live context and no show n
   }
 });
 
+test('Golden Gate Bridge has stepped towers and a northbound deck flyover in its overview scene', async () => {
+  const name = 'golden-gate-bridge';
+  const entry = (await sceneEntries()).get(name);
+  const { scenes } = await executeDistrict(entry.graph, {}, { target: 'district', offline: true });
+  const meshes = scenes.get('district').flatMap(layer => layer.meshes);
+  for (const index of [2, 3]) {
+    const tower = meshes.find(mesh => mesh.name === `golden-gate--support-${index}`);
+    assert.ok(tower);
+    const heights = new Set(tower.geometry.positions.filter((_, i) => i % 3 === 1));
+    for (const height of [67, 125, 170, 205, 227]) assert.ok(heights.has(height));
+  }
+  const scene = streamScene(name, await buildScene(name, entry, { offline: true }));
+  assert.equal(scene.view.camera, '/obj/Overview');
+  const { position: start, up: north, travel } = entry.config.cameras.district.additionalCameras[0];
+  for (const fraction of [0, 0.5, 1, 1.5]) {
+    const frame = evaluateFrame(scene, travel.seconds * scene.fps * fraction);
+    assert.equal(frame.diagnostics, undefined);
+    const { position, direction, up } = frame.value.cameras.find(({ path }) => path === '/obj/Deck-Flyover').camera;
+    const expected = start.map((value, axis) => value + (travel.end[axis] - value) * Math.min(1, fraction));
+    position.forEach((value, axis) => assert.ok(Math.abs(value - expected[axis]) < 1e-6));
+    assert.ok(Math.hypot(direction[0], direction[1] + 1, direction[2]) < 1e-6);
+    assert.ok(up.reduce((dot, value, axis) => dot + value * north[axis], 0) > 0.9999);
+  }
+});
+
 test('static render can compile a streamed scene without its live tile bindings', async () => {
   const name = 'alamo-square';
   const entries = await sceneEntries();
