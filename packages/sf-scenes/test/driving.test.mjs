@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { Group, Mesh, PlaneGeometry } from 'three';
-import { advanceDrive, bridgeSurface, CAR_CAMERAS } from '../src/driving.mjs';
+import {
+  advanceDrive,
+  bridgeSurface,
+  CAR_CAMERAS,
+  DEFAULT_DRIVE_PARAMS,
+  normalizeDriveParams,
+} from '../src/driving.mjs';
 import { carRigSource, driveRoute } from '../src/game-rig.mjs';
 import { citySurface } from '../src/game-surface.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -97,4 +103,27 @@ test('all five Vim3D cameras move and turn with the authored car rig', () => {
     const length = Math.hypot(dx, dy, dz);
     assertNear(object.camera.direction, [dz / length, dy / length, -dx / length]);
   }
+});
+
+test('low-pass steering filter smooths input, respects speed sensitivity, and settles to zero', () => {
+  const flat = () => 0;
+  const start = { x: 0, y: 0, z: 0, speed: 12, yaw: 0, steering: 0 };
+  const immediate = advanceDrive(start, { throttle: 0, steer: 1 }, 0.05, flat, { steerTau: 0, speedSensitivity: 0 });
+  const filtered = advanceDrive(start, { throttle: 0, steer: 1 }, 0.05, flat, { steerTau: 0.25, speedSensitivity: 0 });
+  assert.ok(filtered.steering > 0 && filtered.steering < immediate.steering);
+
+  const slowTurn = advanceDrive({ ...start, speed: 2 }, { throttle: 0, steer: 1 }, 0.5, flat, { steerTau: 0.05, speedSensitivity: 0.5 });
+  const fastTurn = advanceDrive({ ...start, speed: 28 }, { throttle: 0, steer: 1 }, 0.5, flat, { steerTau: 0.05, speedSensitivity: 0.5 });
+  assert.ok(fastTurn.steering < slowTurn.steering);
+
+  let released = filtered;
+  for (let i = 0; i < 180; i++) {
+    released = advanceDrive(released, { throttle: 0, steer: 0 }, 1 / 60, flat, { steerTau: 0.18 });
+  }
+  assert.equal(released.steering, 0);
+
+  const clamped = normalizeDriveParams({ steerTau: -5, maxSteerDeg: 999, topSpeedMph: 'bad' });
+  assert.equal(clamped.steerTau, 0);
+  assert.equal(clamped.maxSteerDeg, 45);
+  assert.equal(clamped.topSpeedMph, DEFAULT_DRIVE_PARAMS.topSpeedMph);
 });

@@ -90,8 +90,13 @@ pnpm scene market-street --flat
 pnpm run view dist/market-street.vim3d --game
 ```
 
-Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets, and
-**1–5** switch between rear chase, hood, driver POV, left side, and overhead.
+Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets,
+**1–5** switch between rear chase, hood, driver POV, left side, and overhead,
+and **⌘K / Ctrl+K** opens the Spotlight-style command palette (powered by
+`@constructive-io/command-palette`) to teleport to San Francisco neighborhoods,
+search live SF street addresses (via DataSF EAS), or run camera/mode actions.
+Expand **Steering & tuning** in the HUD to adjust the low-pass steering filter,
+max steering angle, speed damping, acceleration, and top speed live.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
 switches between the convertible and Vim3D's free-fly controls.
