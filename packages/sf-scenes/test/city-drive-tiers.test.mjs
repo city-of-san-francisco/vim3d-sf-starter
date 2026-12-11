@@ -5,10 +5,13 @@ import { Heightfield } from '@vim3d/core';
 import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
 import { readTerrarium } from '@vim3d/tiles';
 import { BoxGeometry, EqualStencilFunc, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene } from 'three';
+import { cityDriveBounds, defaultDriveRadius } from '../src/city-drive-config.mjs';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
 import { cityDriveLandmarkSpecs, createCityDriveLandmarks, isStreamedLandmarkFootprint } from '../src/city-drive-landmarks.mjs';
 import { createCityDriveMaterials } from '../src/city-drive-materials.mjs';
+import { driveTilesAt } from '../src/city-drive-tiles.mjs';
 import { buildDriveTile } from '../src/city-drive-world.mjs';
+import { SF_NEIGHBORHOODS } from '../src/teleport.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const triangles = group => group.children.reduce((count, { geometry }) =>
@@ -115,9 +118,11 @@ test('street ground masks horizon hills and water in screen space', async () => 
   flat.dispose();
 });
 
-test('Free Fly frames local scenery without fitting the horizon water or hills', async () => {
+test('Free Fly frames local scenery at Nob Hill without fitting the horizon or distant landmarks', async () => {
   const scene = new Scene();
-  const local = new Mesh(new BoxGeometry(100, 10, 100));
+  const { x, z } = SF_NEIGHBORHOODS.find(({ id }) => id === 'nob-hill').scene;
+  const local = new Mesh(new BoxGeometry(900, 70, 900));
+  local.position.set(x, 10, z);
   scene.add(local);
   const field = new Heightfield({ columns: 2, rows: 2, extent: [-24_000, -24_000, 24_000, 24_000],
     heights: [0, 0, 200, 200] });
@@ -125,9 +130,16 @@ test('Free Fly frames local scenery without fitting the horizon water or hills',
   await setImmediate();
   assert.ok(scene.getObjectByName('horizon-terrain'));
 
-  let camera = new PerspectiveCamera(70, 1, 0.3, 30_000);
-  camera.position.set(0, 80, 160);
-  camera.lookAt(0, 0, 0);
+  let camera = new PerspectiveCamera(45, 1.52, 0.3, 30_000);
+  camera.position.set(x + 80, 130, z + 80);
+  camera.lookAt(x - 1000, 60, z - 700);
+  const landmarks = createCityDriveLandmarks(scene, {
+    localHeight: () => 0, horizonHeight: horizon.heightAt, seaLevel: horizon.seaLevel,
+  });
+  landmarks.update(camera.position.x, camera.position.z);
+  const bridge = scene.getObjectByName('golden-gate-bridge');
+  assert.equal(bridge.children[0].name, 'distant');
+  assert.equal(bridge.visible, true);
   const element = Object.assign(new EventTarget(), { style: {} });
   const controls = new Vim3DViewControls({
     adapter: { scene, world: {} },
@@ -139,10 +151,14 @@ test('Free Fly frames local scenery without fitting the horizon water or hills',
   const frame = Object.assign(new Event('keydown', { cancelable: true }), { key: 'f', code: 'KeyF' });
   element.dispatchEvent(frame);
   assert.ok(frame.defaultPrevented);
-  assert.deepEqual(controls.getView().target, [0, 0, 0]);
-  assert.ok(camera.position.length() < 200);
+  assert.deepEqual(controls.getView().target, [x, 10, z]);
+  assert.ok(camera.position.distanceTo(local.position) < 2000);
+  assert.ok(driveTilesAt(camera.position.x, camera.position.z, defaultDriveRadius, cityDriveBounds).length > 0);
+  landmarks.update(camera.position.x, camera.position.z);
+  assert.equal(bridge.visible, true);
   assert.equal(camera.far, 30_000);
   controls.dispose();
+  landmarks.dispose();
   horizon.dispose();
   local.geometry.dispose();
   local.material.dispose();
