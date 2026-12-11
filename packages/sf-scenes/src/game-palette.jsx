@@ -178,7 +178,7 @@ function GameCommandPalette({ registry, city, addressProviders, onTeleport, onOp
             description: destination.description,
             type: 'action',
             group: 'addresses',
-            keywords: [destination.label, search.trim(), ...(destination.keywords ?? [])],
+            keywords: [destination.label, ...(destination.keywords ?? [])],
             priority: index,
             onSelect: () => onTeleport?.(destination),
           };

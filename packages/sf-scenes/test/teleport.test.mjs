@@ -80,6 +80,7 @@ test('DataSF address provider queries bounded EAS rows, deduplicates, and isolat
   const results = await searchTeleportProviders([provider, failingProvider], "555 California's", new AbortController().signal);
   assert.match(requestedUrl, /3mea-di5p\.json/);
   assert.match(requestedUrl, /%24q=555(\+|%20)CALIFORNIAS/);
+  assert.match(requestedUrl, /starts_with/);
   assert.equal(results.length, 1);
   assert.equal(results[0].label, '555 CALIFORNIA ST');
   assert.equal(results[0].group, 'addresses');

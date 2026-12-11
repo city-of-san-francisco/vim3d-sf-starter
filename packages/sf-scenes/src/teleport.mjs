@@ -103,6 +103,7 @@ export function createDataSfAddressProvider({
       const url = new URL(endpoint);
       url.searchParams.set('$select', 'address,latitude,longitude');
       url.searchParams.set('$q', prefix);
+      url.searchParams.set('$where', `starts_with(upper(address),'${prefix}')`);
       url.searchParams.set('$limit', String(limit));
       const response = await fetcher(url, { signal });
       if (!response.ok) return [];
