@@ -238,9 +238,8 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
     },
     surfaceAt,
     setDaylight(daylight) {
-      if (!lamps) return;
-      lamps.setDaylight(daylight);
-      onChange?.();
+      lamps?.setDaylight(daylight);
+      fleet?.setDaylight(daylight);
     },
     dispose() {
       disposed = true;

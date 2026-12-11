@@ -1,7 +1,8 @@
 import { DynamicDrawUsage, Group, InstancedMesh, Object3D } from 'three';
 import { createDriveTraffic, TRAFFIC_CREW_COUNT } from './drive-traffic.mjs';
 import { CarAsset, CAR_TYPES } from './vehicles/car-asset.mjs';
-import { carGeometryBatches, carMaterial } from './vehicles/car-visual.mjs';
+import { carLightLevels } from './vehicles/car-lights.mjs';
+import { carGeometryBatches, carMaterial, setLampMaterial } from './vehicles/car-visual.mjs';
 
 export function createDriveTrafficView(scene, options, surfaceAt) {
   const traffic = createDriveTraffic(options);
@@ -10,14 +11,22 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
   prototype.rotation.order = 'YXZ';
   scene.add(root);
   const batches = new Map(), materials = new Map(), counts = new Map();
+  // Traffic drives with its cabin lights off, like real cars.
+  const lightsFor = daylight => carLightLevels({ interior: 'off' }, daylight);
+  let levels = lightsFor(1);
 
   function buildBatch(type, crew) {
     const key = `${type}-crew-${crew + 1}`;
     const { model } = new CarAsset({ type, blobShadow: false, seed: `${options.seed}:${type}:${crew}` });
-    const instances = carGeometryBatches(model).map(({ geometry, opacity }, index) => {
-      if (!materials.has(opacity)) materials.set(opacity, carMaterial(opacity));
-      const mesh = new InstancedMesh(geometry, materials.get(opacity), options.count);
-      mesh.name = index ? `${key}--glass` : key;
+    const instances = carGeometryBatches(model).map(({ geometry, opacity, lamp }) => {
+      const materialKey = `${opacity}:${lamp ?? ''}`;
+      if (!materials.has(materialKey)) {
+        const material = carMaterial(opacity, lamp);
+        setLampMaterial(material, lamp, levels);
+        materials.set(materialKey, material);
+      }
+      const mesh = new InstancedMesh(geometry, materials.get(materialKey), options.count);
+      mesh.name = lamp ? `${key}--${lamp}` : opacity < 1 ? `${key}--glass` : key;
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -32,6 +41,10 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
 
   return {
     setTiles: traffic.setTiles,
+    setDaylight(daylight) {
+      levels = lightsFor(daylight);
+      for (const [key, material] of materials) setLampMaterial(material, key.split(':')[1] || undefined, levels);
+    },
     update(x, z, elapsed, player) {
       const cars = traffic.update(x, z, elapsed, player);
       counts.clear();
