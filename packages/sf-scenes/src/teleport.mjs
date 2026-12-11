@@ -72,13 +72,49 @@ export const SF_NEIGHBORHOODS = Object.freeze(
   })),
 );
 
+const DIRECTION_EXPANSIONS = Object.freeze({
+  N: 'NORTH',
+  S: 'SOUTH',
+  E: 'EAST',
+  W: 'WEST',
+});
+
+const STREET_TYPES = new Set([
+  'ST', 'STREET', 'AVE', 'AVENUE', 'BLVD', 'BOULEVARD', 'DR', 'DRIVE',
+  'RD', 'ROAD', 'LN', 'LANE', 'CT', 'COURT', 'PL', 'PLACE', 'WAY',
+  'TER', 'TERRACE', 'PKWY', 'CIR', 'HWY',
+]);
+
 function sanitizeSoqlPrefix(query) {
-  return query.trim().toUpperCase().replace(/[^A-Z0-9 .#-]/g, '').replace(/\s+/g, ' ');
+  return String(query ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseAddressQuery(query) {
+  const cleaned = sanitizeSoqlPrefix(query);
+  const match = cleaned.match(/^(\d+)\s+(.+)$/);
+  if (!match) return null;
+  const [, houseNumber, rawStreet] = match;
+  const tokens = rawStreet.split(' ').filter(Boolean);
+  if (!tokens.length) return null;
+  if (tokens.length > 1 && DIRECTION_EXPANSIONS[tokens[0]]) {
+    tokens[0] = DIRECTION_EXPANSIONS[tokens[0]];
+  }
+  if (tokens.length > 1 && STREET_TYPES.has(tokens[tokens.length - 1])) {
+    tokens.pop();
+  }
+  const streetPrefix = tokens.join(' ').trim();
+  if (!streetPrefix) return null;
+  return { houseNumber, streetPrefix };
 }
 
 export function looksLikeAddressQuery(query) {
   const cleaned = sanitizeSoqlPrefix(query);
-  return cleaned.length >= 3 && /^\d+\s+[A-Z0-9]/.test(cleaned);
+  return cleaned.length >= 3 && parseAddressQuery(cleaned) !== null;
 }
 
 /**
@@ -97,13 +133,14 @@ export function createDataSfAddressProvider({
     minQueryLength: 3,
     matches: looksLikeAddressQuery,
     async search(query, signal) {
-      if (typeof fetcher !== 'function' || !looksLikeAddressQuery(query)) return [];
-      const prefix = sanitizeSoqlPrefix(query);
-      if (!prefix) return [];
+      if (typeof fetcher !== 'function') return [];
+      const parsed = parseAddressQuery(query);
+      if (!parsed) return [];
+      const { houseNumber, streetPrefix } = parsed;
       const url = new URL(endpoint);
       url.searchParams.set('$select', 'address,latitude,longitude');
-      url.searchParams.set('$q', prefix);
-      url.searchParams.set('$where', `starts_with(upper(address),'${prefix}')`);
+      url.searchParams.set('$q', `${houseNumber} ${streetPrefix}`);
+      url.searchParams.set('$where', `address_number='${houseNumber}' AND starts_with(upper(street_name),'${streetPrefix}')`);
       url.searchParams.set('$limit', String(limit));
       const response = await fetcher(url, { signal });
       if (!response.ok) return [];

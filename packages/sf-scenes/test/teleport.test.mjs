@@ -8,6 +8,7 @@ import {
   headingToYaw,
   inCityDriveBounds,
   looksLikeAddressQuery,
+  parseAddressQuery,
   projectDestination,
   searchTeleportProviders,
   SF_NEIGHBORHOODS,
@@ -77,9 +78,14 @@ test('DataSF address provider queries bounded EAS rows, deduplicates, and isolat
     },
   };
 
-  const results = await searchTeleportProviders([provider, failingProvider], "555 California's", new AbortController().signal);
+  assert.deepEqual(parseAddressQuery('1 S Van Ness'), { houseNumber: '1', streetPrefix: 'SOUTH VAN NESS' });
+  assert.deepEqual(parseAddressQuery('1 Market St'), { houseNumber: '1', streetPrefix: 'MARKET' });
+  assert.deepEqual(parseAddressQuery('555 California,'), { houseNumber: '555', streetPrefix: 'CALIFORNIA' });
+
+  const results = await searchTeleportProviders([provider, failingProvider], '555 California,', new AbortController().signal);
   assert.match(requestedUrl, /3mea-di5p\.json/);
-  assert.match(requestedUrl, /%24q=555(\+|%20)CALIFORNIAS/);
+  assert.match(requestedUrl, /%24q=555(\+|%20)CALIFORNIA/);
+  assert.match(requestedUrl, /address_number%3D%27555%27/);
   assert.match(requestedUrl, /starts_with/);
   assert.equal(results.length, 1);
   assert.equal(results[0].label, '555 CALIFORNIA ST');
