@@ -93,11 +93,9 @@ const server = createServer(async (incoming, outgoing) => {
     return;
   }
   if (/^\/imagery\/[\w.-]+\.png$/.test(path)) {
-    try {
-      outgoing.writeHead(200, { 'content-type': 'image/png' }).end(await readFile(join(dirname(scene), path)));
-    } catch {
-      outgoing.writeHead(404).end();
-    }
+    const body = await readFile(join(dirname(scene), path)).catch(() => undefined);
+    if (body) outgoing.writeHead(200, { 'content-type': 'image/png' }).end(body);
+    else outgoing.writeHead(404).end();
     return;
   }
   const asset = assets.get(path);
