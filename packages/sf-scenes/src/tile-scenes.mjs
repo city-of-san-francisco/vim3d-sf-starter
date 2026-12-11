@@ -37,12 +37,15 @@ export function districtTileCommands(graph, target, origin, terrain) {
     names.add(name);
     for (const { src } of incoming(name)) collect(src.node, names);
   }
-  function visit(name) {
+  function visit(name, replaced = new Set()) {
     if (composed.has(name)) return;
     composed.add(name);
-    for (const { src: { node } } of incoming(name)) {
+    const inputs = incoming(name);
+    const replacing = new Set([...replaced, ...inputs.flatMap(({ src }) => props(nodes.get(src.node)).options?.replaces ?? [])]);
+    for (const { src: { node } } of inputs) {
+      if (replacing.has(node)) continue;
       if (nodes.get(node).type === 'scene:compose') {
-        visit(node);
+        visit(node, replacing);
         continue;
       }
       const names = new Set();

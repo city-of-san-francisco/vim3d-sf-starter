@@ -110,3 +110,19 @@ test('Civic Center NAIP variant replaces City Hall only when the public layers l
   assert.match(text, /# Data source: .*CA_SanFrancisco_1_B23/);
   assert.deepEqual([...assets.keys()], ['imagery/city-hall-lidar-naip-test.png']);
 });
+
+test('Civic Center NAIP variant stops streaming the City Hall landmark it replaces', async () => {
+  const entries = await sceneEntries();
+  const remote = {
+    naipSource: { title: 'NAIP', publisher: 'USDA', license: 'Public domain', datasetUrl: 'https://example.test/naip' },
+    naip: async () => ({ id: 'naip-test', href: 'https://example.test/naip.tif', bounds: [-240, -130, -60, 80],
+      png: PNG.sync.write(new PNG({ width: 2, height: 2 })) }),
+    ept: async () => syntheticPoints([-122.419375, 37.779267], 60),
+  };
+  const fetchTile = async () => new Response(terrariumTile(() => 15));
+  const streamed = async name => buildScene(name, entries.get(name), { fetchTile, remote });
+  assert.match(await streamed('civic-center'), /"landmark-city-hall"/);
+  const text = await streamed('civic-center-naip');
+  assert.doesNotMatch(text, /"landmark-city-hall"/);
+  assert.match(text, /\/obj\/city-hall-lidar--drape|name city-hall-lidar--drape/);
+});
