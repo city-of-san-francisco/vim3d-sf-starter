@@ -89,6 +89,27 @@ test('tile reads are local, have feature budgets, and isolate a failed elevation
   });
 });
 
+test('traffic and streetlights exclude paper roads without excluding real roads in the same classes', () => {
+  const { wgs84 } = localProjection(cityDriveOrigin);
+  const bounds = [0, 0, 320, 320];
+  const streets = [
+    ['3', 'PAPER_FWYS'], ['4', 'PAPER_FWYS'], ['3', 'STREETS'], ['4', 'STREETS'],
+  ].map(([classcode, layer], i) => ({
+    type: 'Feature', properties: { cnn: String(i + 1), classcode, layer },
+    geometry: { type: 'LineString', coordinates: [[20, 100 + 30 * i], [300, 100 + 30 * i]].map(wgs84) },
+  }));
+  const materials = createCityDriveMaterials();
+  const { tile, minimap, roads } = buildDriveTile({ key: '0/0', bounds },
+    { buildings: [], streets, warnings: [] }, materials);
+  try {
+    assert.equal(minimap.streets.length, 4);
+    assert.deepEqual(roads.map(({ id }) => id), ['3', '4']);
+  } finally {
+    for (const mesh of tile.children) mesh.geometry.dispose();
+    materials.dispose();
+  }
+});
+
 test('the car samples the rendered terrain; roads drape and crossing shells belong to one tile', () => {
   const bounds = [0, 0, 320, 320];
   const { wgs84 } = localProjection(cityDriveOrigin);

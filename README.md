@@ -76,6 +76,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 | `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
+| `vehicle-lineup-robotaxis` | Waymo I-Pace, Zoox-style shuttle, and Cruise-style electric hatchback with three faceted sensor rigs |
 
 ### Game mode: drive the Coastal Convertible
 
@@ -99,12 +100,21 @@ Expand **Steering & tuning** in the HUD to adjust the low-pass steering filter,
 max steering angle, speed damping, acceleration, and top speed live.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
-switches between the convertible and Vim3D's free-fly controls.
-The bridge has deck boundaries; the city and downtown are free-roam demos
-without traffic, building collision, or routing. The city drive covers mainland
+switches between your car and Vim3D's free-fly controls.
+Select **Car**, **Paint**, and **Livery** to customize your ride without leaving
+the game or moving your camera mount. The bridge has deck boundaries; the city
+and downtown are free roam without building collision. The city drive covers mainland
 San Francisco and nearby islands in the scene's [coverage bounds](packages/sf-scenes/src/city-drive-config.mjs);
 roads are terrain-draped centerlines, not navigable elevated freeway or bridge
 decks. Leave off `--game` for the standard viewer on the other scenes.
+
+In `sf-city-drive`, traffic spawns near the active camera, follows the
+streamed surface streets (including one-way directions), and rotates through
+seven conventional and three self-driving car presets. Streetlights vary
+their spacing, side, and fixture style. Set `--traffic 0` to turn traffic off
+(default 24, maximum 60), `--no-streetlights` to omit the fixtures, or
+`--seed 42` to vary the mix and placement. The NPCs are ambient traffic:
+they follow the lane ahead but do not model right of way or collisions.
 
 **How does the car stay on the ground?** The city mode finds the loaded terrain
 cells under the four tires and samples the same triangulated Vim3D
@@ -133,9 +143,13 @@ draped per cell. Missing or capped layers are marked as partial in the tile
 counter. No GeoJSON or elevation is downloaded by the scene build or checked in;
 see [Attribution](ATTRIBUTION.md) for data credits.
 
-The car, windscreen, occupants, and surfboard are generated as low-poly Vim3D
-geometry. Use the `coastal-convertible` archetype in `gen:vehicle` and opt into
-`occupants: true` and/or `surfboard: true` to dress it in another scene.
+The player and traffic share [CarAsset](packages/sf-scenes/src/vehicles/car-asset.mjs),
+a procedural digital asset with a registry of car types. Create an asset with
+`new CarAsset({ type: 'waymo-i-pace' })`, then call
+`car.configure({ type: 'mission-lowrider', color: '#9a51b4', livery: 'pinstripe' })`
+to rebuild it at runtime. The same archetypes work in the `gen:vehicle` FBP node
+for static scenes; the `coastal-convertible` also supports `occupants: true` and
+`surfboard: true`.
 
 **Vim3D integration:** Spec 2 already supports transform parenting, including
 cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,

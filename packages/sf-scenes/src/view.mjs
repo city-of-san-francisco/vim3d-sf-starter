@@ -15,18 +15,24 @@ import { file } from './files.mjs';
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
+  traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat]] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
 const city = name === cityDriveName;
 if (city && !values.game) throw new Error(`${cityDriveName} requires --game to stream city geometry`);
-if ((!city || !values.game) && (values.radius !== undefined || values.flat)) {
-  throw new Error(`--radius and --flat are only supported in ${cityDriveName} --game`);
+if ((!city || !values.game) && (values.radius !== undefined || values.flat
+  || values.traffic !== undefined || values['no-streetlights'] || values.seed !== undefined)) {
+  throw new Error(`--radius, --flat, --traffic, --no-streetlights and --seed require ${cityDriveName} --game`);
 }
+const traffic = Number(values.traffic ?? 24);
+if (!/^\d+$/.test(values.traffic ?? '24') || traffic > 60) throw new Error('Expected --traffic count between 0 and 60');
+const seed = Number(values.seed ?? 2026);
+if (!/^\d+$/.test(values.seed ?? '2026') || seed > 0xffffffff) throw new Error('Expected --seed between 0 and 4294967295');
 const radius = Number(values.radius ?? defaultDriveRadius);
 if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
   throw new Error(`Expected --radius between 150 and ${maxDriveRadius} metres`);
@@ -42,7 +48,9 @@ if (values.game) {
   gameAssets.set('/', ['text/html; charset=utf-8', await readFile(file('src/game.html'))]);
   gameAssets.set('/game.js', ['text/javascript; charset=utf-8', bundle.contents]);
   gameAssets.set('/game.json', ['application/json; charset=utf-8',
-    JSON.stringify({ ...setup, ...(city && { streaming: { radius, flat: Boolean(values.flat) } }) })]);
+    JSON.stringify({ ...setup, ...(city && { streaming: {
+      radius, flat: Boolean(values.flat), traffic, streetlights: !values['no-streetlights'], seed,
+    } }) })]);
 }
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));

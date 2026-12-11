@@ -9,6 +9,7 @@ import {
   advanceDrive,
   bridgeSurface,
   CAR_CAMERAS,
+  createCityDriveSeating,
   DEFAULT_DRIVE_PARAMS,
   DRIVE_PARAM_SPECS,
   normalizeDriveParams,
@@ -17,6 +18,9 @@ import {
 import { createMinimap } from './game-minimap.mjs';
 import { mountGamePalette, paletteShortcutLabel } from './game-palette.jsx';
 import { citySurface } from './game-surface.mjs';
+import { CarAsset, PLAYER_CAR, carDriverEye } from './vehicles/car-asset.mjs';
+import { createCarVisual } from './vehicles/car-visual.mjs';
+import { attachCarCustomizer } from './game-car-customizer.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
 
@@ -117,6 +121,13 @@ async function start() {
   if (background) player.adapter.scene.background = new Color(...background);
   value(player.renderFrame(0));
   const { root, adapter } = makeCar(rig);
+  const driverCamera = adapter.getCamera('/obj/car-driver');
+  const openDriverEye = driverCamera.position.toArray();
+  const asset = new CarAsset(PLAYER_CAR);
+  const car = createCarVisual(asset);
+  root.add(car.root);
+  let seatCar = seatCityDrive;
+  let lastTrafficFrame;
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
   const world = route.city ? createCityDriveWorld(player.adapter.scene, {
@@ -187,7 +198,7 @@ async function start() {
     minimap.resetTrail();
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
-    if (world) chassis = seatCityDrive(state, undefined, 0, surface);
+    if (world) chassis = seatCar(state, undefined, 0, surface);
     pressed.clear();
     drawCar();
   }
@@ -202,7 +213,7 @@ async function start() {
       state = { x, y: groundY, z, yaw, speed: 0, steering: 0 };
       if (world) {
         world.update(x, z);
-        chassis = seatCityDrive(state, undefined, 0, surface);
+        chassis = seatCar(state, undefined, 0, surface);
       }
       drawCar();
     } else {
@@ -248,9 +259,9 @@ async function start() {
       const previous = chassis;
       if (world) {
         state.y = surface(state.x, state.z) ?? state.y;
-        chassis = seatCityDrive(state, chassis, elapsed, surface);
+        chassis = seatCar(state, chassis, elapsed, surface);
       }
-      if (moving || (chassis && (previous.y !== chassis.y
+      if (streaming?.traffic || moving || (chassis && (previous.y !== chassis.y
         || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
@@ -267,6 +278,7 @@ async function start() {
     camera.disabled = reset.disabled = !driving;
     tuning.hidden = !driving;
     root.visible = driving;
+    customizer.hidden = !driving;
     document.querySelector('#speedometer').hidden = !driving;
     help.textContent = driving
       ? `WASD or arrows · Space brakes · 1–5 cameras · R resets · ${shortcutText} teleport`
@@ -336,6 +348,7 @@ async function start() {
   addEventListener('blur', () => pressed.clear(), { signal });
   document.addEventListener('visibilitychange', () => {
     last = undefined;
+    lastTrafficFrame = undefined;
     pressed.clear();
   }, { signal });
   addEventListener('resize', resize, { signal });
@@ -360,6 +373,14 @@ async function start() {
     tuningReset.blur();
   }, { signal });
 
+  const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
+    car.sync();
+    driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
+    driverCamera.updateMatrix();
+    seatCar = createCityDriveSeating(spec.body);
+    if (world) chassis = seatCar(state, undefined, 0, surface);
+    drawCar();
+  }, signal);
   const point = new Vector3(), direction = new Vector3();
   if (world) tiles.hidden = false;
   player.addRenderHook({ beforeRender() {
@@ -368,6 +389,10 @@ async function start() {
     active.getWorldPosition(point);
     if (world) {
       world.update(point.x, point.z);
+      const now = performance.now();
+      world.animateTraffic(point.x, point.z, lastTrafficFrame === undefined ? 0 : (now - lastTrafficFrame) / 1000,
+        root.visible ? state : undefined);
+      lastTrafficFrame = now;
       const { loaded, pending, degraded } = world.status;
       tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
         + (degraded ? ` · ${degraded} partial` : '');
@@ -399,6 +424,7 @@ async function start() {
     palette.dispose();
     detachTiles();
     world?.dispose();
+    car.dispose();
     controls.dispose();
     adapter.dispose();
     player.dispose();

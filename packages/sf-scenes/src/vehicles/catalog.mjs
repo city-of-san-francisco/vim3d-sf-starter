@@ -51,6 +51,30 @@ export const BODY_STYLES = {
     cabin: { rearBase: 0.01, rearTop: 0.025, frontTop: 0.77, frontBase: 0.88 },
     noseTaper: 0.89, tailTaper: 0.98, roofInset: 0.94, windows: 'cargo',
   },
+  'electric-crossover': {
+    kind: 'car',
+    lengthM: 4.68, widthM: 2.02, heightM: 1.57,
+    wheelbaseM: 2.99, wheelRadiusM: 0.38, wheelWidthM: 0.27, clearanceM: 0.2,
+    hoodM: 0.95, beltM: 1.08, deckM: 1.08,
+    cabin: { rearBase: 0.05, rearTop: 0.23, frontTop: 0.65, frontBase: 0.83 },
+    noseTaper: 0.87, tailTaper: 0.94, roofInset: 0.85, windows: 'full',
+  },
+  'robotaxi-shuttle': {
+    kind: 'car',
+    lengthM: 3.63, widthM: 1.91, heightM: 1.94,
+    wheelbaseM: 2.52, wheelRadiusM: 0.31, wheelWidthM: 0.24, clearanceM: 0.18,
+    hoodM: 0.99, beltM: 1.01, deckM: 0.99,
+    cabin: { rearBase: 0.025, rearTop: 0.10, frontTop: 0.90, frontBase: 0.975 },
+    noseTaper: 0.93, tailTaper: 0.93, roofInset: 0.94, windows: 'full',
+  },
+  'electric-hatchback': {
+    kind: 'car',
+    lengthM: 4.16, widthM: 1.78, heightM: 1.59,
+    wheelbaseM: 2.60, wheelRadiusM: 0.32, wheelWidthM: 0.23, clearanceM: 0.19,
+    hoodM: 0.89, beltM: 1.01, deckM: 1.02,
+    cabin: { rearBase: 0.055, rearTop: 0.18, frontTop: 0.64, frontBase: 0.79 },
+    noseTaper: 0.90, tailTaper: 0.94, roofInset: 0.80, windows: 'full',
+  },
   motorcycle: {
     kind: 'bike',
     lengthM: 2.3, widthM: 0.82, heightM: 1.16,
@@ -104,6 +128,18 @@ export const PALETTES = {
     light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2b2622',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
+  'waymo-pearl': {
+    paint: '#e9eee7', paintShade: '#a3aeb0', accent: '#29b49e', glass: '#283e4c',
+    sensorShell: '#dbe5dc', sensorLens: '#173b43',
+  },
+  'zoox-mint': {
+    paint: '#75cfc2', paintShade: '#396e75', accent: '#324855', glass: '#223740',
+    sensorShell: '#2a3e47', sensorLens: '#b1f1df',
+  },
+  'cruise-coral': {
+    paint: '#fc7546', paintShade: '#a74430', accent: '#eee4d5', glass: '#302d3c',
+    sensorShell: '#efece7', sensorLens: '#363849',
+  },
 };
 
 export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall'];
@@ -144,7 +180,23 @@ export const ARCHETYPES = {
     body: 'motorcycle', palette: 'twin-peaks-chopper', wheels: 'wire', livery: 'pinstripe',
     roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
   },
+  'waymo-i-pace': {
+    body: 'electric-crossover', palette: 'waymo-pearl', wheels: 'mag', livery: 'side-band',
+    roof: 'none', spoiler: 'none', sensors: 'lidar-dome',
+  },
+  'zoox-shuttle': {
+    body: 'robotaxi-shuttle', palette: 'zoox-mint', wheels: 'steel', livery: 'two-tone',
+    roof: 'none', spoiler: 'none', sensors: 'corner-pods',
+  },
+  'cruise-hatchback': {
+    body: 'electric-hatchback', palette: 'cruise-coral', wheels: 'mag', livery: 'side-band',
+    roof: 'none', spoiler: 'none', sensors: 'lidar-bar',
+  },
 };
+
+export const STREET_CARS = Object.keys(ARCHETYPES).filter(id =>
+  BODY_STYLES[ARCHETYPES[id].body].kind === 'car' && !ARCHETYPES[id].sensors);
+export const SELF_DRIVING_CARS = Object.keys(ARCHETYPES).filter(id => ARCHETYPES[id].sensors);
 
 export const SHOWCASE_LINEUP = [
   { id: 'mission-lowrider', archetype: 'mission-lowrider', position: [-8.6, 0], yawDeg: 28 },
