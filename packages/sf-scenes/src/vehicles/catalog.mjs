@@ -53,11 +53,16 @@ export const BODY_STYLES = {
   },
   'electric-crossover': {
     kind: 'car',
-    lengthM: 4.68, widthM: 2.02, heightM: 1.57,
-    wheelbaseM: 2.99, wheelRadiusM: 0.38, wheelWidthM: 0.27, clearanceM: 0.2,
-    hoodM: 0.95, beltM: 1.08, deckM: 1.08,
-    cabin: { rearBase: 0.05, rearTop: 0.23, frontTop: 0.65, frontBase: 0.83 },
-    noseTaper: 0.87, tailTaper: 0.94, roofInset: 0.85, windows: 'full',
+    lengthM: 4.75, widthM: 1.93, heightM: 1.66,
+    wheelbaseM: 2.90, wheelRadiusM: 0.43, wheelWidthM: 0.29, clearanceM: 0.27,
+    hoodM: 1.00, beltM: 0.95, deckM: 1.12,
+    cabin: { rearBase: 0.025, rearTop: 0.203, frontTop: 0.59, frontBase: 0.81,
+      fastback: [[0.203, 0.59, 0.88], [0.38, 0.92, 0.99], [0.59, 1, 1]] },
+    driverEye: [0.34, 1.31, -0.33],
+    driverFovy: 74,
+    rimRadiusM: 0.2794,
+    noseTaper: 0.93, tailTaper: 0.96, roofInset: 0.84, windows: 'full',
+    fascia: 'ev-fastback',
   },
   'robotaxi-shuttle': {
     kind: 'car',
@@ -90,60 +95,68 @@ export const BODY_STYLES = {
 export const PALETTES = {
   'coastal-blue': {
     paint: '#438cbb', paintShade: '#28597d', accent: '#739cb1', trim: '#2a3036',
-    chrome: '#b4bbbe', glass: '#899fae', tail: '#bc2f25', interior: '#a2a5a0',
+    chrome: '#b4bbbe', tail: '#bc2f25', interior: '#a2a5a0',
   },
   'candy-lowrider': {
     paint: '#7a2a8c', paintShade: '#4f1b5c', accent: '#d9a441', trim: '#2a2530',
-    chrome: '#b9bcc0', glass: '#2c3a44', tire: '#18181b', hub: '#c9c4b4', whitewall: '#e8e2d2',
+    chrome: '#b9bcc0', tire: '#18181b', hub: '#c9c4b4', whitewall: '#e8e2d2',
     light: '#f2e8b8', tail: '#b3261e', signal: '#e08a24', plate: '#e6e1d3', interior: '#c9b89a',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'fog-sedan': {
     paint: '#6f8291', paintShade: '#4c5b68', accent: '#3d4852', trim: '#2b2e33',
-    chrome: '#a9adb2', glass: '#27333c', tire: '#19191c', hub: '#9a9ea3', whitewall: '#d9d4c7',
+    chrome: '#a9adb2', tire: '#19191c', hub: '#9a9ea3', whitewall: '#d9d4c7',
     light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#4a4a4e',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'bayshore-muscle': {
     paint: '#c2481f', paintShade: '#85300f', accent: '#1e1d1f', trim: '#222225',
-    chrome: '#b4b7bb', glass: '#252e36', tire: '#161618', hub: '#8d9197', whitewall: '#d9d4c7',
+    chrome: '#b4b7bb', tire: '#161618', hub: '#8d9197', whitewall: '#d9d4c7',
     light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2a2a2d',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'fog-city-cab': {
     paint: '#e3ad1f', paintShade: '#a87a12', accent: '#1f1f22', trim: '#2a2a2e',
-    chrome: '#a9adb2', glass: '#2a3640', tire: '#19191c', hub: '#8f9398', whitewall: '#e4dfd0',
+    chrome: '#a9adb2', tire: '#19191c', hub: '#8f9398', whitewall: '#e4dfd0',
     light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#3a3a3e',
     sign: '#f4ecd0', shadow: '#1d1d21',
   },
   'mission-van': {
     paint: '#d8d2c2', paintShade: '#9c9788', accent: '#2f6e6a', trim: '#33363b',
-    chrome: '#9da1a6', glass: '#2a343c', tire: '#19191c', hub: '#b9bbb8', whitewall: '#d9d4c7',
+    chrome: '#9da1a6', tire: '#19191c', hub: '#b9bbb8', whitewall: '#d9d4c7',
     light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#55504a',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'twin-peaks-chopper': {
     paint: '#1f4f8a', paintShade: '#12335c', accent: '#d2a03a', trim: '#232428',
-    chrome: '#b9bcc0', glass: '#2a343c', tire: '#161618', hub: '#a6aaaf', whitewall: '#d9d4c7',
+    chrome: '#b9bcc0', tire: '#161618', hub: '#a6aaaf', whitewall: '#d9d4c7',
     light: '#f3ecc8', tail: '#b0241c', signal: '#dc8a2a', plate: '#e3dfd2', interior: '#2b2622',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
   'waymo-pearl': {
-    paint: '#e9eee7', paintShade: '#a3aeb0', accent: '#29b49e', glass: '#283e4c',
-    sensorShell: '#dbe5dc', sensorLens: '#173b43',
+    paint: '#efe6d6', paintShade: '#c7b19c', accent: '#35d1b5',
+    trim: '#191a1c', vinyl: '#22252d', hub: '#626268', tail: '#ed4034', light: '#fff8e6',
+    seat: '#805083', seatLight: '#a06e9c', cabinLight: '#fff2ce',
+    sensorShell: '#252932', sensorLens: '#344d64', badge: '#32a5dd',
   },
   'zoox-mint': {
-    paint: '#75cfc2', paintShade: '#396e75', accent: '#324855', glass: '#223740',
+    paint: '#75cfc2', paintShade: '#396e75', accent: '#324855',
     sensorShell: '#2a3e47', sensorLens: '#b1f1df',
   },
   'cruise-coral': {
-    paint: '#fc7546', paintShade: '#a74430', accent: '#eee4d5', glass: '#302d3c',
+    paint: '#fc7546', paintShade: '#a74430', accent: '#eee4d5',
     sensorShell: '#efece7', sensorLens: '#363849',
   },
 };
 
 export const WHEEL_STYLES = ['steel', 'wire', 'mag', 'whitewall'];
 export const LIVERY_STYLES = ['none', 'racing-stripes', 'pinstripe', 'two-tone', 'checker', 'side-band'];
+export const LIVERY_VARIANTS = {
+  'waymo-i-pace': {
+    waymo: {},
+    'waymo-blue': { sensorShell: '#274677', sensorLens: '#478dd1' },
+  },
+};
 export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl'];
 export const SPOILER_STYLES = ['none', 'ducktail', 'wing'];
 
@@ -181,8 +194,8 @@ export const ARCHETYPES = {
     roof: 'none', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
   },
   'waymo-i-pace': {
-    body: 'electric-crossover', palette: 'waymo-pearl', wheels: 'mag', livery: 'side-band',
-    roof: 'none', spoiler: 'none', sensors: 'lidar-dome',
+    body: 'electric-crossover', palette: 'waymo-pearl', wheels: 'mag', livery: 'waymo',
+    roof: 'vinyl', spoiler: 'none', sensors: 'lidar-dome',
   },
   'zoox-shuttle': {
     body: 'robotaxi-shuttle', palette: 'zoox-mint', wheels: 'steel', livery: 'two-tone',

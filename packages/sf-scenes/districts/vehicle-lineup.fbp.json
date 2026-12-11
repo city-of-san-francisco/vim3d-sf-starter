@@ -125,7 +125,24 @@
     {
       "name": "scene-robotaxis",
       "type": "scene:compose"
-    }
+    },
+    {
+      "name": "waymo",
+      "type": "gen:vehicle-lineup",
+      "props": [
+        {
+          "name": "options",
+          "value": {
+            "stage": { "style": "street", "bays": 1, "widthM": 14, "depthM": 14 },
+            "vehicles": [{ "archetype": "waymo-i-pace" }]
+          }
+        }
+      ]
+    },
+    { "name": "scene-waymo-front", "type": "scene:compose" },
+    { "name": "scene-waymo-side", "type": "scene:compose" },
+    { "name": "scene-waymo-rear", "type": "scene:compose" },
+    { "name": "scene-waymo-top", "type": "scene:compose" }
   ],
   "edges": [
     {
@@ -161,6 +178,10 @@
     {
       "src": { "node": "robotaxis", "port": "layer" },
       "dst": { "node": "scene-robotaxis", "port": "layers" }
-    }
+    },
+    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-front", "port": "layers" } },
+    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-side", "port": "layers" } },
+    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-rear", "port": "layers" } },
+    { "src": { "node": "waymo", "port": "layer" }, "dst": { "node": "scene-waymo-top", "port": "layers" } }
   ]
 }

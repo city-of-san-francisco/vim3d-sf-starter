@@ -1,18 +1,61 @@
 const mix = (a, b, t) => a + (b - a) * t;
 const lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
-function loft(rings) {
+function windowCutout(points, [u, v]) {
+  const limits = [u, v].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
+  const winding = Math.sign(points.reduce((area, a, i) => {
+    const b = points[(i + 1) % points.length];
+    return area + a[u] * b[v] - b[u] * a[v];
+  }, 0));
+  return polygon => {
+    if ([u, v].some((axis, i) => polygon.every(p => p[axis] <= limits[i][0])
+      || polygon.every(p => p[axis] >= limits[i][1]))) return [polygon];
+    const outside = [];
+    let inside = polygon;
+    for (let i = 0; i < points.length && inside.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      const distance = p => winding * ((b[u] - a[u]) * (p[v] - a[v]) - (b[v] - a[v]) * (p[u] - a[u]));
+      const inner = [], outer = [];
+      for (let j = 0; j < inside.length; j++) {
+        const p = inside[j], q = inside[(j + 1) % inside.length];
+        const dp = distance(p), dq = distance(q);
+        (dp >= 0 ? inner : outer).push(p);
+        if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
+          const hit = lerp(p, q, dp / (dp - dq));
+          inner.push(hit);
+          outer.push(hit);
+        } else if (dp === 0) outer.push(p);
+      }
+      if (outer.length >= 3) outside.push(outer);
+      inside = inner;
+    }
+    return inside.length >= 3 ? outside : [polygon];
+  };
+}
+
+function loft(rings, cutouts) {
   const n = rings[0].length;
   const indices = [];
+  const positions = rings.flat(2);
   for (let r = 0; r < rings.length - 1; r++) {
     for (let i = 0; i < n; i++) {
       const a = r * n + i, b = r * n + (i + 1) % n;
-      indices.push(a, b, a + n, b, b + n, a + n);
+      const cuts = cutouts?.[i];
+      if (!cuts) indices.push(a, b, a + n, b, b + n, a + n);
+      else for (const triangle of [[a, b, a + n], [b, b + n, a + n]]) {
+        const points = triangle.map(index => positions.slice(index * 3, index * 3 + 3));
+        const pieces = cuts.reduce((pieces, cut) => pieces.flatMap(cut), [points]);
+        if (pieces.length === 1 && pieces[0] === points) indices.push(...triangle);
+        else for (const piece of pieces) {
+          const start = positions.length / 3;
+          positions.push(...piece.flat());
+          for (let j = 1; j < piece.length - 1; j++) indices.push(start, start + j, start + j + 1);
+        }
+      }
     }
   }
   const end = (rings.length - 1) * n;
   for (let i = 1; i < n - 1; i++) indices.push(0, i + 1, i, end, end + i, end + i + 1);
-  const positions = rings.flat(2);
   let volume = 0;
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = indices.slice(i, i + 3).map(j => positions.slice(3 * j, 3 * j + 3));
@@ -29,7 +72,7 @@ export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance
   axles = [-1.88, 1.91], radius = 0.35, lift = 0, twoTone = false } = {}) {
   const sx = width / 2, sy = height / 2.60, sz = length / 5.90;
   const parts = [];
-  const add = (name, slot, rings) => parts.push({ name, slot, geometry: loft(rings) });
+  const add = (name, slot, rings, cutouts) => parts.push({ name, slot, geometry: loft(rings, cutouts) });
   const slab = (name, slot, points, offset) => add(name, slot, [
     points.map(p => p.map((v, i) => v - offset[i] * 0.4)),
     points.map(p => p.map((v, i) => v + offset[i])),
@@ -76,13 +119,24 @@ export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance
   };
   const stations = new Set(profile.map(([z]) => z * sz));
   for (const { z, edge } of wheelOpenings) {
-    for (const k of [-1.01, -0.995, -0.87, -0.65, -0.33, 0, 0.33, 0.65, 0.87, 0.995, 1.01]) {
+    for (const k of [-1.01, -0.995, -0.87, -0.33, 0, 0.33, 0.87, 0.995, 1.01]) {
       const station = z + k * edge;
       if (Math.abs(station) < length / 2) stations.add(station);
     }
   }
   const hull = [...stations].sort((a, b) => a - b).map(ring);
-  add('van-body', 'paint', hull);
+  const cap = z => ring(z * sz).slice(4, 6).reverse();
+  const [topL, topR] = cap(1.51), [bottomL, bottomR] = cap(2.21);
+  const windshield = (u, v) => lerp(lerp(bottomL, bottomR, u), lerp(topL, topR, u), v);
+  const windscreen = [windshield(0.036, 0.06), windshield(0.964, 0.06),
+    windshield(0.964, 0.93), windshield(0.036, 0.93)];
+  const sideWindows = [
+    [[0.99, 1.49], [1.45, 1.45], [1.51, 2.18], [1.04, 2.19], [0.96, 2.08]],
+    [[1.45, 1.45], [1.98, 1.40], [1.51, 2.18]],
+  ];
+  const sideCutouts = sideWindows.map(window => windowCutout(window.map(([z, y]) => [0, y * sy + lift, z * sz]), [2, 1]));
+  add('van-body', 'paint', hull, { 2: sideCutouts, 3: sideCutouts, 4: [windowCutout(windscreen, [0, 2])],
+    5: sideCutouts, 6: sideCutouts });
   if (twoTone) {
     for (const s of [-1, 1]) {
       add(`rocker-accent-${s}`, 'accent', hull.slice(1, -1).map(section => {
@@ -94,12 +148,7 @@ export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance
     }
   }
 
-  const cap = z => ring(z * sz).slice(4, 6).reverse();
-  const [topL, topR] = cap(1.51), [bottomL, bottomR] = cap(2.21);
-  const windshield = (u, v) => lerp(lerp(bottomL, bottomR, u), lerp(topL, topR, u), v);
-  slab('windshield', 'glass',
-    [windshield(0.036, 0.06), windshield(0.964, 0.06), windshield(0.964, 0.93), windshield(0.036, 0.93)],
-    [0, 0.012, 0.014]);
+  slab('windshield', 'glass', windscreen, [0, 0.012, 0.014]);
 
   const sidePoint = (s, z, y) => {
     const [bottom, belt, shoulder] = ring(z * sz).slice(1, 4);
@@ -111,8 +160,9 @@ export function highRoofVan({ length = 5.90, width = 2, height = 2.60, clearance
   for (const s of [-1, 1]) {
     const side = (name, slot, points, thickness = 0.014) => slab(`${name}-${s}`, slot,
       points.map(([z, y]) => sidePoint(s, z, y)), [s * thickness, 0, 0]);
-    side('side-window', 'glass', [[0.99, 1.49], [1.45, 1.45], [1.51, 2.18], [1.04, 2.19], [0.96, 2.08]], 0.036);
-    side('side-window-return', 'glass', [[1.45, 1.45], [1.98, 1.40], [1.51, 2.18]], 0.036);
+    side('side-window', 'glass', sideWindows[0], 0.036);
+    side('side-window-return', 'glass', sideWindows[1], 0.036);
+    cuboid(`seat-${s}`, 'interior', s * 0.39 * sx, 1.63 * sy + lift, 1.26 * sz, 0.42 * sx, 0.58 * sy, 0.14 * sz);
     for (const [i, [a, b]] of [[-2.83, -2.70], [-2.70, 1.02], [1.02, 1.51]].entries()) {
       const y = 0.70;
       // Break the protective moulding over the actual wheel openings.

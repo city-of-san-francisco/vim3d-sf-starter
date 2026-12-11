@@ -8,6 +8,10 @@ export const PLAYER_CAR = {
 
 export function carDriverEye({ body, rideHeightM, scale }) {
   if (body.windows === 'open') return;
+  if (body.driverEye) {
+    const [x, y, z] = body.driverEye;
+    return [x * scale, (y + rideHeightM) * scale, z * scale];
+  }
   const eyeLevel = 0.76;
   const { frontBase, frontTop } = body.cabin;
   const windshieldZ = (frontBase + (frontTop - frontBase) * eyeLevel - 0.5) * body.lengthM;

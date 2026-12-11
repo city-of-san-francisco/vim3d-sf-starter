@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Raycaster, Vector3 } from 'three';
+import { Color, Raycaster, Vector3 } from 'three';
 import { signedMeshVolume } from '../src/characters/index.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -171,7 +171,7 @@ test('coastal convertible has an open cockpit, four rear lamps and optional occu
   const bare = buildVehicle({ archetype });
   const glass = part(bare, 'glass');
   assert.ok(glass.boundsMeters.min[2] > 0, 'only the front windscreen has glass');
-  assert.equal(glass.opacity, 0.24);
+  assert.equal(glass.opacity, bare.spec.glassOpacity);
   assert.ok(part(bare, 'interior'));
   const tailXs = part(bare, 'tail').geometry.positions.filter((_, i) => i % 3 === 0);
   for (const x of [-0.81, -0.58, 0.58, 0.81]) {
@@ -219,6 +219,52 @@ test('robotaxi lineup evaluates distinct self-driving bodies with optional senso
   assert.throws(() => buildVehicle({ body: 'motorcycle', sensors: 'lidar-dome' }), /closed car body/);
 });
 
+test('the I-Pace uses sketch proportions and offers an independent blue sensor livery', () => {
+  const car = new CarAsset({ type: 'waymo-i-pace' });
+  const { body, palette } = car.model.spec;
+  assert.deepEqual([body.lengthM, body.widthM, body.heightM, body.wheelbaseM], [4.75, 1.93, 1.66, 2.90]);
+  assert.equal(body.rimRadiusM * 2, 0.5588);
+  assert.equal(palette.paint, '#efe6d6');
+  assert.equal(body.beltM, 0.95);
+  const roof = body.cabin.fastback;
+  assert.ok(roof.every(([z, y], i) => i === 0 || (z > roof[i - 1][0] && y > roof[i - 1][1])));
+  assert.ok(car.model.stats.heightM - body.heightM > 0.47);
+  for (const slot of ['seat', 'seatLight', 'cabinLight']) {
+    assert.ok(car.model.meshes.some(({ name, color }) => name.endsWith(`--${slot}`) && color));
+  }
+  assert.ok(car.model.meshes.some(({ name, opacity }) => name.endsWith('--glass') && opacity < 0.5));
+  assert.ok(car.model.meshes.some(({ name }) => name.endsWith('--badge')));
+  const blue = car.configure({ livery: 'waymo-blue' });
+  assert.equal(blue.spec.palette.paint, palette.paint);
+  assert.notEqual(blue.spec.palette.sensorShell, palette.sensorShell);
+  assert.notEqual(blue.spec.palette.sensorLens, palette.sensorLens);
+  const plain = car.configure({ livery: 'none', sensors: 'none' });
+  assert.ok(!plain.meshes.some(({ name }) => name.endsWith('--badge') || name.includes('--sensor')));
+  assert.ok(Math.abs(plain.stats.heightM - body.heightM) < 0.02);
+  const roofPanel = plain.meshes.find(({ name }) => name.endsWith('--vinyl'));
+  assert.equal(roofPanel.opacity, undefined);
+  assert.ok(roofPanel.boundsMeters.max[1] >= body.heightM);
+  const ring = plain.meshes.find(({ name }) => name.endsWith('--cabinLight')).boundsMeters;
+  assert.ok(ring.max[0] - ring.min[0] < 0.25);
+  assert.ok(ring.min[1] > body.heightM - 0.03);
+  const visual = createCarVisual(car);
+  try {
+    for (const along of [0.30, 0.40, 0.52, 0.58]) {
+      const next = roof.findIndex(([z]) => along < z);
+      const [z0, y0] = roof[next - 1], [z1, y1] = roof[next];
+      const rise = y0 + (y1 - y0) * (along - z0) / (z1 - z0);
+      const y = body.beltM + (body.heightM - body.beltM) * rise - 0.04;
+      const [edge] = new Raycaster(new Vector3(3, y, (along - 0.5) * body.lengthM), new Vector3(-1, 0, 0))
+        .intersectObject(visual.root, true);
+      assert.equal(new Color().fromBufferAttribute(edge.object.geometry.getAttribute('color'), edge.face.a).getHexString(),
+        palette.paint.slice(1), `body-colored roof edge at ${along}`);
+    }
+  } finally {
+    visual.dispose();
+  }
+  assert.throws(() => car.configure({ type: 'sunset-sedan', livery: 'waymo-blue' }), /Unknown vehicle livery/);
+});
+
 test('a car asset can swap its body, paint and livery without losing valid state on bad input', () => {
   const car = new CarAsset({ type: 'coastal-convertible', occupants: true });
   const { spec: original } = car.model;
@@ -231,25 +277,94 @@ test('a car asset can swap its body, paint and livery without losing valid state
   const waymo = car.configure({ type: 'waymo-i-pace' });
   assert.equal(waymo.spec.sensors, 'lidar-dome');
   assert.equal(waymo.spec.occupants, false);
-  assert.equal(waymo.spec.livery, 'side-band');
+  assert.equal(waymo.spec.livery, 'waymo');
   assert.throws(() => car.configure({ color: 'hot pink' }), /hex color/);
   assert.throws(() => car.configure({ type: 'twin-peaks-chopper' }), /Unknown car asset type/);
   assert.equal(car.model, waymo);
 });
 
-test('closed cars put Driver POV ahead of their opaque windshield geometry', () => {
+test('every car uses the shared translucent glass over an open windshield aperture', () => {
+  const asset = new CarAsset();
+  const visual = createCarVisual(asset);
+  try {
+    for (const type of CAR_TYPES) {
+      const { spec, meshes } = asset.configure({ type });
+      const { body } = spec;
+      const glass = meshes.find(({ name }) => name.endsWith('--glass'));
+      assert.equal(glass.color, '#73869b', type);
+      assert.equal(glass.opacity, 0.23, type);
+      visual.sync();
+      const height = (body.windows === 'cargo' ? body.heightM * 0.74
+        : body.beltM + (body.heightM - body.beltM) * 0.63) + spec.rideHeightM;
+      const front = new Raycaster(new Vector3(0, height, body.lengthM), new Vector3(0, 0, -1));
+      const [pane, ...behind] = front.intersectObject(visual.root, true);
+      assert.equal(pane?.object.material.transparent, true, type);
+      assert.equal(pane.object.material.depthWrite, false, type);
+      assert.ok(behind.every(hit => hit.object.material.transparent || hit.distance - pane.distance > 0.10), type);
+    }
+    const custom = asset.configure({ type: 'sunset-sedan', glassOpacity: 0.4, colors: { glass: '#728498' } });
+    const glass = custom.meshes.find(({ name }) => name.endsWith('--glass'));
+    assert.equal(glass.opacity, 0.4);
+    assert.equal(glass.color, '#728498');
+    assert.throws(() => asset.configure({ glassOpacity: 1.1 }), /glassOpacity/);
+  } finally {
+    visual.dispose();
+  }
+});
+
+test('I-Pace racing stripes sit on the hood and both fastback roof slopes', () => {
+  const asset = new CarAsset({ type: 'waymo-i-pace', livery: 'none', sensors: 'none' });
+  const { body, palette } = asset.model.spec;
+  const visual = createCarVisual(asset);
+  const sample = () => [0.29, 0.44, 0.86, 0.91].map(along => {
+    const above = new Vector3(0.15, 3, (along - 0.5) * body.lengthM);
+    const [hit] = new Raycaster(above, new Vector3(0, -1, 0)).intersectObject(visual.root, true);
+    const color = new Color().fromBufferAttribute(hit.object.geometry.getAttribute('color'), hit.face.a).getHexString();
+    return { height: hit.point.y, color };
+  });
+  try {
+    const unpainted = sample();
+    asset.configure({ livery: 'racing-stripes' });
+    visual.sync();
+    for (const [{ height, color }, plain] of sample().map((hit, i) => [hit, unpainted[i]])) {
+      assert.notEqual(plain.color, palette.accent.slice(1));
+      assert.equal(color, palette.accent.slice(1));
+      assert.ok(height > plain.height && height < plain.height + 0.01);
+    }
+  } finally {
+    visual.dispose();
+  }
+});
+
+test('closed cars put Driver POV ahead of opaque glass or inside a clear glazed cabin', () => {
   const asset = new CarAsset({ type: 'coastal-convertible' });
   assert.equal(carDriverEye(asset.model.spec), undefined);
   const visual = createCarVisual(asset);
   const eyes = new Set();
   try {
     for (const type of CAR_TYPES.filter(type => type !== 'coastal-convertible')) {
-      const { spec } = asset.configure({ type });
+      const { spec, meshes } = asset.configure({ type });
       const eye = carDriverEye(spec);
       eyes.add(eye.join(','));
       visual.sync();
       const ahead = new Raycaster(new Vector3(...eye), new Vector3(0, 0, 1));
-      assert.equal(ahead.intersectObject(visual.root, true).length, 0, type);
+      const visible = ahead.intersectObject(visual.root, true);
+      if (spec.body.driverEye) {
+        assert.ok(visible.length > 0, type);
+        assert.ok(visible.every(({ object }) => object.material.transparent), type);
+        for (const dx of [-0.30, 0, 0.20]) {
+          const road = new Raycaster(new Vector3(...eye), new Vector3(dx, -0.23, 1).normalize(), 0, 1.7);
+          assert.ok(road.intersectObject(visual.root, true).every(({ object }) => object.material.transparent), type);
+        }
+        const light = meshes.find(({ name }) => name.endsWith('--cabinLight'));
+        const rim = new Vector3(light.boundsMeters.max[0] - 0.009, light.centerY, light.center[1]);
+        const toLight = rim.sub(new Vector3(...eye));
+        const roof = new Raycaster(new Vector3(...eye), toLight.clone().normalize());
+        const [firstHit] = roof.intersectObject(visual.root, true);
+        assert.ok(firstHit && Math.abs(firstHit.distance - toLight.length()) < 0.01, type);
+      } else {
+        assert.equal(visible.length, 0, type);
+      }
       assert.ok(new Raycaster(new Vector3(...eye), new Vector3(0, 0, -1))
         .intersectObject(visual.root, true).length > 0, type);
     }

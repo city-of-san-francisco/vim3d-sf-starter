@@ -124,6 +124,7 @@ async function start() {
   const { root, adapter } = makeCar(rig);
   const driverCamera = adapter.getCamera('/obj/car-driver');
   const openDriverEye = driverCamera.position.toArray();
+  const defaultDriverFov = driverCamera.fov;
   const asset = new CarAsset(PLAYER_CAR);
   const car = createCarVisual(asset);
   root.add(car.root);
@@ -385,6 +386,8 @@ async function start() {
   const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
     car.sync();
     driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
+    driverCamera.fov = spec.body.driverFovy ?? defaultDriverFov;
+    driverCamera.updateProjectionMatrix();
     driverCamera.updateMatrix();
     seatCar = createCityDriveSeating(spec.body);
     if (world) chassis = seatCar(state, undefined, 0, surface);
