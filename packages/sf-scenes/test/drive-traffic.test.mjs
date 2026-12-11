@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Group } from 'three';
 import { buildDriveRoadNetwork, driveLanePose, nextDriveEdge } from '../src/drive-road-network.mjs';
 import { createDriveStreetlights, driveLampPlacements } from '../src/drive-streetlights.mjs';
-import { createDriveTraffic } from '../src/drive-traffic.mjs';
+import { createDriveTraffic, TRAFFIC_CREW_COUNT } from '../src/drive-traffic.mjs';
 import { createDriveTrafficView } from '../src/drive-traffic-view.mjs';
 import { CAR_TYPES } from '../src/vehicles/car-asset.mjs';
 
@@ -57,17 +57,21 @@ test('real elapsed time moves the same distance at two frames per second and reg
   assert.ok(Math.abs(advance(2) - advance(60)) < 1e-6);
 });
 
-test('rendering pools the fleet by car type and removes live meshes on disposal', () => {
+test('rendering prebuilds all crew batches and removes them on disposal', () => {
   const scene = new Group();
   const fleet = createDriveTrafficView(scene, { radius: 125, count: CAR_TYPES.length, seed: 12 }, () => 3);
+  const { children: batches } = scene.children[0];
+  assert.equal(batches.filter(mesh => !mesh.name.endsWith('--glass')).length, CAR_TYPES.length * TRAFFIC_CREW_COUNT);
+  assert.ok(batches.every(mesh => mesh.isInstancedMesh && mesh.count === 0));
+  const prebuilt = [...batches];
   fleet.setTiles(grid);
   fleet.update(160, 120, 0);
-  const { children: batches } = scene.children[0];
-  assert.ok(batches.length >= CAR_TYPES.length);
-  assert.ok(batches.every(mesh => mesh.isInstancedMesh && mesh.count === 1));
+  assert.deepEqual(batches, prebuilt);
+  assert.equal(batches.filter(mesh => mesh.count === 1 && !mesh.name.endsWith('--glass')).length, CAR_TYPES.length);
   fleet.update(1000, 120, 1);
   assert.ok(batches.every(mesh => mesh.count === 0));
   fleet.update(160, 120, 0);
+  assert.deepEqual(batches, prebuilt);
   assert.equal(batches.filter(mesh => mesh.count === 1 && !mesh.name.endsWith('--glass')).length, CAR_TYPES.length);
   fleet.dispose();
   assert.equal(scene.children.length, 0);

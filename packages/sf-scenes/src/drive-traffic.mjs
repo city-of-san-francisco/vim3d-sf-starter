@@ -1,6 +1,7 @@
 import { buildDriveRoadNetwork, driveLanePose, nextDriveEdge, streetRandom } from './drive-road-network.mjs';
 import { CAR_TYPES } from './vehicles/car-asset.mjs';
 
+export const TRAFFIC_CREW_COUNT = 3;
 const separation = 9;
 
 function shuffle(items, rng) {
@@ -92,7 +93,7 @@ export function createDriveTraffic({ seed, count, radius }) {
         || cars.some(car => Math.hypot(spawn.x - car.x, spawn.z - car.z) < separation)) continue;
       if (!fleet.length) fleet = shuffle([...CAR_TYPES], rng);
       cars.push({ ...spawn, type: fleet.pop(), next: nextDriveEdge(spawn.edge, network, rng),
-        pace: 0.85 + rng() * 0.3, crew: Math.floor(crewRandom() * 3) });
+        pace: 0.85 + rng() * 0.3, crew: Math.floor(crewRandom() * TRAFFIC_CREW_COUNT) });
       if (cars.length >= count) break;
     }
     return cars;
