@@ -27,6 +27,7 @@ import {
 import { highRoofVan } from './high-roof-van.mjs';
 import { buildVehicleOccupants, vehicleSeatLayout } from './vehicle-occupants.mjs';
 import { carAxles, carHalfTrack } from './car-wheel-layout.mjs';
+import { resolveCarSuspension } from './car-suspension.mjs';
 import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
 import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
@@ -135,6 +136,7 @@ export function resolveVehicleSpec(options = {}) {
     id,
     archetype: archetypeName,
     body,
+    ...(body.kind === 'car' && { suspension: resolveCarSuspension(body, options.suspension) }),
     scale,
     palette,
     glassOpacity,
@@ -476,7 +478,7 @@ function buildCar(add, spec) {
       const local = [];
       buildWheel((slot, mesh) => local.push([slot, mesh]), spec, { radius: r, width, side: s });
       const m = mat4FromTRS({ translate: [s * carHalfTrack(b, width), r, z], rotate: [0, steer, 0] });
-      for (const [slot, mesh] of local) add(slot, applyMat4(mesh, m));
+      for (const [slot, mesh] of local) add(slot, applyMat4(mesh, m), 'wheels');
     }
   }
 
@@ -645,16 +647,17 @@ export function buildVehicle(options = {}) {
   const { id, palette, position, baseY, yawDeg, scale } = spec;
 
   const buckets = new Map();
-  const add = (slot, mesh) => {
+  const add = (slot, mesh, part = 'body') => {
     if (!mesh || !mesh.indices.length) return;
-    if (!buckets.has(slot)) buckets.set(slot, []);
-    buckets.get(slot).push(mesh);
+    const key = `${part}:${slot}`;
+    if (!buckets.has(key)) buckets.set(key, { slot, part, list: [] });
+    buckets.get(key).list.push(mesh);
   };
   const { footprint } = spec.body.kind === 'bike' ? buildBike(add, spec) : buildCar(add, spec);
 
   // Grounding pass: tyres rest exactly on baseY whatever the ride height or wheel size.
   let minY = Infinity;
-  for (const list of buckets.values()) {
+  for (const { list } of buckets.values()) {
     for (const mesh of list) {
       for (let i = 1; i < mesh.positions.length; i += 3) minY = Math.min(minY, mesh.positions[i]);
     }
@@ -662,7 +665,7 @@ export function buildVehicle(options = {}) {
   if (spec.blobShadow) {
     // PS2-style baked contact shadow under the chassis.
     const ring = chamferedRectRing(footprint[0] * 1.06, footprint[1] * 1.03, 0.3);
-    add('shadow', loftPoints([ring.map(([x, z]) => [x, minY, z]), ring.map(([x, z]) => [x, minY + 0.012, z])]));
+    add('shadow', loftPoints([ring.map(([x, z]) => [x, minY, z]), ring.map(([x, z]) => [x, minY + 0.012, z])]), 'ground');
   }
 
   const worldM = mat4Multiply(
@@ -682,12 +685,13 @@ export function buildVehicle(options = {}) {
   };
 
   const meshes = [];
-  for (const [slot, list] of buckets.entries()) {
+  for (const { slot, part, list } of buckets.values()) {
     const merged = applyMat4(mergeMeshes(list), worldM);
     const boundsMeters = geometryBounds(merged);
     const [cx, cy, cz] = boundsMeters.min.map((min, i) => (min + boundsMeters.max[i]) / 2);
     meshes.push({
-      name: `${id}--${slot}`,
+      name: `${id}${part === 'body' ? '' : `-${part}`}--${slot}`,
+      part,
       geometry: merged,
       color: palette[slot] ?? CONVERTIBLE_COLORS[slot],
       ...(slot === 'glass' && { opacity: spec.glassOpacity }),

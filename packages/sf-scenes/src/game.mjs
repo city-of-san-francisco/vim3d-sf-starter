@@ -203,6 +203,8 @@ async function start() {
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
     if (world) chassis = seatCar(state, undefined, 0, surface);
+    car.resetSuspension();
+    car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
     pressed.clear();
     drawCar();
   }
@@ -219,6 +221,8 @@ async function start() {
         world.update(x, z);
         chassis = seatCar(state, undefined, 0, surface);
       }
+      car.resetSuspension();
+      car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
       drawCar();
     } else {
       const altitude = Math.max(groundY + 70, 80);
@@ -265,7 +269,8 @@ async function start() {
         state.y = surface(state.x, state.z) ?? state.y;
         chassis = seatCar(state, chassis, elapsed, surface);
       }
-      if (streaming?.traffic || moving || (chassis && (previous.y !== chassis.y
+      const suspensionMoved = car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, elapsed);
+      if (streaming?.traffic || moving || suspensionMoved || (chassis && (previous.y !== chassis.y
         || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
@@ -400,6 +405,7 @@ async function start() {
     driverCamera.updateMatrix();
     seatCar = createCityDriveSeating(spec.body);
     if (world) chassis = seatCar(state, undefined, 0, surface);
+    car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
     drawCar();
   }, signal);
   const point = new Vector3(), direction = new Vector3();
