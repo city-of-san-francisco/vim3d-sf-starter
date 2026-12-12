@@ -673,7 +673,7 @@ async function start() {
       } else if (action === 'toggle-car-light' && payloadValue) {
         carLights.toggle(payloadValue);
       } else if (action === 'toggle-lasers') {
-        if (laserRack?.available) laserRack.toggle();
+        if (!laserRackRow.hidden) laserRack.toggle();
         else notice('Get in the Illuminate Sprinter to use its laser rack.', 2500);
       }
     },
