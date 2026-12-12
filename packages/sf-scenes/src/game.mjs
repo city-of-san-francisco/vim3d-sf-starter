@@ -18,6 +18,7 @@ import {
   seatCityDrive,
 } from './driving.mjs';
 import { createFogStage, fogRequested, mountFogDrive } from './game-fog.mjs';
+import { advanceJump, jumpCharge, jumpTilt, jumpTricks, launchJump } from './game-jump.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { mountGamePalette, paletteShortcutLabel } from './game-palette.jsx';
 import { citySurface } from './game-surface.mjs';
@@ -46,6 +47,9 @@ const tuningReset = document.querySelector('#tuning-reset');
 const paletteRoot = document.querySelector('#palette-root');
 const message = document.querySelector('#message');
 const speed = document.querySelector('#speed');
+const jumpHud = document.querySelector('#jump');
+const chargeBar = jumpHud.querySelector('progress');
+const jumpStatus = jumpHud.querySelector('span');
 const help = document.querySelector('#help');
 const tiles = document.querySelector('#tiles');
 const carLightsRow = document.querySelector('#car-lights');
@@ -145,9 +149,11 @@ async function start() {
   const asset = new CarAsset({ ...PLAYER_CAR, occupants: false }, { doors: true });
   const car = createCarVisual(asset);
   root.add(car.root);
+  const exteriorRig = new Group();
+  for (const id of ['chase', 'side', 'overhead']) exteriorRig.add(adapter.getCamera(`/obj/car-${id}`));
   let seatCar = seatCityDrive;
   let lastTrafficFrame;
-  player.adapter.scene.add(root);
+  player.adapter.scene.add(root, exteriorRig);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
   const fog = stage ? await mountFogDrive(player, stage, {
     streaming, notice: text => notice(String(text)), onProgress: text => notice(text),
@@ -203,6 +209,7 @@ async function start() {
   }
 
   let state, request, last, chassis, walker, transition, autopilot;
+  let chargeStarted, chargeReleased, jump;
   let role = 'driver';
   const inGame = () => ride.value === 'coastal-convertible';
   const parked = [];
@@ -212,15 +219,37 @@ async function start() {
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
-    KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake',
+    KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
     ShiftLeft: 'run', ShiftRight: 'run',
   };
   for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
 
+  function clearDriveInput() {
+    pressed.clear();
+    chargeStarted = chargeReleased = undefined;
+  }
+
+  function groundPose(pose) {
+    const y = surface(pose.x, pose.z);
+    if (y === undefined) return undefined;
+    return { ...(world ? seatCar({ ...pose, y }, undefined, 0, surface) : { y, pitch: 0, roll: 0 }), surfaceY: y };
+  }
+
+  function updateJumpHud(charge) {
+    jumpHud.hidden = chargeStarted === undefined && !jump;
+    chargeBar.hidden = Boolean(jump);
+    chargeBar.value = charge;
+    jumpStatus.textContent = jump ? jumpTricks(jump) || 'Airborne · arrows flip' : 'Jump charge';
+  }
+
   function positionCar() {
-    root.position.set(state.x, chassis?.y ?? state.y, state.z);
-    root.rotation.set(chassis?.pitch ?? 0, state.yaw, chassis?.roll ?? 0, 'YXZ');
+    const { pitch, roll } = jump ? jumpTilt(jump) : chassis ?? { pitch: 0, roll: 0 };
+    root.position.set(state.x, jump?.y ?? chassis?.y ?? state.y, state.z);
+    root.rotation.set(pitch, state.yaw, roll, 'YXZ');
     root.updateMatrixWorld(true);
+    exteriorRig.position.copy(root.position);
+    exteriorRig.rotation.set(chassis?.pitch ?? 0, state.yaw, chassis?.roll ?? 0, 'YXZ');
+    exteriorRig.updateMatrixWorld(true);
     speed.value = Math.round(Math.abs(state.speed) * 2.23694);
   }
 
@@ -288,8 +317,8 @@ async function start() {
     onFoot.root.position.set(outside ? outside.x + (tmp.x - outside.x) * progress : tmp.x,
       outside ? outside.y + (tmp.y - outside.y) * progress + hop : tmp.y,
       outside ? outside.z + (tmp.z - outside.z) * progress : tmp.z);
-    onFoot.root.rotation.y = state.yaw + (seat.yawDeg ?? 0) * Math.PI / 180
-      - (1 - progress) * asset.model.doors[side].side * Math.PI / 2;
+    onFoot.root.rotation.set(jump ? root.rotation.x : 0, state.yaw + (seat.yawDeg ?? 0) * Math.PI / 180
+      - (1 - progress) * asset.model.doors[side].side * Math.PI / 2, jump ? root.rotation.z : 0, 'YXZ');
     onFoot.root.scale.y = 1 + (scale - 1) * progress;
     onFoot.root.visible = inGame() && (Boolean(transition) || role !== 'passenger' && !['driver', 'hood'].includes(camera.value));
   }
@@ -322,7 +351,7 @@ async function start() {
   }
 
   function interact() {
-    if (transition) return;
+    if (transition || jump) return;
     const entering = role === 'walking';
     let side, point, record = state;
     if (entering) {
@@ -345,7 +374,7 @@ async function start() {
     }
     const outside = { ...point, yaw: state.yaw, travel: 0 };
     state.speed = state.steering = 0;
-    pressed.clear();
+    clearDriveInput();
     transition = { entering, side, outside, elapsed: 0, record, start: entering ? walker : outside };
     if (!entering) onFoot.follow(outside);
     player.setViewCamera(onFoot.camera);
@@ -394,7 +423,8 @@ async function start() {
     if (world) chassis = seatCar(state, undefined, 0, surface);
     car.resetSuspension();
     car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
-    pressed.clear();
+    clearDriveInput();
+    jump = undefined;
     autopilot = undefined;
     role = 'driver';
     refreshRole();
@@ -406,7 +436,7 @@ async function start() {
     const { x, z, yaw = 0 } = destination.scene;
     const groundY = surface(x, z) ?? 0;
     minimap.resetTrail();
-    pressed.clear();
+    clearDriveInput();
     if (inGame()) {
       abortTransition();
       if (role === 'walking') {
@@ -418,6 +448,8 @@ async function start() {
         return;
       }
       state = { x, y: groundY, z, yaw, speed: 0, steering: 0 };
+      jump = undefined;
+      updateJumpHud(0);
       if (role === 'passenger') autopilot = world?.createAutopilot(state, surface);
       if (world) {
         world.update(x, z);
@@ -474,6 +506,9 @@ async function start() {
     last = now;
     const held = action => [...pressed].some(code => motion[code] === action);
     if (!document.hidden) {
+      const charge = chargeStarted === undefined ? 0 : jumpCharge(((chargeReleased ?? now) - chargeStarted) / 1000);
+      const jumping = Boolean(jump) || chargeStarted !== undefined || !jumpHud.hidden;
+      let landed = false;
       const moving = pressed.size || state.speed || state.steering;
       if (transition) {
         transition.elapsed += Math.min(DOOR_SECONDS / 2, frameSeconds);
@@ -485,19 +520,38 @@ async function start() {
         }, elapsed, walkingSurface);
       } else if (role === 'passenger') {
         state = autopilot ? autopilot(state, elapsed) : advanceFixedWaymo(state, elapsed, fixedRoad);
+      } else if (jump) {
+        const frame = advanceJump(state, jump, {
+          pitch: Number(pressed.has('ArrowUp')) - Number(pressed.has('ArrowDown')),
+          roll: Number(pressed.has('ArrowRight')) - Number(pressed.has('ArrowLeft')),
+        }, elapsed, groundPose);
+        state = frame.state;
+        if (frame.landed) {
+          const tricks = jumpTricks(frame.jump);
+          if (tricks) notice(tricks, 1800);
+          chassis = world ? frame.ground : undefined;
+          jump = undefined;
+          landed = true;
+        } else jump = frame.jump;
+      } else if (chargeReleased !== undefined) {
+        jump = launchJump({ ...(chassis ?? { y: state.y, pitch: 0, roll: 0 }), surfaceY: state.y }, charge);
+        state = { ...state, steering: 0 };
+        chargeStarted = chargeReleased = undefined;
+        car.resetSuspension();
       } else if (moving) {
         state = advanceDrive(state, {
           throttle: Number(held('forward')) - Number(held('reverse')),
           steer: Number(held('left')) - Number(held('right')),
-          brake: held('brake'),
         }, elapsed, surface, driveParams);
       }
       const previous = chassis;
-      if (world) {
+      if (world && !jump && !landed) {
         state.y = surface(state.x, state.z) ?? state.y;
         chassis = seatCar(state, chassis, elapsed, surface);
       }
       const suspensionMoved = car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, elapsed);
+      if (chargeStarted !== undefined) car.body.position.y -= 0.09 * charge;
+      if (jumping) updateJumpHud(charge);
       if (transition) {
         const { side, outside, entering, elapsed: time, start } = transition;
         const frame = doorTransition(time, entering);
@@ -514,7 +568,7 @@ async function start() {
         drawWalker(elapsed);
         updatePrompt();
         player.redraw();
-      } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved
+      } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved || jumping
         || (chassis && (previous?.y !== chassis.y || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
@@ -523,7 +577,7 @@ async function start() {
   function drawWalker(elapsed) {
     onFoot.root.visible = true;
     onFoot.root.position.set(walker.x, walker.y, walker.z);
-    onFoot.root.rotation.y = walker.yaw;
+    onFoot.root.rotation.set(0, walker.yaw, 0);
     onFoot.root.scale.y = 1;
     onFoot.draw(walker.gait ?? 'idle', walker.travel);
     onFoot.follow(walker, elapsed);
@@ -550,13 +604,14 @@ async function start() {
     carLightsRow.hidden = !driving;
     laserRackRow.hidden = !driving || !laserRack?.available;
     document.querySelector('#speedometer').hidden = !game || walking;
+    if (!driving) jumpHud.hidden = true;
     cabin.show(game && !transition && role !== 'walking' && asset.model.spec.archetype === WAYMO ? role : '',
       carLights.levels.interior);
     help.textContent = !game ? `WASD flies · Drag to orbit · Scroll to zoom · ${shortcutText} teleport`
       : transition ? (transition.entering ? 'Getting in…' : 'Getting out…')
       : walking ? 'W/S walk · A/D turn · Shift runs · E enters a nearby car'
       : role === 'passenger' ? 'Waymo drives · F takes the wheel · E exits'
-      : `WASD or arrows · Space brakes · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`
+      : `WASD or arrows · Hold Space, release to jump · Arrows flip in air · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`
         + (laserRack?.available ? ' · X lasers · G look · T aim' : '');
     updatePrompt();
   }
@@ -568,7 +623,7 @@ async function start() {
     if (drift !== undefined) cancelAnimationFrame(drift);
     request = drift = undefined;
     last = undefined;
-    pressed.clear();
+    clearDriveInput();
     controls.setEnabled(!game && !paletteOpen);
     root.visible = game;
     if (game) {
@@ -623,7 +678,7 @@ async function start() {
     },
     onOpenChange(isOpen) {
       paletteOpen = isOpen;
-      pressed.clear();
+      clearDriveInput();
       controls.setEnabled(!inGame() && !isOpen);
     },
   });
@@ -659,7 +714,10 @@ async function start() {
   addEventListener('keydown', event => {
     if (paletteOpen || ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
       || event.target.closest?.('select, button, input, textarea')) return;
-    if (motion[event.code]) {
+    if (event.code === 'Space' && role === 'driver' && !transition) {
+      event.preventDefault();
+      if (!event.repeat && !jump && chargeStarted === undefined) chargeStarted = performance.now();
+    } else if (motion[event.code]) {
       event.preventDefault();
       pressed.add(event.code);
     } else if (event.code === 'KeyE' && !event.repeat) {
@@ -673,13 +731,16 @@ async function start() {
       resetCar();
     }
   }, { signal });
-  addEventListener('keyup', event => pressed.delete(event.code), { signal });
-  addEventListener('blur', () => pressed.clear(), { signal });
+  addEventListener('keyup', event => {
+    pressed.delete(event.code);
+    if (event.code === 'Space' && chargeStarted !== undefined) chargeReleased = performance.now();
+  }, { signal });
+  addEventListener('blur', clearDriveInput, { signal });
   document.addEventListener('visibilitychange', () => {
     last = undefined;
     lastTrafficFrame = undefined;
     fog?.pause();
-    pressed.clear();
+    clearDriveInput();
   }, { signal });
   addEventListener('resize', resize, { signal });
   ride.addEventListener('change', () => {
@@ -756,11 +817,13 @@ async function start() {
   resize();
   changeMode();
   if (!route.bridge && !world) player.addRenderHook({ beforeRender() {
-    if (!state || !root.visible || state.speed) return;
+    if (!state || !root.visible || state.speed || jump) return;
     const y = surface(state.x, state.z);
     if (y === undefined || y === state.y) return;
     root.position.y = state.y = y;
     root.updateMatrixWorld(true);
+    exteriorRig.position.y = y;
+    exteriorRig.updateMatrixWorld(true);
   } });
   const detachTiles = attachTileBuilders(player, scene, builders, { signal, onError: error => notice(String(error)) });
   addEventListener('pagehide', event => {
