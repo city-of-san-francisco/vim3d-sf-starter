@@ -22,6 +22,8 @@
     "@vim3d/geojson": "0.10.0",
     "@vim3d/threejs": "0.20.0",
     "@vim3d/tiles": "0.9.0",
+    "@wavegrid/animations": "1.5.0",
+    "@wavegrid/layout": "1.8.0",
     "cmdk": "^1.1.1",
     "esbuild": "0.25.12",
     "react": "^19.3.1",

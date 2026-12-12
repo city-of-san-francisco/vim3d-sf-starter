@@ -33,6 +33,7 @@ import { SENSOR_RIGS } from './sensors.mjs';
 import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
 import { buildDelorean } from './delorean.mjs';
 import { carDoorLayout, partitionCarDoors } from './car-doors.mjs';
+import { buildLaserRack } from './laser-rack.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -57,6 +58,8 @@ const MATERIAL_FINISH = {
   interior: { roughness: 0.94 },
   sign: { roughness: 0.7 },
   shadow: { roughness: 1 },
+  laserHousing: { roughness: 0.7, metalness: 0.2 },
+  laserLens: { roughness: 0.5, metalness: 0.4 },
 };
 
 const BODY_DIMENSIONS = ['lengthM', 'widthM', 'heightM', 'wheelbaseM', 'wheelRadiusM', 'wheelWidthM', 'clearanceM'];
@@ -102,6 +105,7 @@ export function resolveVehicleSpec(options = {}) {
   const livery = options.livery ?? preset.livery;
   const variant = LIVERY_VARIANTS[archetypeName]?.[livery];
   const palette = { vinyl: '#e6dfcf', sensorShell: '#c7cfd1', sensorLens: '#263741', badge: '#32a5dd', glass: '#73869b',
+    laserHousing: '#121417', laserLens: '#1d2c36',
     ...PALETTES['fog-sedan'], ...(body.cabin?.fastback ? PALETTES['waymo-pearl'] : {}),
     ...(body.fascia === 'delorean' && {
       seat: PALETTES['delorean-stainless'].seat, seatLight: PALETTES['delorean-stainless'].seatLight,
@@ -582,6 +586,10 @@ function buildCar(add, spec) {
     add('trim', box(0.5, 0.03, 0.2, [0, top + 0.015, roofZ + 0.1]));
     add('sign', box(0.44, 0.14, 0.15, [0, top + 0.1, roofZ + 0.1]));
     add('accent', box(0.3, 0.05, 0.16, [0, top + 0.1, roofZ + 0.1]));
+  } else if (spec.roof === 'laser-rack') {
+    const span = zf1 - zr1;
+    return { footprint: [halfW, L / 2], laserRack: buildLaserRack(add,
+      { top, halfWidth: tx, centerZ: roofZ + span * 0.18, length: span }, { box }) };
   } else if (spec.roof === 'rack') {
     const span = (zf1 - zr1) * 0.72;
     for (const s of [-1, 1]) add('trim', box(0.035, 0.035, span, [s * tx * 0.86, top + 0.1, roofZ]));
@@ -694,7 +702,7 @@ export function buildVehicle(options = {}) {
       for (const [piece, geometry] of partitionCarDoors(mesh, spec, doorLayout)) bucket(slot, geometry, piece);
     } else bucket(slot, mesh, part);
   };
-  const { footprint } = spec.body.kind === 'bike' ? buildBike(add, spec) : buildCar(add, spec);
+  const { footprint, laserRack } = spec.body.kind === 'bike' ? buildBike(add, spec) : buildCar(add, spec);
 
   // Grounding pass: tyres rest exactly on baseY whatever the ride height or wheel size.
   let minY = Infinity;
@@ -751,7 +759,11 @@ export function buildVehicle(options = {}) {
     return [name, { ...door, hinge: [x * scale, baseY + (y - minY) * scale, z * scale],
       centerZ: (z + door.rear) * scale / 2 }];
   }));
-  return { id, spec, meshes, occupants: cabin.occupants, stats: vehicleStats(meshes), ...(doors && { doors }) };
+  const rack = laserRack && { ...laserRack, mounts: laserRack.mounts.map(mount => ({
+    ...mount, position: applyMat4({ positions: mount.position, indices: [] }, worldM).positions,
+  })) };
+  return { id, spec, meshes, occupants: cabin.occupants, stats: vehicleStats(meshes), ...(doors && { doors }),
+    ...(rack && { laserRack: rack }) };
 }
 
 export function vehicleStats(meshes) {

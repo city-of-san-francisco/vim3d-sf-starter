@@ -119,6 +119,12 @@ export const PALETTES = {
     light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#4a4a4e',
     sign: '#f0e3a0', shadow: '#1d1d21',
   },
+  'illuminate-gray': {
+    paint: '#8b9196', paintShade: '#61676c', accent: '#2c3034', trim: '#1d2023',
+    chrome: '#a9adb2', tire: '#19191c', hub: '#8a8e93', whitewall: '#d9d4c7',
+    light: '#f0e9c4', tail: '#a8261f', signal: '#d98628', plate: '#e3dfd2', interior: '#3b3d41',
+    sign: '#f0e3a0', shadow: '#1d1d21',
+  },
   'bayshore-muscle': {
     paint: '#c2481f', paintShade: '#85300f', accent: '#1e1d1f', trim: '#222225',
     chrome: '#b4b7bb', tire: '#161618', hub: '#8d9197', whitewall: '#d9d4c7',
@@ -173,7 +179,7 @@ export const LIVERY_VARIANTS = {
     'waymo-blue': { sensorShell: '#274677', sensorLens: '#478dd1' },
   },
 };
-export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl'];
+export const ROOF_STYLES = ['none', 'taxi-sign', 'rack', 'vinyl', 'laser-rack'];
 export const SPOILER_STYLES = ['none', 'ducktail', 'wing'];
 
 export const ARCHETYPES = {
@@ -208,6 +214,10 @@ export const ARCHETYPES = {
   'high-roof-cargo-van': {
     body: 'high-roof-cargo-van', palette: 'fog-sedan', wheels: 'steel', livery: 'two-tone',
     roof: 'rack', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
+  },
+  'illuminate-sprinter': {
+    body: 'high-roof-cargo-van', palette: 'illuminate-gray', wheels: 'steel', livery: 'none',
+    roof: 'laser-rack', spoiler: 'none', hoodScoop: false, rideHeightM: 0,
   },
   'twin-peaks-chopper': {
     body: 'motorcycle', palette: 'twin-peaks-chopper', wheels: 'wire', livery: 'pinstripe',
