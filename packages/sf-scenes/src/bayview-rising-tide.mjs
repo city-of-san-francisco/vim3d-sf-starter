@@ -25,6 +25,10 @@ const fallbackTerrain = {
     17, 8, 6, -4,
   ] },
 };
+const flatTerrain = {
+  ...fallbackTerrain,
+  grid: { ...fallbackTerrain.grid, heights: fallbackTerrain.grid.heights.map(() => 0) },
+};
 const node = (name, type, values = {}) => ({
   name, type, props: Object.entries(values).map(([name, value]) => ({ name, value })),
 });
@@ -73,7 +77,7 @@ export async function buildBayviewRisingTide(options = {}) {
     edges: [...graph.edges, edge('terrain', 'layer', 'district', 'layers'),
       edge('treatment-plant', 'layer', 'district', 'layers')],
   };
-  const dem = offline || flat ? fallbackTerrain : await createDemLoader(fetchTile)({ bbox, origin, zoom: 14, spacingM: 8 })
+  const dem = flat ? flatTerrain : offline ? fallbackTerrain : await createDemLoader(fetchTile)({ bbox, origin, zoom: 14, spacingM: 8 })
     .catch(error => {
       if (fetchTile) throw error;
       console.warn(`${bayviewRisingTideName}: terrain unavailable; using schematic terrain (${error.message})`);
