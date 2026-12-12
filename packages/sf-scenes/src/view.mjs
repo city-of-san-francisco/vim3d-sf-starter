@@ -34,6 +34,7 @@ if ((!city || !values.game) && (values.radius !== undefined || values.flat
 }
 if (values.fog && (!city || !values.game)) throw new Error(`--fog requires ${cityDriveName} --game`);
 if (values.fog && values.flat) throw new Error('--fog draws the real terrain; leave off --flat');
+if (values.fog && values['no-streetlights']) throw new Error('--fog lights the streets with its own lamps; leave off --no-streetlights');
 if (values.time !== undefined && !values.game) throw new Error('--time requires --game');
 if (values.time !== undefined && parseClock(values.time) === undefined) throw new Error('Expected --time as HH:MM (24-hour)');
 const traffic = Number(values.traffic ?? 24);

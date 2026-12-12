@@ -195,7 +195,8 @@ pnpm run view dist/sf-city-drive.vim3d --game --fog
 The car, cameras, traffic, minimap, palette and Mode menu are the game's; the sky, Karl the Fog, the swelling sea,
 light shafts, bloom and grading, and the explorer's ground, facades, row houses, trees, lamps and far city are the
 explorer's. It starts at sunset unless `--time` says otherwise, and the **Time** control moves the sun, the fog and the
-lamps together. `?renderer=fog` or `?renderer=plain` in the address switches renderer without restarting the viewer.
+lamps together. `?renderer=fog` or `?renderer=plain` in the address switches renderer without restarting the viewer. The fog world has
+real terrain and its own lamps, so `--flat` and `--no-streetlights` keep the plain renderer.
 The glue is [`game-fog.mjs`](packages/sf-scenes/src/game-fog.mjs); the city both modes mount is
 [`explore/fog-city.mjs`](packages/sf-scenes/src/explore/fog-city.mjs).
 

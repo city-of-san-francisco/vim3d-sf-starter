@@ -17,12 +17,15 @@ const SKY_JUMP_MS = 20 * 60_000;
 /** The longest step the fog and the sea take in one frame, so a stalled tab does not lurch on its return. */
 const MAX_STEP_S = 0.1;
 
-/** Whether the game draws through Fly for Fog: the viewer's choice in `/game.json`, unless the address says otherwise. */
+/**
+ * Whether the game draws through Fly for Fog: the viewer's choice in `/game.json`, unless the address says otherwise. Only
+ * the city drive over real terrain with its street lamps has the fog world to draw: it has no flat ground or dark streets.
+ */
 export function fogRequested(setup, search = '') {
+  const { route, streaming } = setup ?? {};
+  if (!route?.city || streaming?.flat || streaming?.streetlights === false) return false;
   const choice = new URLSearchParams(search).get('renderer');
-  if (choice === 'fog') return Boolean(setup?.route?.city);
-  if (choice === 'plain') return false;
-  return setup?.renderer === 'fog' && Boolean(setup?.route?.city);
+  return choice === 'fog' || (choice !== 'plain' && setup.renderer === 'fog');
 }
 
 /** The sun's direction (x east, y up, z south) and the solar hour the fog follows, at `epochMs` over the city. */

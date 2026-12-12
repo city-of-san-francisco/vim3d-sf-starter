@@ -17,6 +17,14 @@ test('only the city drive has the fog world to draw', () => {
   assert.equal(fogRequested(bridge, '?renderer=fog'), false);
 });
 
+test('a flat or unlit city drive keeps the plain renderer', () => {
+  for (const streaming of [{ flat: true }, { streetlights: false }]) {
+    assert.equal(fogRequested({ ...city, streaming, renderer: 'fog' }), false);
+    assert.equal(fogRequested({ ...city, streaming }, '?renderer=fog'), false);
+  }
+  assert.equal(fogRequested({ ...city, streaming: { flat: false, streetlights: true } }, '?renderer=fog'), true);
+});
+
 test('the sun follows the game clock over the city', () => {
   const noon = fogSun(Date.parse('2026-07-25T13:15:00-07:00'));
   const dusk = fogSun(Date.parse('2026-07-25T20:20:00-07:00'));
