@@ -162,6 +162,8 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  // Beams fly miles past the streamed tiles, so they trace the horizon terrain there too.
+  const beamSurface = fog ? surface : world?.groundAt ?? surface;
   const fixedRoad = !world && !route.bridge ? citySurface(player.adapter, { roadOnly: true }) : surface;
   const walkingSurface = route.bridge ? bridgeWalkingSurface(route.bridge) : surface;
   const onFoot = createOnFootView(player.adapter.scene, walkingSurface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
@@ -781,7 +783,7 @@ async function start() {
       active.updateProjectionMatrix();
     }
     const actor = root.visible ? role === 'walking' && !transition ? walker : state : undefined;
-    laserRack.frame({ body: car.body, camera: active, surface, pixelHeight: renderer.domElement.height,
+    laserRack.frame({ body: car.body, camera: active, surface: beamSurface, pixelHeight: renderer.domElement.height,
       visible: root.visible });
     if (fog) {
       fog.frame(active, {
