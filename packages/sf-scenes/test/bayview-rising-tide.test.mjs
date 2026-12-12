@@ -29,10 +29,10 @@ test('the tide drives water, depth colour, staged warning lights and waterline c
   assert.deepEqual(tileBuilders.bindings(compiled), []);
   const scene = value(fromStorageGraph(JSON.parse(JSON.stringify(toStorageGraph(compiled))), { contexts }));
   for (const [frame, depth, color, flynn, booster] of [
-    [240, 6, [0.31, 0.035, 0.39], 1500, 1800],
-    [0, 0, [0.02, 0.14, 0.50], 0, 0],
-    [120, 3, [0.02, 0.48, 0.50], 1500, 0],
-    [300, 6, [0.31, 0.035, 0.39], 1500, 1800],
+    [240, 6, [0.008, 0.075, 0.24, 0.48], 1500, 1800],
+    [0, 0, [0.02, 0.14, 0.50, 0.88], 0, 0],
+    [120, 3, [0.02, 0.48, 0.50, 0.68], 1500, 0],
+    [300, 6, [0.008, 0.075, 0.24, 0.48], 1500, 1800],
   ]) {
     const snapshot = value(evaluateFrame(scene, frame));
     const object = id => snapshot.objects.find(({ path }) => path === `/obj/${id}`);
@@ -63,7 +63,9 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   const standard = value(evaluateFrame(standardScene, 120));
   const ps2 = value(evaluateFrame(ps2Scene, 120));
   assert.equal(standard.displayTransform, 'agx');
-  assert.deepEqual(standardScene.view.backgroundColor, [0.027, 0.04, 0.065]);
+  assert.equal(standard.world.sky, true);
+  assert.ok(standard.objects.find(({ path }) => path === '/obj/sunset')?.proceduralGeometry.colors.length);
+  assert.ok(!ps2.objects.some(({ path }) => path === '/obj/sunset'));
   assert.equal(ps2.displayTransform, 'standard');
   assert.equal(ps2.world.sky, false);
   assert.equal(ps2.world.skyLighting, false);

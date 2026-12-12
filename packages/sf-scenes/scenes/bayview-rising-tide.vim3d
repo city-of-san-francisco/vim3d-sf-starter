@@ -3,13 +3,12 @@ vim3d 2
 # Schematic station models and elevations, not a flood forecast.
 world origin 37.74605 -122.3896 0
 world timezone America/Los_Angeles
-world datetime 2026-08-18T17:30:00-07:00
-world sky off
+world datetime 2026-08-18T18:15:00-07:00
+world sky on
 world sun on
 world sky lighting off
-world sky intensity 0.8
-world sun intensity 1.35
-view bgcolor 0.027 0.04 0.065
+world sky intensity 1.05
+world sun intensity 1.2
 view transform agx
 
 # One clock, in metres above the demo datum; keep high tide after 8 seconds.
@@ -18,24 +17,27 @@ name tide
 expr /ch/tide/value "fit($T, 0, 8, 0, 6)"
 range /ch/tide/value 0 6
 
-# Colour vs depth over the zero-metre datum: blue, turquoise, then violet.
+# Colour vs depth over the zero-metre datum: blue, turquoise, then deep bay blue.
 node /ch/depth-red ch:ramp
-set stops [{"pos":0,"value":0.02},{"pos":0.5,"value":0.02},{"pos":1,"value":0.31}]
+set stops [{"pos":0,"value":0.02},{"pos":0.5,"value":0.02},{"pos":1,"value":0.008}]
 node /ch/depth-green ch:ramp
-set stops [{"pos":0,"value":0.14},{"pos":0.5,"value":0.48},{"pos":1,"value":0.035}]
+set stops [{"pos":0,"value":0.14},{"pos":0.5,"value":0.48},{"pos":1,"value":0.075}]
 node /ch/depth-blue ch:ramp
-set stops [{"pos":0,"value":0.50},{"pos":0.5,"value":0.50},{"pos":1,"value":0.39}]
+set stops [{"pos":0,"value":0.50},{"pos":0.5,"value":0.50},{"pos":1,"value":0.24}]
 
 add cube
 name water
 position -610 0 -550
 scale 124 0.04 118
-diffuse 0.02 0.14 0.50 0.94
-roughness 0.29
+diffuse 0.02 0.14 0.50 0.88
+roughness 0.64
+specular 0.16 0.16 0.16 1
+ior 1.33
 expr /obj/water/ty "ch('/ch/tide') - 0.4"
 expr /obj/water/diffr "chramp('/ch/depth-red', ch('/ch/tide') / 6)"
 expr /obj/water/diffg "chramp('/ch/depth-green', ch('/ch/tide') / 6)"
 expr /obj/water/diffb "chramp('/ch/depth-blue', ch('/ch/tide') / 6)"
+expr /obj/water/diffa "fit(ch('/ch/tide'), 0, 6, 0.88, 0.48)"
 
 define box ID X Y Z SX SY SZ R G B
 add cube
@@ -108,11 +110,11 @@ ref water ty booster-waterline ty 1 1 0.4
 
 s Cam0
 name overview
-position 430 365 -426
+position 430 248 -426
 camera lookat -55 2 27
 fovy 43
 znear 0.5
-zfar 1600
+zfar 2600
 
 add camera
 name flynn-waterline-camera
