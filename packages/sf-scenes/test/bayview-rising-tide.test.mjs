@@ -118,15 +118,17 @@ test('the optional DataSF context streams streets and buildings on the Terrarium
   const flatGroup = await flatBinding.build({ features: [feature] }, {
     origin: flatBinding.config.origin, props: flatBinding.props,
   });
-  closeTo(new Box3().setFromObject(flatGroup.getObjectByName('building-upland-example--facade')).min.y, 0);
+  closeTo(new Box3().setFromObject(flatGroup.getObjectByName('building-upland-example--facade')).min.y, -0.5);
 
   const flatBaked = await compile({ ...flatOptions, bakeLive: true, fetchPage: async url => Response.json({
     type: 'FeatureCollection', features: new URL(url).pathname === '/resource/ynuv-fyni.geojson' ? [feature] : [],
   }) });
   assert.equal(tileBuilders.bindings(flatBaked).length, 0);
-  const flatFrame = value(evaluateFrame(flatBaked, 120));
+  const flatFrame = value(evaluateFrame(flatBaked, 0));
   const flatTerrain = flatFrame.objects.find(({ path }) => path === '/obj/district-ground').proceduralGeometry;
-  assert.ok(flatTerrain.positions.filter((_, i) => i % 3 === 1).every(height => height === 0));
+  const lowWater = flatFrame.objects.find(({ path }) => path === '/obj/water');
+  const groundHeights = flatTerrain.positions.filter((_, i) => i % 3 === 1);
+  assert.ok(groundHeights.every(height => height === -0.5 && height < lowWater.worldMatrix[13]));
   const flatFacade = flatFrame.objects.find(({ path }) => path === '/obj/building-upland-example--facade');
-  closeTo(flatFacade.proceduralGeometry.base + flatFacade.worldMatrix[13], 0);
+  closeTo(flatFacade.proceduralGeometry.base + flatFacade.worldMatrix[13], -0.5);
 });

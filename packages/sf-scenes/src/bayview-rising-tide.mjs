@@ -27,7 +27,7 @@ const fallbackTerrain = {
 };
 const flatTerrain = {
   ...fallbackTerrain,
-  grid: { ...fallbackTerrain.grid, heights: fallbackTerrain.grid.heights.map(() => 0) },
+  grid: { ...fallbackTerrain.grid, heights: fallbackTerrain.grid.heights.map(() => -0.5) },
 };
 const node = (name, type, values = {}) => ({
   name, type, props: Object.entries(values).map(([name, value]) => ({ name, value })),
