@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Gate · Fog &amp; Tide</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #17282f; }
+  main { display: grid; min-height: 100svh; grid-template-rows: minmax(14rem, 1fr) auto; }
+  .viewport { position: relative; }
+  canvas { position: absolute; display: block; width: 100%; height: 100%; }
+  section { padding: 1rem clamp(1rem, 5vw, 5rem) 1.4rem; background: #10232b; }
+  h1, p { margin: 0 0 .45rem; }
+  p, .ends { color: #c1d3d8; }
+  .dial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; align-items: center; margin-top: .9rem; }
+  button { padding: .5rem .85rem; border: 1px solid #63838b; border-radius: .35rem; background: #1d3842; }
+  .readout, .ends { display: flex; justify-content: space-between; gap: .5rem; }
+  input { width: 100%; margin: .35rem 0; accent-color: #ff9168; }
+  output { font-variant-numeric: tabular-nums; }
+  #status { color: #ffbca2; margin-top: .6rem; }
+</style>
+<main>
+  <div class="viewport"><canvas aria-label="A stylized Golden Gate Bridge, fog bank and sailboat"></canvas></div>
+  <section aria-labelledby="title">
+    <h1 id="title">Golden Gate · Fog &amp; Tide</h1>
+    <p>Roll the fog into the bay and watch the bridge lights, sailboat and camera follow the same weather clock.</p>
+    <div class="dial">
+      <button type="button" disabled>Play</button>
+      <div>
+        <div class="readout"><label for="weather">Weather clock</label><output for="weather">0%</output></div>
+        <input type="range" id="weather" min="0" max="360" value="0" disabled>
+        <div class="ends"><span>Clear day</span><span>Karl the Fog</span></div>
+      </div>
+    </div>
+    <p id="status" role="alert" hidden></p>
+  </section>
+</main>
+<script type="module" src="./demo.js"></script>
+</html>
