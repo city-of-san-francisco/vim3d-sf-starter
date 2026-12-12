@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { ps2Sunset } from '../src/ps2-style.mjs';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
+
+const name = 'bay-bridge-cable-wave';
 
 function resultValue(result) {
   assert.equal(result.diagnostics, undefined, JSON.stringify(result.diagnostics));
@@ -15,7 +18,6 @@ function assertRgb(actual, expected, label) {
 }
 
 test('one channel sends the emissive crest eastward across the western crossing', async () => {
-  const name = 'bay-bridge-cable-wave';
   const entry = (await sceneEntries()).get(name);
   const text = await buildScene(name, entry, { offline: true });
   const scene = resultValue(compileScene({ path: `${name}.vim3d`, text }));
@@ -36,5 +38,21 @@ test('one channel sends the emissive crest eastward across the western crossing'
   const start = sample(0);
   for (const [i, { material }] of sample(192).entries()) {
     assertRgb(material.emission, start[i].material.emission.slice(0, 3), `one period later, hanger ${i}`);
+  }
+});
+
+test('the PS2 switch applies the sunset display style without changing the cable-light wave', async () => {
+  const entry = (await sceneEntries()).get(name);
+  const builds = await Promise.all([undefined, 'ps2'].map(style => buildScene(name, entry, { offline: true, style })));
+  const [regular, ps2] = builds.map(text => resultValue(compileScene({ path: `${name}.vim3d`, text })));
+  assert.equal(regular.view.transform, 'agx');
+  assert.equal(ps2.view.transform, ps2Sunset.lighting.viewTransform);
+  assert.notDeepEqual(ps2.view.backgroundColor, regular.view.backgroundColor);
+  assert.equal(ps2.world.sunIntensity, ps2Sunset.lighting.sunIntensity);
+  for (const frame of [0, 70, 140]) {
+    const sample = scene => resultValue(evaluateFrame(scene, frame)).objects
+      .filter(({ path }) => path.startsWith('/obj/Hanger-Light-'))
+      .map(({ material }) => material.emission);
+    assert.deepEqual(sample(ps2), sample(regular));
   }
 });
