@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { landmarkPose } from '../scenes/sf-route-tween/city.mjs';
 import { landmarks, project } from '../scenes/sf-route-tween/map-config.mjs';
+import map from '../scenes/sf-route-tween/map.json' with { type: 'json' };
 import { compileRig, poseAt } from '../scenes/sf-route-tween/motion.mjs';
-import { findRoute, makeRail, sampleRail, speedAt, speedProfile, streetRoute } from '../scenes/sf-route-tween/route.mjs';
+import { findRoute, makeRail, sampleRail, speedAt, speedProfile, streetRoute, terrainHeight } from '../scenes/sf-route-tween/route.mjs';
+import { extent, scanline } from '../src/geometry.mjs';
 
 const text = readFileSync(new URL('../scenes/sf-route-tween/sf-route-tween.vim3d', import.meta.url), 'utf8');
 const path = makeRail([[0, 0], [240, 0], [240, 240]], () => 0.25);
@@ -91,4 +94,23 @@ test('speed ramp slows at turns and landmarks and finishes with a continuous des
   assert.ok(Math.hypot(...poseAt(rig, path, a, b, 'ramp', 1, 0.001).eye.map((n, i) => n - arrival.eye[i])) < 0.01);
   assert.notDeepEqual(arrival.eye, orbit.eye);
   assert.deepEqual(orbit.target, b.target);
+});
+
+test('offline arrival orbits clear the city footprints for all landmark destinations', () => {
+  const buildings = map.buildings.map(([height, ring]) => ({
+    bounds: extent(ring), ring, roof: height + Math.min(...ring.map(point => Math.max(0.25, terrainHeight(...point)))),
+  }));
+  for (const from of landmarks) for (const to of landmarks) {
+    if (from === to) continue;
+    const path = makeRail(streetRoute(from.access, to.access).points);
+    const rig = compileRig(text, path);
+    const a = landmarkPose(from), b = landmarkPose(to);
+    for (let i = 0; i <= 120; i++) {
+      const [x, y, z] = poseAt(rig, path, a, b, 'ramp', 1, i / 120).eye;
+      const hit = buildings.find(({ bounds: [l, t, r, b], ring, roof }) =>
+        y < roof + 1 && l <= x && x <= r && t <= z && z <= b
+          && scanline([ring], z).some(([l, r]) => l <= x && x <= r));
+      assert.equal(hit, undefined, `${from.name} → ${to.name} orbit at ${i}/120`);
+    }
+  }
 });

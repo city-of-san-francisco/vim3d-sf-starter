@@ -1,3 +1,4 @@
+import { extent } from '../../src/geometry.mjs';
 import map from './map.json' with { type: 'json' };
 import { project } from './map-config.mjs';
 
@@ -181,11 +182,30 @@ export function speedProfile({ length, turns, rail, lengths }, nearby = []) {
     progress: u => atDistance(steps, times, u * times.at(-1))[1] };
 }
 
-export function arrive(eye, target, center, u) {
+export function arrivalOrbit(eye, center) {
   const [x, y, z] = center;
-  const phase = smoothstep(clamp(u, 0, 1));
-  const angle = Math.atan2(eye[2] - z, eye[0] - x) + 0.95 * phase;
-  const radius = Math.max(58, Math.hypot(eye[0] - x, eye[2] - z));
-  const orbit = [x + radius * Math.cos(angle), Math.max(y + 18, eye[1]), z + radius * Math.sin(angle)];
-  return { eye: mix(eye, orbit, phase), target: mix(target, center, phase) };
+  const start = Math.atan2(eye[2] - z, eye[0] - x);
+  const sweep = 0.95;
+  const inner = Math.hypot(eye[0] - x, eye[2] - z);
+  const outer = Math.max(105, inner);
+  const point = (angle, radius) => [x + radius * Math.cos(angle), z + radius * Math.sin(angle)];
+  const angles = [start, start + sweep];
+  const quadrant = Math.PI / 2;
+  const cardinal = Math.ceil(start / quadrant) * quadrant;
+  if (cardinal < start + sweep) angles.push(cardinal);
+  const [left, top, right, bottom] = extent(angles.flatMap(angle => [point(angle, inner), point(angle, outer)]));
+  let altitude = Math.max(y + 26, eye[1]);
+  for (const [height, ring] of map.buildings) {
+    const [a, b, c, d] = extent(ring);
+    if (c < left - 2 || a > right + 2 || d < top - 2 || b > bottom + 2) continue;
+    const roof = height + Math.max(0.25, terrainHeight(...ring[0]));
+    altitude = Math.max(altitude, roof + 24);
+  }
+  return u => {
+    const climb = smoothstep(clamp(u / 0.42, 0, 1));
+    const sweepProgress = smoothstep(clamp((u - 0.42) / 0.58, 0, 1));
+    const [ex, ez] = sweepProgress === 0 ? [eye[0], eye[2]]
+      : point(start + sweep * sweepProgress, inner + (outer - inner) * sweepProgress);
+    return [ex, eye[1] + (altitude - eye[1]) * climb, ez];
+  };
 }

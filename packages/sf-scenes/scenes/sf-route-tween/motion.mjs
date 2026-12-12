@@ -1,11 +1,12 @@
 import { compileScene, evaluateFrame } from '@vim3d/core';
-import { arrive, sampleRail } from './route.mjs';
+import { arrivalOrbit, sampleRail } from './route.mjs';
 
 const axes = ['x', 'y', 'z'];
 const liveChannels = { playback: ['u'], ahead: axes, poses: ['lift',
   ...['e', 'f', 'a', 'b'].flatMap(prefix => axes.map(axis => prefix + axis))] };
 const streetCamera = '/obj/street';
 const skylineCamera = '/obj/skyline';
+const arrivals = new WeakMap();
 
 function value(result) {
   if ('diagnostics' in result) throw new Error(result.diagnostics.map(({ message }) => message).join('; '));
@@ -43,7 +44,14 @@ export function poseAt(rig, path, from, to, mode, u, orbit = 0) {
   const camera = snapshot.cameras.find(({ path }) => path === (street ? streetCamera : skylineCamera)).camera;
   const refTarget = snapshot.objects.find(({ path }) => path === (street ? '/obj/look-ahead' : '/obj/skyline-target'));
   const target = axes.map(axis => refTarget.parameters['t' + axis]);
-  const pose = mode === 'ramp' && orbit > 0 ? arrive(camera.position, target, to.target, orbit)
-    : { eye: street && !path.length ? [eyeOnRail[0], eyeOnRail[1] + 8, eyeOnRail[2]] : camera.position, target };
-  return { ...pose, fovy: camera.fovy, progress: snapshot.channels['/ch/progress/value'] };
+  let eye = street && !path.length ? [eyeOnRail[0], eyeOnRail[1] + 8, eyeOnRail[2]] : camera.position;
+  if (mode === 'ramp' && u === 1 && orbit > 0) {
+    let arrival = arrivals.get(rig);
+    if (arrival?.destination !== to) {
+      arrival = { destination: to, sample: arrivalOrbit(eye, to.target) };
+      arrivals.set(rig, arrival);
+    }
+    eye = arrival.sample(orbit);
+  }
+  return { eye, target, fovy: camera.fovy, progress: snapshot.channels['/ch/progress/value'] };
 }
