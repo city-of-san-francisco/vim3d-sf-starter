@@ -37,7 +37,7 @@ function dataBounds([west, south, east, north]) {
 }
 
 export async function readDriveTile({ bounds }, signal, flat, {
-  readElevation = readTerrarium, readFeatures = loadDataSf,
+  readElevation = readTerrarium, readFeatures = loadDataSf, shapeTerrain, extraFeatures = [],
 } = {}) {
   const bbox = dataBounds(bounds);
   const features = id => bbox[0] < bbox[2] && bbox[1] < bbox[3]
@@ -46,12 +46,18 @@ export async function readDriveTile({ bounds }, signal, flat, {
     flat ? null : readElevation({ url: terrariumUrl, origin: { lon, lat, elevation: 0 },
       sceneBounds: bounds, zoom: 14, spacing: 8, maxTiles: 8 }, { signal }),
     features(buildingsId), features(streetsId),
+    // A host can ask for more of DataSF with each tile, such as the explorer's tree canopy and street trees.
+    ...extraFeatures.map(({ id, maxFeatures = 1500 }) => bbox[0] < bbox[2] && bbox[1] < bbox[3]
+      ? readFeatures(id, bbox, { signal, maxFeatures, maxPositions: 200_000 }) : []),
   ]);
-  const labels = ['terrain', 'buildings', 'streets'];
+  const labels = ['terrain', 'buildings', 'streets', ...extraFeatures.map(({ id }) => id)];
+  // A host can reshape the ground as it arrives, such as the explorer giving its beaches a slope and its lakes a bed.
+  if (shapeTerrain && entries[0].value) shapeTerrain(entries[0].value.grid);
   return {
-    ...Object.fromEntries(entries.map((entry, i) => [labels[i], entry.value ?? (i ? [] : null)])),
+    ...Object.fromEntries(entries.slice(0, 3).map((entry, i) => [labels[i], entry.value ?? (i ? [] : null)])),
+    extra: Object.fromEntries(entries.slice(3).map((entry, i) => [labels[i + 3], entry.value ?? []])),
     warnings: entries.flatMap((entry, i) => entry.status === 'rejected' ? [`${labels[i]} unavailable`]
-      : i && entry.value.length >= 1500 ? [`${labels[i]} capped`] : []),
+      : i && i < 3 && entry.value.length >= 1500 ? [`${labels[i]} capped`] : []),
   };
 }
 
@@ -125,7 +131,7 @@ function batches(parent, parts, material) {
   }
 }
 
-export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, warnings }, materials) {
+export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, warnings }, materials, { skipFootprint } = {}) {
   const [west, south, east, north] = bounds;
   const grid = terrain?.grid ?? { extent: bounds, columns: 2, rows: 2, heights: [0, 0, 0, 0] };
   const { columns, rows } = grid;
@@ -158,6 +164,8 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
   for (const { geometry, foundation, center, feature } of shells) {
     footprints.add(foundation.rings);
     if (isStreamedLandmarkFootprint(features[feature.index].geometry.coordinates)) continue;
+    // A host may draw some buildings itself, as the explorer does the Palace of Fine Arts.
+    if (skipFootprint?.(features[feature.index], String(features[feature.index].properties[sources[buildingsId].id]))) continue;
     // Extend the foundation to the lowest sampled point; roofs stay level on slopes.
     const bottom = sampler.footprintBase(foundation.rings[0]) ?? heightAt(...center) ?? 0;
     const { material, tileSize } = materials.buildingFor(features[feature.index].properties[sources[buildingsId].id]);
@@ -186,10 +194,15 @@ export function buildDriveTile({ key, bounds }, { terrain, buildings, streets, w
   return { key, tile, heightAt, warnings, terrainLoaded: Boolean(terrain), minimap, roads };
 }
 
-export function createCityDriveWorld(scene, { radius, flat, traffic = 24, streetlights = true, seed = 2026, onChange, onError }) {
+export function createCityDriveWorld(scene, { radius, flat, traffic = 24, streetlights = true, seed = 2026, onChange, onError,
+  shapeTerrain, groundMaterial, extraFeatures, onTileAdded, onTileRemoved, skipFootprint, decorateMaterials, maxConcurrent = 3,
+  readFeatures, materialsBase }) {
   let disposed = false;
   let changedRoads = true;
-  const materials = createCityDriveMaterials({ onChange: () => { if (!disposed) onChange?.(); } });
+  const drive = createCityDriveMaterials({ onChange: () => { if (!disposed) onChange?.(); }, ...(materialsBase && { base: materialsBase }) });
+  // A host can draw the ground in its own material; everything else keeps the drive's.
+  const materials = groundMaterial ? Object.create(drive, { ground: { value: groundMaterial } }) : drive;
+  decorateMaterials?.(materials);
   const layer = new Group();
   layer.name = 'city-drive-tiles';
   scene.add(layer);
@@ -200,11 +213,13 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
     flat, localHeight, horizonHeight: horizon.heightAt, seaLevel: horizon.seaLevel,
   });
   const cells = streamDriveTiles({
-    bounds: cityDriveBounds, radius, onError,
+    bounds: cityDriveBounds, radius, onError, maxConcurrent,
     async load(cell, signal) {
-      const data = await readDriveTile(cell, AbortSignal.any([signal, AbortSignal.timeout(20_000)]), flat);
+      const data = await readDriveTile(cell, AbortSignal.any([signal, AbortSignal.timeout(readFeatures ? 70_000 : 20_000)]), flat,
+        { shapeTerrain, extraFeatures, ...(readFeatures && { readFeatures }) });
       signal.throwIfAborted();
-      const result = buildDriveTile(cell, data, materials);
+      const result = buildDriveTile(cell, data, materials, { skipFootprint });
+      onTileAdded?.(result, data, cell);
       if (lamps) lamps.add(result.tile, driveLampPlacements({
         ...result, buildings: result.minimap.buildings,
       }, seed));
@@ -213,9 +228,12 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
       changedRoads = true;
       return result;
     },
-    remove({ key, tile }) {
+    remove(result) {
+      const { key, tile } = result;
+      onTileRemoved?.(result);
       tile.removeFromParent();
-      for (const mesh of tile.children) mesh.geometry.dispose();
+      // A host may have added groups of its own to a tile, so every geometry under it goes.
+      tile.traverse(object => object.geometry?.dispose());
       horizon.setLocalTile(key, false);
       changedRoads = true;
     },

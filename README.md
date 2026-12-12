@@ -74,6 +74,8 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `sutro-tower` | An illustrative lattice tower and antennas on local terrain with live street context |
 | `bay-bridge`, `bay-bridge-sunset` | Procedural bridge geometry with daytime and winter sunset views; the sunset view frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
+| `golden-hour`, `golden-hour-gate`, `golden-hour-headlands`, `golden-hour-bay`, `golden-hour-ocean-beach` | A late-July evening with Karl the Fog: a physically based sky written as an HDR environment, a fog bank shaped by how easily ocean air reaches each point, and views of the bridge towers standing out of the fog, the Gate from Battery Spencer, the bay at six and Ocean Beach at sunset |
+| `sf-explore` | The whole city to fly over through Fly for Fog's renderer, with 18 places at their own hours; open with `pnpm run view dist/sf-explore.vim3d --explore` |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 | `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, DeLorean DMC-12, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
@@ -93,6 +95,52 @@ pnpm render dist/golden-gate-bridge.vim3d --camera Deck-Flyover --fps 24 --frame
 ### Golden Gate Bridge pixel art
 
 Julia created this separate, stylized render of the same landmark: a top-down journey from San Francisco to Marin through Day, Karl the Fog, Golden Hour, and Night. It generates its own geometry and uses a material-ID pass plus a lit pass to make the pixel-art palettes and effects. The [render skill](.agents/skills/render-goldengate-pixel-art/SKILL.md) documents how to generate all four stills or the 12-second reel locally without fetching geodata.
+
+### Golden hour and Karl the Fog
+
+These scenes light the city with a sky computed for the scene's date and place, and lay Karl the Fog over the terrain:
+
+```sh
+pnpm scene golden-hour golden-hour-gate
+pnpm render dist/golden-hour-gate.vim3d --frames 0-0 --out dist/golden-hour-gate-render
+```
+
+The sky follows sunlight through the atmosphere, scattered by air and haze, with two decks of cloud each lit by the sun at its own height, so they stay red after the ground has gone dark. `pnpm scene` writes it beside the scene as `dist/skies/<scene>.hdr`, and the scene reads it with `world environment hdr`. In the browser renderer it is the background and lights physical materials, which is why the water mirrors it. A district asks for it with `"environment": { "mode": "atmosphere" }` in `sceneLighting`, with optional `intensity`, `cloud` (cover from 0 to 1) and `murk`. When the lighting also sets `haze`, its colour defaults to the horizon at that moment.
+
+Karl comes from a map of how hard it is for ocean air to reach each point of the terrain while keeping to low ground. Air reaches the sea and the Golden Gate most easily, then the western avenues, and downtown last; Twin Peaks is too high for it. The fog covers everything easier to reach than a front that follows the solar hour: it clears from the beach in the early afternoon and is back through the Gate by sunset. A district turns it on with `"karl": {}`. `front` sets it by hand (Ocean Beach is about 0.1, the Golden Gate 0.24, the Marina 0.44 and downtown 0.66), and `late: true` keeps it offshore at sunset, as `golden-hour-ocean-beach` does. The fog is a mesh, so every Vim3D renderer draws it, and its top glows in the colour of the low sun. Buildings stream into these scenes in `pnpm run view`; the render command leaves out live layers, so stills show the terrain, the bridge, the water and the fog.
+
+### Explore San Francisco
+
+The explorer is the whole city to fly over, drawn by the renderer of Fly for Fog, a San Francisco game by William Chen:
+
+```sh
+pnpm scene sf-explore
+pnpm run view dist/sf-explore.vim3d --explore
+# Every place in the panel as a 1600 by 900 PNG in dist/explore-shots:
+pnpm shots
+```
+
+The panel lists 18 places, from the surf at Ocean Beach to the Bay Bridge at dusk, each at its own hour of a late-July day. A click on a place covers the view until it has loaded, so it opens finished. Fly with W, A, S and D, with Q and E for down and up and Shift for speed; drag to look round and scroll to move in. The slider sets the hour, and H hides the panel.
+
+`pnpm explore:site` writes the explorer as a static site in `dist/explore-site/`, which works from any web server or from GitHub Pages, at the root of a site or in a folder of one. The city still streams from DataSF at run time.
+
+The city streams in round the camera from the same sources as city drive: DataSF's building footprints and streets, its Urban Tree Canopy, street trees, parks and water bodies, and Terrarium terrain. Past the streamed tiles a ring of buildings reaches about 5.6 km, and further from higher up, so the view from a hill or from the air goes to the horizon.
+
+Everything is drawn with the game's materials and passes:
+
+- The sky is computed per pixel from sunlight through air and haze, under a broken cloud deck at 2.7 km and cirrus at 9 km, with stars and a moon after dark. It also lights every surface.
+- The sea is not a mesh. For each pixel a pass follows the line of sight to the water, whose swell is bent square to the shore by the sea bed and breaks where the water is as shallow as the wave is tall.
+- Karl the Fog is a layer marched through per pixel. Its reach follows the terrain, so it fills the Golden Gate and the western avenues first, and its front follows the hour.
+- Buildings are blocks whose walls draw their own storeys, windows and shop fronts, and after dark the rooms behind the windows light up.
+- The ground mixes lawn, woodland floor, dry grass, sand, rock and paving by a cover map painted from DataSF, and every street lamp lays a pool of light on it.
+- Trees are Monterey cypress, eucalyptus, broad street trees and palms, planted from the canopy and the street tree inventory.
+- Light shafts, bloom, an exposure meter and a film grade finish the frame.
+
+The Palace of Fine Arts, the two windmills of Golden Gate Park and the western crossing of the Bay Bridge come from the game's model kit.
+
+These shaders need the browser. A `.vim3d` file cannot carry GLSL, so the native renderer and the Blender bridge draw `sf-explore` as the plain scene it is; the golden-hour scenes above are the part that works in every renderer. The explorer plugs into Vim3D as a different renderer for the player (`src/explore/stage.mjs`). City drive gained hooks that let a host reshape the terrain, supply the ground material, ask for more DataSF layers with each tile and draw the buildings itself.
+
+Still missing: the far parks have no trees, the parks have no footpaths, Alcatraz has no buildings, and the Painted Ladies are plain blocks.
 
 ### Game mode: drive the Coastal Convertible
 

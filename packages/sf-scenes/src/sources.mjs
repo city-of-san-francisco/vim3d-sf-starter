@@ -125,7 +125,7 @@ export function sourceFeatures(key, page) {
 
 export async function loadDataSf(key, bbox, {
   where, maxPositions, maxFeatures = 20000, fetchPage = globalThis.fetch,
-  signal = AbortSignal.timeout(20000),
+  signal = AbortSignal.timeout(20000), pageSize: size = pageSize,
 } = {}) {
   const [west, south, east, north] = bbox;
   if (!bbox.every(Number.isFinite) || !(west >= -180 && east <= 180 && south >= -90 && north <= 90
@@ -140,7 +140,7 @@ export async function loadDataSf(key, bbox, {
     url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
     url.searchParams.set('$order', `${id},:id`);
     while (features.length < maxFeatures) {
-      const limit = Math.min(pageSize, maxFeatures - features.length);
+      const limit = Math.min(size, maxFeatures - features.length);
       url.searchParams.set('$limit', String(limit));
       url.searchParams.set('$offset', String(features.length));
       const response = await fetchPage(new URL(url), { signal });
@@ -150,7 +150,7 @@ export async function loadDataSf(key, bbox, {
       if (batch.length < limit) break;
     }
   } else {
-    const reader = socrataGeoJSON(url, { geomField: geometry, idField: id, pageSize, maxFeatures });
+    const reader = socrataGeoJSON(url, { geomField: geometry, idField: id, pageSize: size, maxFeatures });
     for await (const batch of reader.query(bbox, { signal, fetch: fetchPage })) features.push(...batch);
   }
   return maxPositions === undefined ? features

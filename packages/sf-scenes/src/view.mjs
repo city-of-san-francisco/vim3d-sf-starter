@@ -1,27 +1,27 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createRequire } from 'node:module';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { build, context } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { parseClock } from './time-of-day.mjs';
 import { file } from './files.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' },
+  port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
   traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
-  time: { type: 'string' },
+  time: { type: 'string' }, shots: { type: 'string' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--explore [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
@@ -42,7 +42,18 @@ if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
   throw new Error(`Expected --radius between 150 and ${maxDriveRadius} metres`);
 }
 
+if (values.game && values.explore) throw new Error('Choose --game or --explore');
+if (values.shots !== undefined && !values.explore) throw new Error('--shots requires --explore');
 const gameAssets = new Map();
+if (values.explore) {
+  // Built again on every load, so a reload shows the latest code.
+  const explore = await context({
+    entryPoints: [fileURLToPath(file('src/explore/explore.mjs'))], bundle: true, format: 'esm', write: false,
+  });
+  await explore.rebuild();
+  gameAssets.set('/', ['text/html; charset=utf-8', () => readFile(file('src/explore/explore.html'))]);
+  gameAssets.set('/explore.js', ['text/javascript; charset=utf-8', async () => (await explore.rebuild()).outputFiles[0].contents]);
+}
 if (values.game) {
   const { driveSetup } = await import('./game-rig.mjs');
   const setup = driveSetup(name);
@@ -64,6 +75,10 @@ const viewer = spawn(process.execPath, [
   '--host', '127.0.0.1', '--port', '0', '--no-open',
 ], { stdio: ['ignore', 'pipe', 'inherit'] });
 
+// The Vim3D viewer underneath stops with this one, however this one stops.
+process.once('exit', () => viewer.kill());
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(0));
+
 const lines = createInterface({ input: viewer.stdout });
 let upstreamPort;
 for await (const line of lines) {
@@ -81,6 +96,27 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.writeHead(403).end();
     return;
   }
+  // With --shots the explorer posts each still here as a PNG, then says it is done, and the viewer stops.
+  if (values.shots !== undefined && incoming.method === 'POST' && incoming.url.startsWith('/shot/')) {
+    const shot = incoming.url.slice('/shot/'.length);
+    const chunks = [];
+    for await (const chunk of incoming) chunks.push(chunk);
+    if (shot === 'done') {
+      outgoing.writeHead(204).end();
+      console.log('Shots done');
+      setTimeout(() => process.exit(0), 100);
+      return;
+    }
+    if (!/^[a-z0-9-]+\.png$/.test(shot)) {
+      outgoing.writeHead(400).end();
+      return;
+    }
+    await mkdir(values.shots, { recursive: true });
+    await writeFile(join(values.shots, shot), Buffer.concat(chunks));
+    console.log(`Shot ${join(values.shots, shot)}`);
+    outgoing.writeHead(204).end();
+    return;
+  }
   if (!['GET', 'HEAD'].includes(incoming.method)) {
     outgoing.writeHead(405).end();
     return;
@@ -89,7 +125,11 @@ const server = createServer(async (incoming, outgoing) => {
   const gameAsset = gameAssets.get(path);
   if (gameAsset) {
     const [type, body] = gameAsset;
-    outgoing.writeHead(200, { 'content-type': type }).end(body);
+    try {
+      outgoing.writeHead(200, { 'content-type': type }).end(typeof body === 'function' ? await body() : body);
+    } catch (error) {
+      outgoing.writeHead(500, { 'content-type': 'text/plain' }).end(String(error.message ?? error));
+    }
     return;
   }
   const asset = assets.get(path);
