@@ -37,7 +37,7 @@ export function advanceJump(state, jump, input, elapsed, groundAt) {
   const spinSeconds = Math.min(elapsed, Math.max(0, flightRemaining(jump, ground) - LEVEL_SECONDS));
   const pitchTurn = jump.pitchTurn + input.pitch * FLIP_RATE * spinSeconds;
   const rollTurn = jump.rollTurn + input.roll * FLIP_RATE * spinSeconds;
-  const nextJump = { ...jump, y, velocityY, pitchTurn, rollTurn, ground };
+  const nextJump = { ...jump, y: Math.max(y, ground.y), velocityY, pitchTurn, rollTurn, ground };
   if (velocityY <= 0 && y <= ground.y) {
     return { state: { ...pose, y: ground.surfaceY }, ground, landed: true, jump: nextJump };
   }

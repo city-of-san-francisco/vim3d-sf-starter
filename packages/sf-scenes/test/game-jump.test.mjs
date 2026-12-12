@@ -62,3 +62,24 @@ test('airborne momentum does not take a car beyond the driveable surface', () =>
   assert.ok(frame.state.z <= 3 && frame.state.z > 2.8);
   assert.equal(frame.state.y, origin.y);
 });
+
+test('a road rising faster than the jumping car keeps it above the wheel support', () => {
+  const surface = (_x, z) => origin.y + Math.min(z, 2) * 0.32;
+  const groundAt = pose => {
+    const y = surface(pose.x, pose.z);
+    return { ...seatCityDrive({ ...pose, y }, undefined, 0, surface), surfaceY: y };
+  };
+  const state = { ...origin, speed: 18, yaw: 0 };
+  const jump = launchJump(groundAt(state), 0);
+  const frame = advanceJump(state, jump, noSpin, 0.08, groundAt);
+  const level = advanceJump(state, jump, noSpin, 0.08, () => groundAt(state));
+  assert.ok(level.jump.y < frame.ground.y);
+  assert.equal(frame.jump.y, frame.ground.y);
+  assert.equal(frame.jump.velocityY, level.jump.velocityY);
+  assert.ok(frame.jump.velocityY > 0);
+  assert.equal(frame.landed, false);
+  const climbing = advanceJump(frame.state, frame.jump, noSpin, 0.08, groundAt);
+  const crest = advanceJump(climbing.state, climbing.jump, noSpin, 0.08, groundAt);
+  assert.ok(crest.jump.y > crest.ground.y);
+  assert.equal(crest.landed, false);
+});
