@@ -12,7 +12,9 @@ pnpm scene bayview-rising-tide
 pnpm run view dist/bayview-rising-tide.vim3d
 ```
 
-The standalone demo opens on `overview`. Play the timeline or seek to frames 0, 120 and 240 at 30 fps. The tide rises from 0 to 6 m over eight seconds and holds; seek back to 0 to replay. Switch to `flynn-waterline-camera` or `booster-waterline-camera` to see the white gauge marker and camera rise together.
+The standalone demo opens on `overview`. Play the timeline or seek to frames 0, 120 and 240 at 30 fps. The tide rises from 0 to 6 m over eight seconds and holds; seek back to 0 to replay.
+
+To play through an animated callout, change the final `view camera overview` in the scene source to `view camera flynn-waterline-camera` or `view camera booster-waterline-camera`, then rebuild and reopen the viewer. Play or seek without moving the view manually. The viewer's **Look through camera** action copies the camera's current pose for navigation; it does not follow the animated camera.
 
 | Frame | Tide above demo datum | Water | Warning beacons |
 | --- | --- | --- | --- |
