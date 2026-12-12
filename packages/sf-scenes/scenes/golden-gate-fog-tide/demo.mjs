@@ -2,6 +2,7 @@ import { compileScene, evaluateFrame } from '@vim3d/core';
 import { Vim3DPresentation, Vim3DThreeScene } from '@vim3d/threejs';
 import { WebGLRenderer } from 'three';
 import { addAtmosphere } from './atmosphere.mjs';
+import { viewportFov } from './framing.mjs';
 
 const canvas = document.querySelector('canvas');
 const dial = document.querySelector('#weather');
@@ -25,11 +26,12 @@ try {
   const presentation = new Vim3DPresentation(adapter, renderer, { shadows: false });
   const updateAtmosphere = addAtmosphere(adapter, compiled.view.camera);
   let request, startTime, startFrame;
+  let authoredFov;
 
   function draw() {
     const camera = adapter.getCamera(compiled.view.camera);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
-    camera.fov = camera.aspect >= 1.35 ? 36 : Math.atan(Math.tan(Math.PI / 10) * 1.35 / camera.aspect) * 360 / Math.PI;
+    camera.fov = viewportFov(authoredFov, camera.aspect);
     camera.updateProjectionMatrix();
     presentation.render(camera);
   }
@@ -41,6 +43,7 @@ try {
       return false;
     }
     const snapshot = result.value;
+    authoredFov = snapshot.cameras.find(({ path }) => path === compiled.view.camera).camera.fovy;
     adapter.applyFrameSnapshot(snapshot);
     updateAtmosphere(snapshot);
     draw();

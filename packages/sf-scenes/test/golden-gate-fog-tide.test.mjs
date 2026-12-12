@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { viewportFov } from '../scenes/golden-gate-fog-tide/framing.mjs';
 import { assembleScene } from '../scenes/golden-gate-fog-tide/landscape.mjs';
 
 const path = '../scenes/golden-gate-fog-tide/golden-gate-fog-tide.vim3d';
@@ -51,5 +53,25 @@ test('the Golden Gate weather clock drives the bay through Spec 2 and stored FBP
       direction.forEach((axis, i) => near(axis, delta[i] / Math.hypot(...delta)));
     }
     assert.notDeepEqual(objects[0].Headlands.camera.direction, objects.at(-1).Headlands.camera.direction);
+  }
+});
+
+test('both beacon pulses stay inside the view at 4:3 and portrait aspect ratios', async () => {
+  const text = assembleScene(await readFile(new URL(path, import.meta.url), 'utf8'));
+  const scene = unwrap(compileScene({ path, text }, { frameCount: 361 }));
+  for (const frame of [0, 315, 360]) {
+    const snapshot = unwrap(evaluateFrame(scene, frame));
+    const { camera } = snapshot.cameras.find(({ path }) => path === scene.view.camera);
+    for (const aspect of [4 / 3, 9 / 16]) {
+      const projected = new PerspectiveCamera(viewportFov(camera.fovy, aspect), aspect, camera.znear, camera.zfar);
+      projected.position.fromArray(camera.position);
+      projected.up.fromArray(camera.up);
+      projected.lookAt(new Vector3().fromArray(camera.direction).add(projected.position));
+      projected.updateMatrixWorld();
+      for (const beacon of snapshot.objects.filter(({ path }) => path.endsWith('-beacon'))) {
+        const point = new Vector3().fromArray(beacon.worldMatrix, 12).project(projected);
+        assert.ok(Math.abs(point.x) < 0.92 && Math.abs(point.y) < 0.92, `${beacon.path} at frame ${frame}, aspect ${aspect}`);
+      }
+    }
   }
 });
