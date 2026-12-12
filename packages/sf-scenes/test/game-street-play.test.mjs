@@ -3,8 +3,9 @@ import test from 'node:test';
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { buildDriveRoadNetwork, driveLanePose } from '../src/drive-road-network.mjs';
 import { createDriveTraffic } from '../src/drive-traffic.mjs';
-import { bridgeSurface } from '../src/driving.mjs';
-import { carFootprintRadius, clearResetPose, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { bridgeSurface, bridgeWalkingSurface } from '../src/driving.mjs';
+import { carFootprintRadius, carLocal, clearResetPose, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { driveRoute } from '../src/game-rig.mjs';
 import { citySurface } from '../src/game-surface.mjs';
 import { advanceFixedWaymo } from '../src/game-waymo.mjs';
 import { CarAsset } from '../src/vehicles/car-asset.mjs';
@@ -57,13 +58,23 @@ test('door transition leads with the swing, hops across the sill, then shuts', (
   assert.equal(end.done, true);
 });
 
-test('Waymo exits via a grounded door or stays in the car at the bridge limit', () => {
+test('Waymo exits onto the bridge deck past the driving limit, but not beyond the deck', () => {
   const { doors } = new CarAsset({ type: 'waymo-i-pace' }, { doors: true }).model;
-  const surface = bridgeSurface({ start: [0, 0], end: [0, 100], halfWidth: 5, y: 3 });
-  assert.equal(exitAt({ x: 0, z: 90, yaw: 0 }, doors, 'passenger', surface)?.side, 'passenger');
-  assert.equal(exitAt({ x: -3, z: 90, yaw: 0 }, doors, 'passenger', surface)?.side, 'driver');
-  assert.equal(surface(0, 97.24), 3);
-  assert.equal(exitAt({ x: 0, z: 97.24, yaw: 0 }, doors, 'passenger', surface), undefined);
+  const { spawn: { yaw }, bridge } = driveRoute('golden-gate-bridge');
+  const [x, z] = bridge.end;
+  const drive = bridgeSurface(bridge), walk = bridgeWalkingSurface(bridge);
+  const pose = (across, along) => ({ ...carLocal({ x, z, yaw }, across, along), yaw });
+  const stopped = pose(0, -2.76);
+  assert.equal(drive(stopped.x, stopped.z), bridge.y);
+  assert.equal(exitAt(stopped, doors, 'passenger', drive), undefined);
+  const exit = exitAt(stopped, doors, 'passenger', walk);
+  assert.equal(exit?.side, 'passenger');
+  const step = walkStep({ ...exit.point, yaw, travel: 0 }, { forward: 1, turn: 0, run: false }, 0.08, walk);
+  assert.ok(step.travel > 0);
+  const walkway = exitAt(pose(-bridge.deckHalfWidth + 1, -5), doors, 'passenger', walk);
+  assert.equal(walkway?.side, 'driver');
+  assert.equal(walkway.point.y, bridge.walkwayY);
+  assert.equal(exitAt(pose(0, -0.1), doors, 'passenger', walk), undefined);
 });
 
 test('resetting the Waymo leaves the parked starter car at spawn without overlap', () => {

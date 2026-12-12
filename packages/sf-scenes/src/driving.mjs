@@ -113,7 +113,7 @@ function driveStep(state, { throttle, steer, brake }, dt, surfaceAt, params) {
   return Number.isFinite(y) ? { x, y, z, yaw, speed, steering } : { ...state, speed: 0, steering };
 }
 
-export function bridgeSurface({ start, end, halfWidth, y }) {
+function bridgeSurfaceWithin({ start, end }, endMargin, halfWidth, heightAt) {
   const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
   const dx = (end[0] - start[0]) / length;
   const dz = (end[1] - start[1]) / length;
@@ -121,6 +121,16 @@ export function bridgeSurface({ start, end, halfWidth, y }) {
     const east = x - start[0], south = z - start[1];
     const along = east * dx + south * dz;
     const cross = east * dz - south * dx;
-    return along >= 2.75 && along <= length - 2.75 && Math.abs(cross) <= halfWidth - 1.25 ? y : undefined;
+    if (along >= endMargin && along <= length - endMargin && Math.abs(cross) <= halfWidth) {
+      return heightAt(Math.abs(cross));
+    }
   };
+}
+
+export function bridgeSurface(bridge) {
+  return bridgeSurfaceWithin(bridge, 2.75, bridge.halfWidth - 1.25, () => bridge.y);
+}
+
+export function bridgeWalkingSurface(bridge) {
+  return bridgeSurfaceWithin(bridge, 0, bridge.deckHalfWidth, cross => cross < bridge.halfWidth ? bridge.y : bridge.walkwayY);
 }

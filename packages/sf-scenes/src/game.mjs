@@ -9,6 +9,7 @@ import { createCityDriveWorld } from './city-drive-world.mjs';
 import {
   advanceDrive,
   bridgeSurface,
+  bridgeWalkingSurface,
   CAR_CAMERAS,
   createCityDriveSeating,
   DEFAULT_DRIVE_PARAMS,
@@ -152,7 +153,8 @@ async function start() {
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
   const fixedRoad = !world && !route.bridge ? citySurface(player.adapter, { roadOnly: true }) : surface;
-  const onFoot = createOnFootView(player.adapter.scene, surface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
+  const walkingSurface = route.bridge ? bridgeWalkingSurface(route.bridge) : surface;
+  const onFoot = createOnFootView(player.adapter.scene, walkingSurface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
@@ -320,13 +322,13 @@ async function start() {
       if (!near || !changeVehicle(near.vehicle)) return;
       ({ vehicle: record, side } = near);
       point = doorApproach(state, asset.model.doors[side]);
-      point.y = surface(point.x, point.z) ?? state.y;
+      point.y = walkingSurface(point.x, point.z) ?? state.y;
     } else {
       if (role === 'driver' && Math.abs(state.speed) > 1.5) {
         notice('Stop the car before getting out.', 1800);
         return;
       }
-      const exit = exitAt(state, asset.model.doors, role === 'passenger' ? 'passenger' : 'driver', surface);
+      const exit = exitAt(state, asset.model.doors, role === 'passenger' ? 'passenger' : 'driver', walkingSurface);
       if (!exit) {
         notice('There is no room to get out here.', 1800);
         return;
@@ -400,7 +402,7 @@ async function start() {
     if (inGame()) {
       abortTransition();
       if (role === 'walking') {
-        walker = { x, y: groundY, z, yaw, travel: 0 };
+        walker = { x, y: walkingSurface(x, z) ?? groundY, z, yaw, travel: 0 };
         onFoot.follow(walker);
         world?.update(x, z);
         selectCamera();
@@ -472,7 +474,7 @@ async function start() {
           forward: Number(held('forward')) - Number(held('reverse')),
           turn: Number(held('left')) - Number(held('right')),
           run: held('run'),
-        }, elapsed, surface);
+        }, elapsed, walkingSurface);
       } else if (role === 'passenger') {
         state = autopilot ? autopilot(state, elapsed) : advanceFixedWaymo(state, elapsed, fixedRoad);
       } else if (moving) {
