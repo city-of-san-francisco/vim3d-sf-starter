@@ -9,31 +9,14 @@
  */
 import { daylight, fromStorageGraph, solarPosition } from '@vim3d/core';
 import { Vim3DPlayer, Vim3DViewControls } from '@vim3d/threejs';
-import { ElevationSources, readTerrarium } from '@vim3d/tiles';
+import { ElevationSources } from '@vim3d/tiles';
 import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
-import { Group, Mesh } from 'three';
-import { cityDriveBounds, cityDriveOrigin } from '../city-drive-config.mjs';
-import { isStreamedLandmarkFootprint } from '../city-drive-landmarks.mjs';
-import { createCityDriveWorld } from '../city-drive-world.mjs';
-import { driveLampPlacements } from '../drive-streetlights.mjs';
-import { driveTileKey, driveTilesAt } from '../city-drive-tiles.mjs';
-import { terrariumUrl } from '../dem.mjs';
+import { cityDriveOrigin } from '../city-drive-config.mjs';
 import { localProjection } from '../geometry.mjs';
 import { solarHour } from '../golden-hour/karl.mjs';
-import { buildingData, createFacadeMaterial, extrude } from './buildings.mjs';
-import { CoverMap } from './cover.mjs';
-import { createDataSfCells } from './datasf-cells.mjs';
-import { FarCity } from './far.mjs';
-import { Houses } from './houses.mjs';
-import { createGroundMaterial } from './ground.mjs';
-import { buildMidground, createTileCoverage } from './midground.mjs';
-import { buildGroundTextures } from './textures.mjs';
-import { ExploreLandmarks, buildAlcatraz, buildBayBridge } from './landmarks.mjs';
-import { Lamps, litByLamps } from './lamps.mjs';
+import { createFogCity } from './fog-city.mjs';
 import { exploreScenes } from './scenes.mjs';
-import { buildSeaWorld } from './sea.mjs';
 import { Stage } from './stage.mjs';
-import { CYPRESS, EUCALYPTUS, ROUND, Trees } from './trees.mjs';
 
 const canvas = document.querySelector('#world');
 const panel = document.querySelector('#panel');
@@ -86,137 +69,12 @@ async function start() {
   // shading, flies only with the right button held, and resets the camera on H, which hides the panel here.
   const controls = new Vim3DViewControls(player, canvas, { keyTarget: window, preset: 'game' });
 
-  // Terrarium measures heights from the ground at the origin. The city is lifted by that much, so the sea is at nought.
-  const { datum } = await readTerrarium({ url: terrariumUrl, origin: { lon, lat, elevation: 0 }, sceneBounds: [-8, -8, 8, 8],
-    zoom: 14, spacing: 8, maxTiles: 4 }, { signal: AbortSignal.timeout(30_000) });
-  status.textContent = curtainNote.textContent = 'Working out the sea, the swell and the fog';
-  const sea = await buildSeaWorld({ origin: cityDriveOrigin, noise: stage.noise });
-  stage.setWorld({ level: sea.level, side: sea.n, centre: sea.centre, size: sea.side, surf: sea.surf, karl: sea.karl });
-  status.textContent = curtainNote.textContent = 'Reading the parks';
-  const cover = new CoverMap({ origin: cityDriveOrigin, sea });
-  await cover.loadParks({ signal: AbortSignal.timeout(30_000) }).catch(error => notice(`Parks unavailable: ${error.message}`));
-  const lamps = new Lamps(stage.sky, stage.world);
-  player.adapter.scene.add(lamps.group);
-  const night = stage.sky.uniforms.uLamps;
-  const groundTextures = buildGroundTextures(stage.renderer.capabilities.getMaxAnisotropy());
-  const ground = litByLamps(createGroundMaterial({ cover: cover.texture, world: stage.world, textures: groundTextures }),
-    { lamps, world: stage.world, night, key: 'ground' });
-  const facade = createFacadeMaterial(stage.sky, lamps, stage.world);
-  const coverage = createTileCoverage(sea);
-  player.adapter.scene.add(buildMidground({ sea, material: createGroundMaterial({ cover: cover.texture, world: stage.world, textures: groundTextures, horizon: coverage.uniforms }) }));
-  const trees = new Trees({ sky: stage.sky, time: stage.time, solid: stage.noise.solid, cover, kindAt: woodsKind(), waterAt: sea.waterAt });
-  const landmarks = new ExploreLandmarks(projection);
-  const houses = new Houses({ sky: stage.sky, lamps, world: stage.world, projection });
-  const bayBridge = buildBayBridge({ projection, land: sea.heightAt, material: landmarks.material });
-  player.adapter.scene.add(bayBridge.mesh);
-  lamps.addFixed(bayBridge.lights);
-  player.adapter.scene.add(...buildAlcatraz({ projection, land: sea.heightAt, facade, material: landmarks.material }));
-  // The buildings are drawn here, as the game draws them; the streamed city draws only its own landmarks' models.
-  const skipBuilding = (feature, id) => landmarks.skip(feature, id) || isStreamedLandmarkFootprint(
-    (feature.geometry?.type === 'MultiPolygon' ? feature.geometry.coordinates[0] : feature.geometry?.coordinates) ?? []);
-  const loadedTiles = new Set();
-  const dataSf = createDataSfCells(projection);
-  /** Each loaded tile's own ground, which is finer than the sea world's. */
-  const tileGround = new Map();
-  /** The ground or the water under a point, whichever is higher, in metres above the sea. */
-  const groundAt = (x, z) => {
-    const local = tileGround.get(driveTileKey(x, z))?.(x, z);
-    return Math.max(local != null ? local + datum : sea.heightAt(x, z), sea.waterAt(x, z));
-  };
-  /** A latitude, longitude and height above the ground as a scene point, and whether the ground under it is the fine one. */
-  const placeAt = ([la, lo, above]) => {
-    const [x, , z] = toScene([la, lo, 0]);
-    return { point: [x, groundAt(x, z) + above, z], fine: tileGround.has(driveTileKey(x, z)) };
-  };
-  // The far city's squares plant their trees as balls of leaves, sparser than near, and give way to their streamed tiles.
-  trees.hidden = tile => tile.startsWith('far:') && loadedTiles.has(tile.slice(4));
-  const farSquares = ({ key, bounds: [minX, minZ] }) => {
-    const squares = [];
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-      const left = minX + i * 320, top = minZ + j * 320;
-      squares.push({ key: driveTileKey(left + 1, top + 1), bounds: [left, top, left + 320, top + 320] });
-    }
-    return squares;
-  };
-  const far = new FarCity({ material: facade, projection, heightAt: sea.heightAt, bounds: cityDriveBounds, near: key => loadedTiles.has(key),
-    skip: skipBuilding, radius: Number(params.get('far') ?? 5600), onError: error => console.warn(error.message), read: dataSf.cell,
-    onCanopy(cell, features) {
-      cover.paintTile({ canopy: features });
-      const rings = features.flatMap(feature => sceneRings(feature.geometry));
-      for (const square of farSquares(cell)) {
-        const [minX, minZ, maxX, maxZ] = square.bounds;
-        const mine = rings.filter(([outline]) => outline[0][0] >= minX && outline[0][0] < maxX && outline[0][1] >= minZ && outline[0][1] < maxZ);
-        trees.addTile(`far:${square.key}`, square.bounds, sea.heightAt, mine, [], { step: 14, farOnly: true });
-      }
-    },
-    onDrop: cell => { for (const square of farSquares(cell)) trees.removeTile(`far:${square.key}`); },
-  });
-  player.adapter.scene.add(far.group);
-  player.adapter.scene.add(trees.group);
-  const root = new Group();
-  root.name = 'explore-city';
-  root.position.y = datum;
-  root.updateMatrixWorld();
-  player.adapter.scene.add(root);
-  const radius = Number(params.get('radius') ?? 900);
-  const sceneRings = geometry => (geometry?.type === 'Polygon' ? [geometry.coordinates] : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [])
-    .map(rings => rings.map(ring => ring.map(coordinate => projection.scene(projection.eastNorth(coordinate)))));
-  const city = createCityDriveWorld(root, {
-    radius, flat: false, traffic: Number(params.get('traffic') ?? 20), streetlights: false, maxConcurrent: 6, readFeatures: dataSf.read,
-    materialsBase: 'materials/',
-    shapeTerrain: grid => sea.shape(grid, datum), onError: error => notice(String(error)),
-    groundMaterial: ground,
-    extraFeatures: [{ id: 'urban-tree-canopy', maxFeatures: 5000 }, { id: 'street-trees', maxFeatures: 5000 }],
-    onTileAdded(result, data, cell) {
-      const canopy = data.extra['urban-tree-canopy'].flatMap(feature => sceneRings(feature.geometry));
-      cover.paintTile({ canopy: data.extra['urban-tree-canopy'], streets: data.streets, buildings: result.minimap.buildings });
-      const street = data.extra['street-trees'].flatMap(({ geometry, properties }) => {
-        if (geometry?.type !== 'Point') return [];
-        const [x, z] = projection.scene(projection.eastNorth(geometry.coordinates));
-        return [{ x, z, species: properties?.species, size: treeSize(properties?.dbhrange) }];
-      });
-      const built = landmarks.build({ bounds: cell.bounds, buildings: data.buildings, idOf: feature => String(feature.properties?.sf16_bldgid),
-        heightAt: (x, z) => (result.terrainLoaded ? result.heightAt(x, z) : undefined) });
-      if (built) result.tile.add(built);
-      const tileHeight = (x, z) => (result.terrainLoaded ? result.heightAt(x, z) : undefined);
-      const blocks = buildingData(data.buildings, { bounds: cell.bounds, skip: skipBuilding,
-        toScene: coordinate => projection.scene(projection.eastNorth(coordinate)) });
-      // Row houses are dressed as the game's houses near the camera, and stand as blocks further off.
-      const { homes, others } = houses.sort(result.key, cell.bounds, blocks, result.roads.map(({ points }) => points), tileHeight);
-      if (others.length) {
-        const mesh = new Mesh(extrude(others, tileHeight), facade);
-        mesh.name = 'explore-buildings';
-        result.tile.add(mesh);
-      }
-      const homeBlocks = homes.length ? new Mesh(extrude(homes, tileHeight), facade) : null;
-      if (homeBlocks) {
-        homeBlocks.name = 'explore-house-blocks';
-        result.tile.add(homeBlocks);
-      }
-      houses.place(result.key, result.tile, homeBlocks);
-      lamps.addTile(result.key, cell.bounds, driveLampPlacements({ ...result, buildings: result.minimap.buildings }, 2026)
-        .map(lamp => ({ ...lamp, y: lamp.y + datum })));
-      loadedTiles.add(result.key);
-      coverage.set(result.key, true);
-      if (result.terrainLoaded) tileGround.set(result.key, (x, z) => result.heightAt(x, z));
-      trees.addTile(result.key, cell.bounds, (x, z) => {
-        const y = result.terrainLoaded ? result.heightAt(x, z) : undefined;
-        return y == null ? null : y + datum;
-      }, canopy, street);
-    },
-    onTileRemoved: result => {
-      houses.remove(result.key);
-      trees.removeTile(result.key);
-      lamps.removeTile(result.key);
-      loadedTiles.delete(result.key);
-      coverage.set(result.key, false);
-      tileGround.delete(result.key);
-    },
-    skipFootprint: () => true,
-    decorateMaterials: materials => litByLamps(materials.road, { lamps, world: stage.world, night, key: 'road', strength: 1.1 }),
-  });
+  const fog = await createFogCity({ stage, scene: player.adapter.scene, radius: Number(params.get('radius') ?? 900),
+    farRadius: Number(params.get('far') ?? 5600), traffic: Number(params.get('traffic') ?? 20), notice,
+    onProgress: text => { status.textContent = curtainNote.textContent = text; } });
+  const { city, sea, cover, trees, far, lamps, houses, groundAt, placeAt } = fog;
 
-  let clock = midnight + 18 * 3600e3, current, frames = 0, lastJump = 0, horizon, settling = null;
+  let clock = midnight + 18 * 3600e3, current, frames = 0, lastJump = 0, settling = null;
   /**
    * Puts the eye and its target where a place says, by their heights above the ground. Until the tiles under them load
    * the ground is the sea world's coarser one; the view is set again once, from the tiles' own ground, unless it has been
@@ -234,26 +92,6 @@ async function start() {
     if (!placeAt(from).fine || !placeAt(to).fine) return;
     stand(from, to);
   }
-  // The horizon shell lays its sea bed flat at sea level, where the sea would not show. It goes a few metres under.
-  const lowerHorizon = () => {
-    const mesh = root.getObjectByName('horizon-terrain');
-    if (!mesh || mesh === horizon) return;
-    horizon = mesh;
-    const positions = mesh.geometry.getAttribute('position');
-    // So does any of it the sea world puts under water: the coarse terrain smears the shore out into the bay.
-    for (let i = 0; i < positions.count; i++) {
-      const y = positions.getY(i) + datum, water = sea.waterAt(positions.getX(i), positions.getZ(i)), wet = water !== -Infinity;
-      if (y <= 0.05 || (wet && y < water + 1.5)) positions.setY(i, Math.min(y, wet ? water : 0) - 6 - datum);
-    }
-    positions.needsUpdate = true;
-    mesh.geometry.computeBoundingSphere();
-    // The horizon wears the game's ground too. Its own material knows which squares the streamed tiles cover; asking it
-    // for its uniforms with an empty shader hands them over.
-    const asked = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <clipping_planes_fragment>' };
-    mesh.material.onBeforeCompile(asked);
-    const { localCoverage, localBounds, localGrid } = asked.uniforms;
-    mesh.material = createGroundMaterial({ cover: cover.texture, world: stage.world, textures: groundTextures, horizon: { localCoverage, localBounds, localGrid }, outside: true });
-  };
   const setHour = hour => {
     clock = midnight + hour * 3600e3;
     slider.value = String(hour);
@@ -287,15 +125,7 @@ async function start() {
   let visiting = 0, hurry = false;
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-  /**
-   * The place in view has loaded: the streamed tiles round the eye, their trees and houses, and the far city out to 1.6 km.
-   * The far city stands in for any streamed tile further off that is still on its way, so the view is whole without them.
-   */
-  const nearReady = () => {
-    const p = player.getRenderCamera()?.position;
-    return Boolean(p) && driveTilesAt(p.x, p.z, 450, cityDriveBounds).every(({ key }) => loadedTiles.has(key))
-      && !trees.growing && !houses.waiting(p) && far.loadedWithin(p.x, p.z, 1600);
-  };
+  const nearReady = () => fog.nearReady(player.getRenderCamera()?.position);
   /**
    * Goes to a place behind the curtain: the view is covered, the place loads, the camera settles onto the tiles' own
    * ground, and the light meter, the sky's light and the fog settle on a few seconds run at once. Only then does the
@@ -328,21 +158,8 @@ async function start() {
   function tick(dt) {
     const camera = player.getRenderCamera();
     if (!camera) return;
-    const p = camera.position;
     settle();
-    city.update(p.x, p.z);
-    city.updateLandmarks(p.x, p.z, stage.time.value + dt);
-    // City drive's cars keep to the streets round the camera.
-    city.animateTraffic(p.x, p.z, dt, undefined);
-    lowerHorizon();
-    // Behind the curtain trees are grown many groves a frame; in view, a few, so that flying stays smooth.
-    trees.update(p, dt > 0 ? (hurry ? 80 : 6) : 400);
-    far.update(p.x, p.z, p.y);
-    if (frames % 300 === 0) dataSf.forget(p.x, p.z, 9000);
-    lamps.update(camera, stage.size.y);
-    landmarks.update(dt);
-    houses.update(p, hurry ? 8 : 2);
-    cover.upload(performance.now() / 1000, dt > 0 ? 1 : 0);
+    fog.update(camera, dt, { hurry });
     const sun = solarPosition(clock, lat, lon);
     stage.update(dt, { sun: sun.direction, hour: solarHour(clock, lon), focus: controls.getTarget() });
     city.setDaylight(daylight(sun.elevation));
@@ -408,28 +225,6 @@ async function start() {
   };
   const shots = new URLSearchParams(location.search).get('shots');
   if (shots) shoot(shots === 'all' ? exploreScenes.map(({ id }) => id) : shots.split(','));
-}
-
-/** A street tree's size from the trunk's width in the inventory, such as "12-18" inches. */
-function treeSize(range) {
-  const inches = Number(String(range ?? '').match(/\d+/)?.[0] ?? 6);
-  return Math.min(1.25, 0.5 + inches / 30);
-}
-
-/**
- * Which kind of tree grows in a wood: cypress and eucalyptus by the ocean and in the Presidio, eucalyptus on Mount Sutro,
- * and mostly broad trees elsewhere. A small patch of canopy (`single`) is usually a street or garden tree.
- */
-function woodsKind() {
-  const at = ([lo, la]) => projection.scene(projection.eastNorth([lo, la]));
-  const [west] = at([-122.4765, 37.77]), [, presidioSouth] = at([-122.45, 37.787]), [presidioEast] = at([-122.447, 37.8]);
-  const sutro = at([-122.4575, 37.758]);
-  return (x, z, r, single = false) => {
-    if (single) return r < 0.8 ? ROUND : r < 0.9 ? EUCALYPTUS : CYPRESS;
-    if (Math.hypot(x - sutro[0], z - sutro[1]) < 700) return r < 0.85 ? EUCALYPTUS : ROUND;
-    if (x < west || (z < presidioSouth && x < presidioEast)) return r < 0.5 ? CYPRESS : r < 0.85 ? EUCALYPTUS : ROUND;
-    return r < 0.7 ? ROUND : r < 0.85 ? EUCALYPTUS : CYPRESS;
-  };
 }
 
 start().catch(error => notice(error.stack ?? String(error)));

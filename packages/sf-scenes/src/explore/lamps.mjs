@@ -95,6 +95,7 @@ function merge(parts) {
 
 export class Lamps {
   constructor(sky, world) {
+    this.eye = new THREE.Vector3();
     this.world = world;
     this.group = new THREE.Group();
     this.group.name = 'explore-lamps';
@@ -184,7 +185,7 @@ export class Lamps {
   /** Tells the lamps how much of the view one pixel takes, so that far ones can be kept a pixel wide, and draws posts only near the camera. */
   update(camera, pixelsHigh) {
     this.pixel.value = (2.6 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, pixelsHigh);
-    const p = camera.position;
+    const p = camera.getWorldPosition(this.eye);
     for (const { posts, bounds: [l, t, r, b] } of this.tiles.values()) {
       if (posts) posts.visible = Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.z, 0, p.z - b), p.y * 0.5) < 420;
     }

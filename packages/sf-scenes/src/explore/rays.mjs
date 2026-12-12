@@ -58,7 +58,7 @@ export class RaysPass {
         this.drawn = show > 0.01;
         if (!this.drawn)
             return;
-        this.at.copy(camera.position).addScaledVector(sun, 1000).project(camera);
+        this.at.setFromMatrixPosition(camera.matrixWorld).addScaledVector(sun, 1000).project(camera);
         this.uniforms.uSunUv.value.set(this.at.x * 0.5 + 0.5, this.at.y * 0.5 + 0.5);
         this.uniforms.uSunShow.value = show;
         renderer.setRenderTarget(this.target);
