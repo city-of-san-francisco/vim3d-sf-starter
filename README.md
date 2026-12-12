@@ -172,9 +172,13 @@ pnpm run view dist/market-street.vim3d --game
 Drive with **WASD** or the **arrow keys**. Hold **Space** to charge a jump and
 release it to launch; a longer hold sends the car higher. In the air,
 **Left / Right** roll the car for kickflips and **Up / Down** pitch it for front
-or backflips. **R** resets, **1–5** switch between rear chase, hood, driver POV,
-left side, and overhead,
-and **⌘K / Ctrl+K** opens the Spotlight-style command palette (powered by
+or backflips. **R** resets. **1–5** select rear chase, hood, driver POV, left side,
+and overhead. **6** selects a high, wide chase and **7** a low rear-quarter view;
+both pull back farther for larger vehicles. **8** selects Orbit look-at: drag the
+scene to look around the vehicle and scroll to zoom. The chosen angle follows the
+vehicle as it turns and is remembered when you switch cameras. These views are
+also in the Camera menu, in both regular and fog driving modes.
+**⌘K / Ctrl+K** opens the Spotlight-style command palette (powered by
 `@constructive-io/command-palette`) to teleport to San Francisco neighborhoods,
 search live SF street addresses (via DataSF EAS), or run camera/mode actions.
 Expand **Steering & tuning** in the HUD to adjust the low-pass steering filter,

@@ -10,13 +10,13 @@ import {
   advanceDrive,
   bridgeSurface,
   bridgeWalkingSurface,
-  CAR_CAMERAS,
   createCityDriveSeating,
   DEFAULT_DRIVE_PARAMS,
   DRIVE_PARAM_SPECS,
   normalizeDriveParams,
   seatCityDrive,
 } from './driving.mjs';
+import { attachDriveCameraInput, createDriveCameraRig, DRIVE_CAMERAS } from './game-camera.mjs';
 import { createFogStage, fogRequested, mountFogDrive } from './game-fog.mjs';
 import { advanceJump, jumpCharge, jumpTilt, jumpTricks, launchJump } from './game-jump.mjs';
 import { createMinimap } from './game-minimap.mjs';
@@ -159,11 +159,12 @@ async function start() {
     streaming, notice: text => notice(String(text)), onProgress: text => notice(text),
   }) : undefined;
   const world = fog?.world ?? (route.city ? createCityDriveWorld(player.adapter.scene, {
-    ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
+    ...streaming, onChange: redrawCity, onError: error => notice(String(error)),
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
   const fixedRoad = !world && !route.bridge ? citySurface(player.adapter, { roadOnly: true }) : surface;
   const walkingSurface = route.bridge ? bridgeWalkingSurface(route.bridge) : surface;
+  const driveCameras = createDriveCameraRig(walkingSurface);
   const onFoot = createOnFootView(player.adapter.scene, walkingSurface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
@@ -222,7 +223,16 @@ async function start() {
     KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
     ShiftLeft: 'run', ShiftRight: 'run',
   };
-  for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
+  for (const { id, label } of DRIVE_CAMERAS) camera.add(new Option(label, id));
+  const cameraKeys = new Map(DRIVE_CAMERAS.map(({ id }, index) => [`Digit${index + 1}`, id]));
+  const events = new AbortController();
+  const { signal } = events;
+  const cameraInput = attachDriveCameraInput(canvas, { rig: driveCameras, redraw: () => drawCar(), signal });
+
+  function refreshCameraInput() {
+    const game = inGame();
+    cameraInput.setMode(game, game && role === 'driver' && !transition && !paletteOpen && camera.value === 'orbit');
+  }
 
   function clearDriveInput() {
     pressed.clear();
@@ -253,8 +263,20 @@ async function start() {
     speed.value = Math.round(Math.abs(state.speed) * 2.23694);
   }
 
-  function drawCar() {
+  function updateDriveCamera(elapsed) {
+    if (inGame() && role === 'driver' && !transition) {
+      driveCameras.update(camera.value, root.position, state.yaw, asset.model.spec.body, state.y, elapsed);
+    }
+  }
+
+  function redrawCity() {
+    if (state) updateDriveCamera();
+    player.redraw();
+  }
+
+  function drawCar(elapsed) {
     positionCar();
+    updateDriveCamera(elapsed);
     if (!transition) {
       if (role === 'walking') drawWalker(0);
       else drawOccupant(role === 'passenger' ? 'passenger' : 'driver');
@@ -325,6 +347,7 @@ async function start() {
 
   function setCarModel(model) {
     const { spec } = model;
+    driveCameras.resetFollow();
     car.sync();
     laserRack?.setVehicle(model);
     driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
@@ -392,7 +415,6 @@ async function start() {
       role = 'passenger';
       autopilot = world?.createAutopilot(record, surface);
     } else role = 'driver';
-    refreshRole();
     selectCamera();
   }
 
@@ -401,7 +423,6 @@ async function start() {
     role = 'driver';
     autopilot = undefined;
     camera.value = 'driver';
-    refreshRole();
     selectCamera();
   }
 
@@ -427,7 +448,6 @@ async function start() {
     jump = undefined;
     autopilot = undefined;
     role = 'driver';
-    refreshRole();
     selectCamera();
   }
 
@@ -448,6 +468,7 @@ async function start() {
         return;
       }
       state = { x, y: groundY, z, yaw, speed: 0, steering: 0 };
+      driveCameras.resetFollow();
       jump = undefined;
       updateJumpHud(0);
       if (role === 'passenger') autopilot = world?.createAutopilot(state, surface);
@@ -470,8 +491,10 @@ async function start() {
   }
 
   function selectCamera() {
+    driveCameras.resetFollow();
+    refreshRole();
     const choice = transition || role === 'walking' ? onFoot.camera : role === 'passenger' ? cabin.camera
-      : adapter.getCamera(`/obj/car-${camera.value}`);
+      : driveCameras.get(camera.value) ?? adapter.getCamera(`/obj/car-${camera.value}`);
     if (!route.bridge && !world) {
       choice.far = 650;
       choice.updateProjectionMatrix();
@@ -490,6 +513,10 @@ async function start() {
       view.aspect = Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
       view.updateProjectionMatrix();
     }
+    const quarter = driveCameras.get('rear-quarter');
+    quarter.aspect = player.getViewportAspect() ?? quarter.aspect;
+    quarter.updateProjectionMatrix();
+    if (state && camera.value === 'rear-quarter') updateDriveCamera();
     player.redraw();
   }
 
@@ -568,9 +595,9 @@ async function start() {
         drawWalker(elapsed);
         updatePrompt();
         player.redraw();
-      } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved || jumping
+      } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved || jumping || driveCameras.settling
         || (laserRack?.on && !laserRackRow.hidden)
-        || (chassis && (previous?.y !== chassis.y || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
+        || (chassis && (previous?.y !== chassis.y || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar(elapsed);
     }
     request = requestAnimationFrame(tick);
   }
@@ -598,6 +625,7 @@ async function start() {
     const game = inGame();
     const driving = game && role === 'driver' && !transition;
     const walking = game && role === 'walking';
+    refreshCameraInput();
     camera.disabled = !driving;
     reset.disabled = !game;
     tuning.hidden = !driving;
@@ -612,7 +640,8 @@ async function start() {
       : transition ? (transition.entering ? 'Getting in…' : 'Getting out…')
       : walking ? 'W/S walk · A/D turn · Shift runs · E enters a nearby car'
       : role === 'passenger' ? 'Waymo drives · F takes the wheel · E exits'
-      : `WASD or arrows · Hold Space, release to jump · Arrows flip in air · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`
+      : `WASD or arrows · Hold Space, release to jump · Arrows flip in air · 1–${DRIVE_CAMERAS.length} cameras · E exits · R resets · ${shortcutText} teleport`
+        + (camera.value === 'orbit' ? ' · Drag to orbit · Scroll to zoom' : '')
         + (laserRack?.available ? ' · X lasers · G look · T aim' : '');
     updatePrompt();
   }
@@ -632,7 +661,6 @@ async function start() {
       player.pause();
       if (!state) resetCar();
       if (role === 'walking') drawWalker();
-      refreshRole();
       selectCamera();
       request = requestAnimationFrame(tick);
     } else {
@@ -680,12 +708,11 @@ async function start() {
     onOpenChange(isOpen) {
       paletteOpen = isOpen;
       clearDriveInput();
+      refreshCameraInput();
       controls.setEnabled(!inGame() && !isOpen);
     },
   });
 
-  const events = new AbortController();
-  const { signal } = events;
   const carLights = attachCarLights(carLightsRow, car, { signal, onChange: () => {
     refreshRole();
     player.redraw();
@@ -707,11 +734,6 @@ async function start() {
       laserRack.setDaylight(daylight);
     },
   });
-  for (const type of ['pointerdown', 'pointermove', 'wheel']) {
-    canvas.addEventListener(type, event => {
-      if (ride.value === 'coastal-convertible') event.stopImmediatePropagation();
-    }, { capture: true, signal });
-  }
   addEventListener('keydown', event => {
     if (paletteOpen || ride.value !== 'coastal-convertible' || event.altKey || event.ctrlKey || event.metaKey
       || event.target.closest?.('select, button, input, textarea')) return;
@@ -725,8 +747,8 @@ async function start() {
       interact();
     } else if (event.code === 'KeyF' && !event.repeat) {
       takeWheel();
-    } else if (role === 'driver' && !transition && !event.repeat && /^Digit[1-5]$/.test(event.code)) {
-      camera.value = CAR_CAMERAS[Number(event.code.at(-1)) - 1].id;
+    } else if (role === 'driver' && !transition && !event.repeat && cameraKeys.has(event.code)) {
+      camera.value = cameraKeys.get(event.code);
       selectCamera();
     } else if (event.code === 'KeyR' && !event.repeat) {
       resetCar();
@@ -737,11 +759,13 @@ async function start() {
     if (event.code === 'Space' && chargeStarted !== undefined) chargeReleased = performance.now();
   }, { signal });
   addEventListener('blur', clearDriveInput, { signal });
+  addEventListener('blur', cameraInput.cancel, { signal });
   document.addEventListener('visibilitychange', () => {
     last = undefined;
     lastTrafficFrame = undefined;
     fog?.pause();
     clearDriveInput();
+    cameraInput.cancel();
   }, { signal });
   addEventListener('resize', resize, { signal });
   ride.addEventListener('change', () => {
@@ -825,6 +849,8 @@ async function start() {
     root.updateMatrixWorld(true);
     exteriorRig.position.y = y;
     exteriorRig.updateMatrixWorld(true);
+    driveCameras.resetFollow();
+    updateDriveCamera();
   } });
   const detachTiles = attachTileBuilders(player, scene, builders, { signal, onError: error => notice(String(error)) });
   addEventListener('pagehide', event => {
