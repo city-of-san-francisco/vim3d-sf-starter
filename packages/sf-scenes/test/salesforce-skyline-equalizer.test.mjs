@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
-import { audioAtFrame, echoFrames, fps, frameCount } from '../scenes/salesforce-skyline-equalizer/score.mjs';
+import { audibleScoreTime, audioAtFrame, echoFrames, fps, frameCount } from '../scenes/salesforce-skyline-equalizer/score.mjs';
 
 const path = new URL('../scenes/salesforce-skyline-equalizer/skyline.vim3d', import.meta.url);
 const text = await readFile(path, 'utf8');
@@ -20,6 +20,15 @@ const object = (sample, name) => {
   return entry.parameters;
 };
 const approximately = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+
+test('soundtrack clock compensates for output and base latency without going before the playback offset', () => {
+  const context = { currentTime: 10.5, outputLatency: 0.1, baseLatency: 0.05 };
+  approximately(audibleScoreTime(context, 10, 2), 2.35);
+  assert.equal(audibleScoreTime(context, 10.4, 2), 2);
+  approximately(audibleScoreTime({ ...context, baseLatency: undefined }, 10, 2), 2.4);
+  assert.equal(audibleScoreTime({ currentTime: 10.5 }, 10, 2), 2.5);
+  assert.equal(audibleScoreTime({ currentTime: 10.5, outputLatency: -0.1 }, 10, 2), 2.5);
+});
 
 test('Spec 2 audio ports drive crown bands, Ohana Floor and Transamerica beacon', () => {
   const sample = snapshot(0, {

@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { Vim3DPresentation, Vim3DThreeScene } from '@vim3d/threejs';
 import { Color, WebGLRenderer } from 'three';
-import { audioAtFrame, createBackingLoop, fps, frameCount } from './score.mjs';
+import { audibleScoreTime, audioAtFrame, createBackingLoop, fps, frameCount } from './score.mjs';
 
 const sound = document.querySelector('#sound');
 const status = document.querySelector('#status');
@@ -54,7 +54,7 @@ async function run() {
         source.loop = true;
         source.connect(context.destination);
         source.start(startedAt, time);
-        clock = () => time + (context.currentTime - startedAt);
+        clock = () => audibleScoreTime(context, startedAt, time);
       }
       sound.setAttribute('aria-pressed', String(Boolean(source)));
       sound.textContent = source ? 'Mute soundtrack' : 'Play soundtrack';

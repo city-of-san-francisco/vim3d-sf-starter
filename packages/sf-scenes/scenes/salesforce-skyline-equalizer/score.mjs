@@ -27,6 +27,11 @@ export function audioAtFrame(frame) {
   };
 }
 
+export function audibleScoreTime({ currentTime, outputLatency, baseLatency }, startedAt, offset) {
+  const latency = Math.max(0, (outputLatency ?? 0) + (baseLatency ?? 0));
+  return offset + Math.max(0, currentTime - startedAt - latency);
+}
+
 export function createBackingLoop(context) {
   const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate);
   const samples = buffer.getChannelData(0);
