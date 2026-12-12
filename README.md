@@ -4,7 +4,7 @@
 
 # Vim3D San Francisco Starter
 
-Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and live public data. This repository holds scene recipes, reusable geometry and agent skills, not downloaded city datasets.
+Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and live public data. This repository holds scene recipes, reusable geometry and agent skills. SF Route Lab also includes a bounded map snapshot so it can run offline.
 
 <table>
   <tr>
@@ -74,6 +74,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `sutro-tower` | Procedural Sutro Tower with three tapered legs, braced decks and antennas on local terrain with live street context |
 | `bay-bridge`, `bay-bridge-sunset` | Procedural bridge geometry with daytime and winter sunset views; the sunset view frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `bay-bridge-cable-wave` | Standalone dusk study of the western crossing: one channel sends a wave of light along the vertical suspension hangers |
+| [`sf-route-tween`](packages/sf-scenes/scenes/sf-route-tween/) | Standalone SF Route Lab: teleport, hop above the skyline, or fast-forward through real streets between downtown landmarks |
 | `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
 | `golden-hour`, `golden-hour-gate`, `golden-hour-headlands`, `golden-hour-bay`, `golden-hour-ocean-beach` | A late-July evening with Karl the Fog: a physically based sky written as an HDR environment, a fog bank shaped by how easily ocean air reaches each point, and views of the bridge towers standing out of the fog, the Gate from Battery Spencer, the bay at six and Ocean Beach at sunset |
 | `sf-explore` | The whole city to fly over through Fly for Fog's renderer, with 19 places at their own hours; open with `pnpm run view dist/sf-explore.vim3d --explore` |

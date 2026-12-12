@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <title>SF Route Lab · Landmark transfers</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logomark" aria-hidden="true">↗</span><div>SF ROUTE LAB<small>San Francisco · Landmark transfers</small></div></div>
+    <span class="badge">VIM3D / SPEC 2</span>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="3D route viewer">
+      <canvas id="city" aria-label="Three-dimensional view of the San Francisco route"></canvas>
+      <div class="stage-top">
+        <span class="view-label"><i></i><span id="view-name">ROUTE OVERVIEW</span></span>
+        <button type="button" id="overview">Overview</button>
+      </div>
+      <div class="stage-caption">
+        <div class="kicker" id="phase">01 / TRANSFER STUDY</div>
+        <h1 id="shot">Across the skyline.</h1>
+        <p id="city-caption">Pick two landmarks. Take the streets or skip them entirely.</p>
+      </div>
+      <div class="stage-coordinate">37.7934° N &nbsp; / &nbsp; 122.4004° W</div>
+    </section>
+
+    <aside aria-label="Transfer controls">
+      <div class="panel-heading"><span class="kicker">ROUTE PLANNER</span><span class="panel-id">SF · 01</span></div>
+      <div class="waypoints">
+        <div class="waypoint from"><span class="pin">A</span><label>Origin<select id="origin"></select></label></div>
+        <button type="button" id="swap" aria-label="Swap origin and destination" title="Swap origin and destination">⇅</button>
+        <div class="waypoint to"><span class="pin">B</span><label>Destination<select id="destination"></select></label></div>
+      </div>
+      <fieldset>
+        <legend class="kicker">CAMERA MODE</legend>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="teleport"><span><b>01</b> Teleport</span></label>
+          <label><input type="radio" name="mode" value="hop"><span><b>02</b> Skyline hop</span></label>
+          <label><input type="radio" name="mode" value="drive"><span><b>03</b> Street drive</span></label>
+          <label><input type="radio" name="mode" value="ramp" checked><span><b>04</b> Speed ramp</span></label>
+        </div>
+      </fieldset>
+      <p id="description">Brake for corners and landmarks, then orbit the destination.</p>
+      <div class="map">
+        <canvas id="map" width="600" height="262" aria-label="North-up route preview"></canvas>
+        <span class="north">N ↑</span>
+        <span id="source">PREPARING ROUTE</span>
+      </div>
+      <div class="route-details"><span id="distance">—</span><span id="duration">—</span><span id="detail">READY</span></div>
+      <div class="playback">
+        <button type="button" id="play" disabled>Play transfer <span aria-hidden="true">▶</span></button>
+        <label class="timeline"><span class="kicker">PLAYBACK</span><output id="percent">00%</output>
+          <input type="range" id="seek" aria-label="Seek through transfer" min="0" max="1000" value="0" disabled>
+        </label>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </aside>
+  </main>
+
+  <footer><span>AN INTERACTIVE VIM3D SCENE</span><span>Streets &amp; footprints: <a href="https://data.sf.gov/">DataSF</a> · Live routes: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> / <a href="https://project-osrm.org/">OSRM</a></span></footer>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>
