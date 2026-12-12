@@ -1,0 +1,112 @@
+vim3d 2
+# A composed twilight skyline using the starter's landmark models and office windows.
+view bgcolor 0.04 0.07 0.15
+view transform agx
+ao off
+world origin 37.789794 -122.396907 0
+world datetime 2026-10-04T19:14:00-07:00
+world timescale 0
+world sun off
+world environment hdr twilight.hdr
+world environment intensity 0.35
+world environment rotation 77
+world haze density 0.00014
+world haze height 155
+world haze color 0.39 0.43 0.67
+
+s Cam0
+name skyline-view
+position 58 131 766
+camera lookat -11 118 -20
+fovy 36
+znear 1
+zfar 2600
+view camera skyline-view
+
+add light
+name dusk-fill
+light hemisphere
+diffuse 0.58 0.69 1 1
+light ground 0.15 0.11 0.25
+light intensity 0.62
+
+add light
+name sunset-rim
+light directional
+rotate -21 1 0 0
+rotate -43 0 1 0
+diffuse 1 0.55 0.41 1
+light intensity 1.05
+
+node /geo/unit-box geo:box
+define block label x y z w h d r g b
+add geo
+name $label
+connect /geo/unit-box/geometry /obj/$label/geometry
+position $x $y $z
+scale $w $h $d
+diffuse $r $g $b 1
+end
+
+block shore -5 -6 -380 1900 12 980 0.049 0.054 0.079
+block seawall -5 -3.5 108 1900 8 5 0.10 0.094 0.12
+block promenade -5 0.6 103 1900 1.2 10 0.15 0.12 0.14
+block promenade-lights -5 -0.3 110.7 1900 0.38 0.40 0.10 0.05 0.02
+emission 0.66 0.27 0.095 1
+
+include landmarks.inc
+
+# The host supplies the current analyzed features (or a synthetic track).
+node /audio/spectrum audio:fft
+node /audio/level audio:envelope
+node /audio/echo-near audio:fft
+node /audio/echo-far audio:fft
+
+add channel
+name crown-low
+expr /ch/crown-low "clamp(ch('/audio/spectrum/bass'), 0, 1)"
+add channel
+name crown-mid
+expr /ch/crown-mid "clamp(ch('/audio/spectrum/mid'), 0, 1)"
+add channel
+name crown-high
+expr /ch/crown-high "clamp(ch('/audio/spectrum/high'), 0, 1)"
+add channel
+name floor-glow
+expr /ch/floor-glow "clamp(ch('/audio/level/value'), 0, 1)"
+add channel
+name beacon-pulse
+expr /ch/beacon-pulse "0.65 * ch('/ch/crown-high') + 0.35 * ch('/ch/floor-glow')"
+
+expr /obj/salesforce-crown-canvas-blue/emisr "0.07 + 0.26 * ch('/ch/crown-low')"
+expr /obj/salesforce-crown-canvas-blue/emisg "0.14 + 1.65 * ch('/ch/crown-low')"
+expr /obj/salesforce-crown-canvas-blue/emisb "0.38 + 4.8 * ch('/ch/crown-low')"
+expr /obj/salesforce-crown-canvas-magenta/emisr "0.38 + 4.65 * ch('/ch/crown-mid')"
+expr /obj/salesforce-crown-canvas-magenta/emisg "0.055 + 0.54 * ch('/ch/crown-mid')"
+expr /obj/salesforce-crown-canvas-magenta/emisb "0.25 + 1.9 * ch('/ch/crown-mid')"
+expr /obj/salesforce-crown-canvas-cyan/emisr "0.045 + 0.31 * ch('/ch/crown-high')"
+expr /obj/salesforce-crown-canvas-cyan/emisg "0.28 + 3.9 * ch('/ch/crown-high')"
+expr /obj/salesforce-crown-canvas-cyan/emisb "0.33 + 2.55 * ch('/ch/crown-high')"
+expr /obj/salesforce-ohana-floor-glow/emisr "0.25 + 3.25 * ch('/ch/floor-glow')"
+expr /obj/salesforce-ohana-floor-glow/emisg "0.085 + 1.5 * ch('/ch/floor-glow')"
+expr /obj/salesforce-ohana-floor-glow/emisb "0.023 + 0.32 * ch('/ch/floor-glow')"
+ref salesforce-ohana-floor-glow emisr salesforce-ohana-reveal emisr 1 0.06
+ref salesforce-ohana-floor-glow emisg salesforce-ohana-reveal emisg 1 0.06
+expr /obj/transamerica-crown-lantern/emisr "0.24 + 3.8 * ch('/ch/beacon-pulse')"
+expr /obj/transamerica-crown-lantern/emisg "0.10 + 1.85 * ch('/ch/beacon-pulse')"
+expr /obj/transamerica-crown-lantern/emisb "0.048 + 0.56 * ch('/ch/beacon-pulse')"
+
+# ref only reads the CURRENT frame. The host feeds earlier samples into dedicated audio buses.
+# Separate transform carriers keep the current-frame object dependency visible in the graph.
+add null
+name salesforce-echo-near
+expr /obj/salesforce-echo-near/tx "clamp(ch('/audio/echo-near/bass'), 0, 1)"
+add null
+name salesforce-echo-far
+expr /obj/salesforce-echo-far/tx "clamp(ch('/audio/echo-far/bass'), 0, 1)"
+ref salesforce-echo-near tx fremont-crown emisr 1 0.14 0.018
+ref salesforce-echo-near tx fremont-crown emisg 1 0.84 0.045
+ref salesforce-echo-near tx fremont-crown emisb 1 2.15 0.08
+ref salesforce-echo-far tx california-crown emisr 1 1.48 0.045
+ref salesforce-echo-far tx california-crown emisg 1 0.23 0.022
+ref salesforce-echo-far tx california-crown emisb 1 1.54 0.07
