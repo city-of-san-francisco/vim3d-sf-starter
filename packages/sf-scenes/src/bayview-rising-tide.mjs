@@ -35,7 +35,9 @@ const graph = {
 
 export async function buildBayviewRisingTide({ offline, style } = {}) {
   const source = await readFile(file(`scenes/${bayviewRisingTideName}.vim3d`), 'utf8');
-  const text = style === 'ps2' ? [source.trimEnd(), ...ps2WorldCommands(origin), ''].join('\n') : source;
+  const text = style === 'ps2'
+    ? [source.trimEnd(), ...ps2WorldCommands(origin), 'world sky lighting off', ''].join('\n')
+    : source;
   if (offline) return text;
   const { commands } = districtTileCommands(graph, 'district', origin, upland);
   return withLiveTiles(text, commands);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
+import { Vim3DWorld } from '@vim3d/threejs';
 import { Box3 } from 'three';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
@@ -62,11 +63,16 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   const ps2 = value(evaluateFrame(ps2Scene, 120));
   assert.equal(standard.displayTransform, 'agx');
   assert.equal(standard.world.sky, true);
+  assert.equal(standard.world.skyLighting, true);
   assert.equal(ps2.displayTransform, 'standard');
   assert.equal(ps2.world.sky, false);
+  assert.equal(ps2.world.skyLighting, false);
   assert.ok(ps2.world.haze.density > 0);
   assert.deepEqual(ps2Scene.view.backgroundColor, [0.66, 0.32, 0.23]);
   assert.deepEqual(ps2.channels, standard.channels);
+  const world = new Vim3DWorld();
+  world.apply(ps2.world);
+  assert.ok(world.group.getObjectByName('@world/ambient').intensity > 0);
 });
 
 test('the optional DataSF context streams buildings without being needed for tide evaluation', async () => {
