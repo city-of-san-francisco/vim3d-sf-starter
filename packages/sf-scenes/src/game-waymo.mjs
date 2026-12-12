@@ -1,8 +1,16 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace } from 'three';
+import { carLocal } from './game-on-foot.mjs';
 import { carDriverEye } from './vehicles/car-asset.mjs';
 
 export const WAYMO = 'waymo-i-pace';
 const climates = ['Off', 'Cool', 'Warm'];
+
+export function advanceFixedWaymo(state, elapsed, roadSurface) {
+  const speed = 4;
+  const next = carLocal(state, 0, elapsed * speed);
+  const y = roadSurface(next.x, next.z);
+  return Number.isFinite(y) ? { ...state, ...next, y, speed } : { ...state, speed: 0 };
+}
 
 export function attachWaymoCabin(container, body, signal, { onDrive, onLight, onChange }) {
   const camera = new PerspectiveCamera(74, 1, 0.055, 650);

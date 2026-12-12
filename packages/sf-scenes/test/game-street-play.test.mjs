@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { buildDriveRoadNetwork, driveLanePose } from '../src/drive-road-network.mjs';
 import { createDriveTraffic } from '../src/drive-traffic.mjs';
 import { bridgeSurface } from '../src/driving.mjs';
 import { carFootprintRadius, clearResetPose, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { citySurface } from '../src/game-surface.mjs';
+import { advanceFixedWaymo } from '../src/game-waymo.mjs';
 import { CarAsset } from '../src/vehicles/car-asset.mjs';
 import { createCarVisual } from '../src/vehicles/car-visual.mjs';
 
@@ -74,6 +76,26 @@ test('resetting the Waymo leaves the parked starter car at spawn without overlap
   assert.ok(reset.z >= starter.radius + waymo);
   assert.equal(reset.y, 2);
   assert.equal(clearResetPose(spawn, waymo, [starter], () => undefined), undefined);
+});
+
+test('Market Street passenger driving stops at the road edge even when bare ground continues', () => {
+  const scene = new Group(), material = new MeshBasicMaterial();
+  const ground = new Mesh(new PlaneGeometry(100, 100), material);
+  const road = new Mesh(new PlaneGeometry(4, 6), material);
+  ground.rotation.x = road.rotation.x = -Math.PI / 2;
+  road.position.y = 0.45;
+  road.name = 'street-market--seg-1';
+  scene.add(ground, road);
+  scene.updateMatrixWorld(true);
+  const adapter = { scene, getObject: () => ground };
+  const groundSurface = citySurface(adapter);
+  const roadSurface = citySurface(adapter, { roadOnly: true });
+  const start = { x: 0, z: 2.5, yaw: 0, speed: 0, y: 0.51 };
+  const onRoad = advanceFixedWaymo(start, 0.08, roadSurface);
+  assert.ok(onRoad.z > start.z);
+  assert.equal(advanceFixedWaymo(onRoad, 0.08, roadSurface).speed, 0);
+  assert.equal(advanceFixedWaymo(onRoad, 0.08, roadSurface).z, onRoad.z);
+  assert.ok(advanceFixedWaymo(onRoad, 0.08, groundSurface).z > 3);
 });
 
 test('a claimed NPC leaves traffic and can continue along the same road under autopilot', () => {

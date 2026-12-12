@@ -28,7 +28,7 @@ import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
 import { carFootprintRadius, carLocal, clearResetPose, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
-import { attachWaymoCabin, WAYMO } from './game-waymo.mjs';
+import { advanceFixedWaymo, attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
 
@@ -151,6 +151,7 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  const fixedRoad = !world && !route.bridge ? citySurface(player.adapter, { roadOnly: true }) : surface;
   const onFoot = createOnFootView(player.adapter.scene, surface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
@@ -473,12 +474,7 @@ async function start() {
           run: held('run'),
         }, elapsed, surface);
       } else if (role === 'passenger') {
-        if (autopilot) state = autopilot(state, elapsed);
-        else {
-          const next = carLocal(state, 0, elapsed * 4);
-          const y = surface(next.x, next.z);
-          state = y === undefined ? { ...state, speed: 0 } : { ...state, ...next, y, speed: 4 };
-        }
+        state = autopilot ? autopilot(state, elapsed) : advanceFixedWaymo(state, elapsed, fixedRoad);
       } else if (moving) {
         state = advanceDrive(state, {
           throttle: Number(held('forward')) - Number(held('reverse')),
