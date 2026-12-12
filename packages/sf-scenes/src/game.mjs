@@ -569,6 +569,7 @@ async function start() {
         updatePrompt();
         player.redraw();
       } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved || jumping
+        || (laserRack?.on && !laserRackRow.hidden)
         || (chassis && (previous?.y !== chassis.y || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
