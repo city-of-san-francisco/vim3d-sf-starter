@@ -16,6 +16,15 @@ import { laserRackLayout } from './vehicles/laser-rack.mjs';
 
 const BEAM_SEGMENTS = 24;
 
+// Past the far plane a beam still reads against the sky, so it is pinned just inside it, not clipped.
+// Only vertices in front of the camera move, so near-plane clipping of the ribbon is unchanged.
+const PIN_TO_FAR = /* glsl */`
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    if (gl_Position.w > 0.0) gl_Position.z = max(gl_Position.z, gl_Position.w * 1e-6);
+  #else
+    if (gl_Position.w > 0.0) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
+  #endif`;
+
 const BEAM_VERTEX = /* glsl */`
 #define HALO 3.5
 attribute vec3 iStart;
@@ -41,8 +50,7 @@ void main() {
   vAlong = along;
   vColor = iColor * sqrt(physical / core);
   gl_Position = projectionMatrix * vec4(p, 1.0);
-  // Past the far plane the beam still reads against the sky, so it is pinned to it, not clipped.
-  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
+  ${PIN_TO_FAR}
 }`;
 
 const BEAM_FRAGMENT = /* glsl */`
@@ -78,7 +86,7 @@ void main() {
   vUv = position.xy;
   vColor = iColor * min(1.0, iSize / size + 0.25);
   gl_Position = projectionMatrix * c;
-  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
+  ${PIN_TO_FAR}
 }`;
 
 const GLOW_FRAGMENT = /* glsl */`

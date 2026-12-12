@@ -107,7 +107,11 @@ test('beams fly at least three miles and are never clipped by the far plane', ()
   let samples = 0;
   traceBeam([0, 3, 0], [0, 0.1, 0.995], () => (samples++, 0));
   assert.ok(samples < 120, `a rising beam stops sampling above the ground, took ${samples}`);
-  for (const mesh of createLaserBeams(1).group.children) assert.match(mesh.material.vertexShader, /gl_Position\.z = min\(gl_Position\.z, gl_Position\.w/);
+  for (const mesh of createLaserBeams(1).group.children) {
+    const shader = mesh.material.vertexShader;
+    assert.match(shader, /if \(gl_Position\.w > 0\.0\) gl_Position\.z = min\(gl_Position\.z, gl_Position\.w/, 'pins in front of the camera only');
+    assert.match(shader, /USE_REVERSED_DEPTH_BUFFER[\s\S]*max\(gl_Position\.z, gl_Position\.w \* 1e-6\)/, 'pins to the reversed far plane');
+  }
 });
 
 test('the beam meshes hold one ribbon and two glows per laser and render in the plain and fog renderers', () => {
