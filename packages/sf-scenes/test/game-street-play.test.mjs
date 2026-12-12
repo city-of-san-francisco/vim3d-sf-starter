@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { buildDriveRoadNetwork, driveLanePose } from '../src/drive-road-network.mjs';
 import { createDriveTraffic } from '../src/drive-traffic.mjs';
 import { bridgeSurface } from '../src/driving.mjs';
-import { DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { carFootprintRadius, clearResetPose, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
 import { CarAsset } from '../src/vehicles/car-asset.mjs';
 import { createCarVisual } from '../src/vehicles/car-visual.mjs';
 
@@ -62,6 +62,18 @@ test('Waymo exits via a grounded door or stays in the car at the bridge limit', 
   assert.equal(exitAt({ x: -3, z: 90, yaw: 0 }, doors, 'passenger', surface)?.side, 'driver');
   assert.equal(surface(0, 97.24), 3);
   assert.equal(exitAt({ x: 0, z: 97.24, yaw: 0 }, doors, 'passenger', surface), undefined);
+});
+
+test('resetting the Waymo leaves the parked starter car at spawn without overlap', () => {
+  const spawn = { x: 0, z: 0, y: 0, yaw: 0 };
+  const radius = type => carFootprintRadius(new CarAsset({ type }).model.spec.body);
+  const starter = { ...spawn, radius: radius('coastal-convertible') };
+  const waymo = radius('waymo-i-pace');
+  assert.deepEqual(clearResetPose(spawn, waymo, [], () => 0), spawn);
+  const reset = clearResetPose(spawn, waymo, [starter], (_x, z) => z >= 0 ? 2 : undefined);
+  assert.ok(reset.z >= starter.radius + waymo);
+  assert.equal(reset.y, 2);
+  assert.equal(clearResetPose(spawn, waymo, [starter], () => undefined), undefined);
 });
 
 test('a claimed NPC leaves traffic and can continue along the same road under autopilot', () => {

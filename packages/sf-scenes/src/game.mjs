@@ -27,7 +27,7 @@ import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
-import { carLocal, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
+import { carFootprintRadius, carLocal, clearResetPose, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
 import { attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
@@ -230,8 +230,9 @@ async function start() {
     const parkedAsset = new CarAsset(options);
     const visual = createCarVisual(parkedAsset, { lamps: false });
     player.adapter.scene.add(visual.root);
+    const { body } = parkedAsset.model.spec;
     const record = { ...pose, type: options.type, options, visual,
-      seat: createCityDriveSeating(parkedAsset.model.spec.body) };
+      radius: carFootprintRadius(body), seat: createCityDriveSeating(body) };
     parked.push(record);
     placeParked(record);
     return record;
@@ -371,10 +372,14 @@ async function start() {
   }
 
   function resetCar() {
+    const pose = clearResetPose(route.spawn, carFootprintRadius(asset.model.spec.body), parked, surface);
+    if (!pose) {
+      notice('There is no room to reset near the starting point.', 1800);
+      return;
+    }
     abortTransition();
     minimap.resetTrail();
-    state = { ...route.spawn, speed: 0, steering: 0 };
-    state.y = surface(state.x, state.z) ?? state.y;
+    state = { ...pose, speed: 0, steering: 0 };
     if (world) chassis = seatCar(state, undefined, 0, surface);
     car.resetSuspension();
     car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);

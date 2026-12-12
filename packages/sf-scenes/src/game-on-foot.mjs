@@ -14,6 +14,23 @@ export function carLocal(pose, across, along) {
   return { x: pose.x + across * c + along * s, z: pose.z - across * s + along * c };
 }
 
+export function carFootprintRadius({ lengthM, widthM }) {
+  return Math.hypot(lengthM, widthM) / 2;
+}
+
+export function clearResetPose(spawn, radius, parked, surface) {
+  const clear = point => parked.every(car => Math.hypot(point.x - car.x, point.z - car.z) >= radius + car.radius);
+  if (clear(spawn)) return { ...spawn, y: surface(spawn.x, spawn.z) ?? spawn.y };
+  for (let step = 1; step <= 30; step++) {
+    for (const along of [-step, step]) {
+      const point = carLocal(spawn, 0, along);
+      if (!clear(point)) continue;
+      const y = surface(point.x, point.z);
+      if (Number.isFinite(y)) return { ...spawn, ...point, y };
+    }
+  }
+}
+
 export function doorApproach(pose, door) {
   return carLocal(pose, door.hinge[0] + door.side * 0.65, door.centerZ);
 }
