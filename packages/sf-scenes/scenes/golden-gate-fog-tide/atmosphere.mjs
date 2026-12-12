@@ -76,14 +76,18 @@ export function addAtmosphere(adapter, camera) {
       varying vec3 vWorld;
       ${noise}
       ${sky}
+      float filteredRipple(float phase) {
+        float radiansPerPixel = length(vec2(dFdx(phase),dFdy(phase)));
+        return sin(phase)*(1.0-smoothstep(1.0,2.8,radiansPerPixel));
+      }
       void main() {
         vec2 p = vWorld.xz;
         vec3 eye = normalize(cameraPosition-vWorld);
         float detail = 1.0-smoothstep(62.0,550.0,length(cameraPosition-vWorld));
         float warp = noise(p*0.066)*5.2;
-        float a = sin(dot(p,vec2(0.54,1.32))+time*2.1+warp);
-        float b = sin(dot(p,vec2(-0.78,2.77))-time*2.9-warp*0.78);
-        float c = sin(dot(p,vec2(1.56,3.89))+time*1.4 + noise(p*0.10)*4.0);
+        float a = filteredRipple(dot(p,vec2(0.54,1.32))+time*2.1+warp);
+        float b = filteredRipple(dot(p,vec2(-0.78,2.77))-time*2.9-warp*0.78);
+        float c = filteredRipple(dot(p,vec2(1.56,3.89))+time*1.4 + noise(p*0.10)*4.0);
         vec3 normal = normalize(vec3((a*0.023+b*0.010+c*0.014)*detail,1.0,(a*0.044+b*0.039+c*0.026)*detail));
         vec3 reflected = reflect(-eye,normal);
         float fresnel = pow(1.0-max(0.0,dot(normal,eye)),4.0);
