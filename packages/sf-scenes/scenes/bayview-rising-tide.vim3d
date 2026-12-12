@@ -84,10 +84,10 @@ diffuse 1 0.04 0.04 1
 expr /obj/booster-warning/intensity "1800 * smoothstep(4, 4.35, ch('/ch/tide'))"
 
 # Level markers and lenses follow the actual plane surface, not the clock.
-box flynn-gauge -144 -1 110 0.45 0.9 0.38 0.08 0.11 0.14
-box booster-gauge 188 -1 -58 0.45 0.9 0.38 0.08 0.11 0.14
-box flynn-waterline -145 0 109 0.65 0.055 0.58 0.87 0.96 0.91
-box booster-waterline 187 0 -59 0.65 0.055 0.58 0.87 0.96 0.91
+box flynn-gauge -144 -1 130 0.45 0.9 0.38 0.08 0.11 0.14
+box booster-gauge 188 -1 -38 0.45 0.9 0.38 0.08 0.11 0.14
+box flynn-waterline -145 0 129 0.65 0.055 0.58 0.87 0.96 0.91
+box booster-waterline 187 0 -39 0.65 0.055 0.58 0.87 0.96 0.91
 ref water ty flynn-waterline ty 1 1 0.4
 ref water ty booster-waterline ty 1 1 0.4
 
@@ -101,7 +101,7 @@ zfar 1600
 
 add camera
 name flynn-waterline-camera
-position -117 11 147
+position -117 11 167
 fovy 49
 znear 0.2
 zfar 1000
@@ -110,7 +110,7 @@ lookat flynn-waterline-camera flynn-waterline
 
 add camera
 name booster-waterline-camera
-position 215 11 -23
+position 215 11 -3
 fovy 49
 znear 0.2
 zfar 1000

@@ -43,8 +43,10 @@ test('the tide drives water, depth colour, staged warning lights and waterline c
       assert.equal(object(`${station}-warning`).light.intensity, intensity);
       assert.equal(Boolean(object(`${station}-beacon`).material.emission), intensity > 0);
       const marker = object(`${station}-waterline`);
+      const apron = object(`${station}-apron`);
       const { position, direction } = object(`${station}-waterline-camera`).camera;
       closeTo(marker.worldMatrix[13], depth);
+      assert.ok(marker.parameters.tz > apron.parameters.tz + 10 * apron.parameters.sz);
       closeTo(position[1], depth + 11);
       const aim = marker.worldMatrix.slice(12, 15).map((coordinate, i) => coordinate - position[i]);
       const distance = Math.hypot(...aim);
