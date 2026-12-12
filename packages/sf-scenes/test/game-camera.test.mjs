@@ -85,3 +85,21 @@ test('orbit eases vertical movement while keeping the vehicle in view', () => {
   assert.equal(rig.settling, false);
   assert.ok(Math.abs(orbit.position.y - initialY - 8) < 1e-9);
 });
+
+test('a parked orbit camera clears newly loaded ground without advancing follow time', () => {
+  let loaded = false;
+  const rig = createDriveCameraRig((x, z) => loaded && z < -2 ? 5 : 0);
+  const orbit = rig.get('orbit');
+  const position = new Vector3(3, 0, 4);
+  rig.drag(0, -100);
+  rig.update('orbit', position, 0, car, 0);
+  const { x, y, z } = orbit.position;
+  assert.ok(z < -2);
+  assert.equal(y, 0.45);
+  assert.equal(rig.settling, false);
+
+  loaded = true;
+  rig.update('orbit', position, 0, car, 0);
+  assert.deepEqual(orbit.position.toArray(), [x, 5.45, z]);
+  assert.equal(rig.settling, false);
+});

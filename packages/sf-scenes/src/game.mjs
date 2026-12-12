@@ -159,7 +159,7 @@ async function start() {
     streaming, notice: text => notice(String(text)), onProgress: text => notice(text),
   }) : undefined;
   const world = fog?.world ?? (route.city ? createCityDriveWorld(player.adapter.scene, {
-    ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
+    ...streaming, onChange: redrawCity, onError: error => notice(String(error)),
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
   const fixedRoad = !world && !route.bridge ? citySurface(player.adapter, { roadOnly: true }) : surface;
@@ -267,6 +267,11 @@ async function start() {
     if (inGame() && role === 'driver' && !transition) {
       driveCameras.update(camera.value, root.position, state.yaw, asset.model.spec.body, state.y, elapsed);
     }
+  }
+
+  function redrawCity() {
+    if (state) updateDriveCamera();
+    player.redraw();
   }
 
   function drawCar(elapsed) {
