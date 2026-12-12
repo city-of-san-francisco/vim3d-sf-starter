@@ -115,11 +115,16 @@ export function fixtureDirection({ u = 0.5, v = 0.5 }, { yaw, pitch }, { fan = 0
   return [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)];
 }
 
+/** How far the beams fly into open air: ten miles, past anything the camera can still pick out. */
+export const LASER_RANGE = 16_000;
+
 /**
  * How far a beam from `origin` along unit `dir` travels before it meets the ground
  * `surface(x, z)` describes, up to `range`. `hit` is false when it reaches open air.
+ * Steps grow with distance up to `maxStep`, and a rising beam above `ceiling` stops
+ * sampling, since no ground is that high.
  */
-export function traceBeam(origin, dir, surface, range = 650) {
+export function traceBeam(origin, dir, surface, range = LASER_RANGE, { maxStep = 200, ceiling = 1000 } = {}) {
   const [ox, oy, oz] = origin;
   const [dx, dy, dz] = dir;
   const below = t => {
@@ -127,15 +132,16 @@ export function traceBeam(origin, dir, surface, range = 650) {
     return ground !== undefined && Number.isFinite(ground) && oy + dy * t < ground;
   };
   let last = 0;
-  for (let t = 1.5; t < range; t = t * 1.12 + 1.5) {
+  for (let t = 1.5; t < range; t = Math.min(t * 1.12 + 1.5, t + maxStep)) {
     if (below(t)) {
       let lo = last, hi = t;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         const mid = (lo + hi) / 2;
         if (below(mid)) hi = mid; else lo = mid;
       }
       return { length: hi, hit: true };
     }
+    if (dy >= 0 && oy + dy * t > ceiling) break;
     last = t;
   }
   return { length: range, hit: false };

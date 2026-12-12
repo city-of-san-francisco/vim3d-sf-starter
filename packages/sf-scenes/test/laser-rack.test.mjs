@@ -4,7 +4,7 @@ import { presets } from '@wavegrid/layout/client';
 import { Scene } from 'three';
 import { createLaserBeams } from '../src/game-laser-rack.mjs';
 import {
-  aimFor, aimToward, createLaserShow, fixtureDirection, hsbToLinear, laserLooks, slewAim, traceBeam,
+  aimFor, aimToward, createLaserShow, fixtureDirection, hsbToLinear, laserLooks, slewAim, traceBeam, LASER_RANGE,
 } from '../src/laser-show.mjs';
 import { CAR_TYPES, CarAsset, carLabel } from '../src/vehicles/car-asset.mjs';
 import { ILLUMINATE_SPRINTER, LASER_RACK_LAYOUT, laserRackLayout } from '../src/vehicles/laser-rack.mjs';
@@ -96,6 +96,18 @@ test('beams stop where they meet the ground and fly on into open air', () => {
   const hill = traceBeam([0, 3, 0], [0, 0, 1], (x, z) => z > 50 ? 10 : 0);
   assert.ok(hill.hit && hill.length > 49 && hill.length < 56);
   assert.equal(traceBeam([0, 3, 0], [0, -1, 0], () => undefined, 100).hit, false);
+});
+
+test('beams fly at least three miles and are never clipped by the far plane', () => {
+  assert.ok(LASER_RANGE >= 3 * 1609.344);
+  const level = traceBeam([0, 3, 0], [0, 0, 1], () => 0);
+  assert.deepEqual(level, { length: LASER_RANGE, hit: false });
+  const ridge = traceBeam([0, 3, 0], [0, 0, 1], (x, z) => z > 4000 ? 50 : 0);
+  assert.ok(ridge.hit && ridge.length > 3999 && ridge.length < 4001, `ridge at ${ridge.length}`);
+  let samples = 0;
+  traceBeam([0, 3, 0], [0, 0.1, 0.995], () => (samples++, 0));
+  assert.ok(samples < 120, `a rising beam stops sampling above the ground, took ${samples}`);
+  for (const mesh of createLaserBeams(1).group.children) assert.match(mesh.material.vertexShader, /gl_Position\.z = min\(gl_Position\.z, gl_Position\.w/);
 });
 
 test('the beam meshes hold one ribbon and two glows per laser and render in the plain and fog renderers', () => {

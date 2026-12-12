@@ -41,6 +41,8 @@ void main() {
   vAlong = along;
   vColor = iColor * sqrt(physical / core);
   gl_Position = projectionMatrix * vec4(p, 1.0);
+  // Past the far plane the beam still reads against the sky, so it is pinned to it, not clipped.
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
 }`;
 
 const BEAM_FRAGMENT = /* glsl */`
@@ -54,7 +56,7 @@ void main() {
 #ifdef SOLID
   if (core < 0.5 || max(vColor.r, max(vColor.g, vColor.b)) < 0.002) discard;
 #endif
-  float fall = 1.0 / (1.0 + vAlong * 0.0035);
+  float fall = 1.0 / (1.0 + vAlong * 0.0004);
   vec3 color = vColor * uGain * fall * (1.3 * core + 0.18 * halo);
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
@@ -76,6 +78,7 @@ void main() {
   vUv = position.xy;
   vColor = iColor * min(1.0, iSize / size + 0.25);
   gl_Position = projectionMatrix * c;
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
 }`;
 
 const GLOW_FRAGMENT = /* glsl */`
@@ -256,7 +259,7 @@ export function attachLaserRack(container, { scene, solid = false, signal, onCha
     if (!pointerSeen || aimMode !== 'cursor') return undefined;
     eye.setFromMatrixPosition(camera.matrixWorld);
     ray.set(pointer.x, pointer.y, 0.5).unproject(camera).sub(eye).normalize();
-    const { length } = traceBeam(eye.toArray(), ray.toArray(), surface, 900);
+    const { length } = traceBeam(eye.toArray(), ray.toArray(), surface);
     local.copy(ray).multiplyScalar(length).add(eye).applyMatrix4(inverse).sub(center);
     return aimToward(local.toArray());
   }
@@ -310,7 +313,7 @@ export function attachLaserRack(container, { scene, solid = false, signal, onCha
         const color = colors.subarray(mount.index * 3, mount.index * 3 + 3);
         beams.setBeam(i, origin.toArray(), end.toArray(), color);
         beams.setGlow(i, origin.toArray(), 0.07, color);
-        beams.setGlow(rack.mounts.length + i, end.toArray(), 0.6 + length * 0.004, hit ? color : DARK);
+        beams.setGlow(rack.mounts.length + i, end.toArray(), 0.6 + Math.min(length, 2000) * 0.004, hit ? color : DARK);
       });
       beams.commit();
       return true;
