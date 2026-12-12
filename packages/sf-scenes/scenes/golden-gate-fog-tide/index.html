@@ -5,15 +5,17 @@
 <title>Golden Gate · Fog &amp; Tide</title>
 <style>
   :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-  body { margin: 0; background: #17282f; }
+  body { margin: 0; background: #101c23; }
   main { display: grid; min-height: 100svh; grid-template-rows: minmax(14rem, 1fr) auto; }
   .viewport { position: relative; }
   canvas { position: absolute; display: block; width: 100%; height: 100%; }
-  section { padding: 1rem clamp(1rem, 5vw, 5rem) 1.4rem; background: #10232b; }
+  section { padding: 1.1rem clamp(1rem, 5vw, 5rem) 1.4rem; background: #10232b; border-top: 1px solid #53767d; }
   h1, p { margin: 0 0 .45rem; }
+  h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(1.7rem, 3vw, 2.55rem); line-height: 1.04; }
   p, .ends { color: #c1d3d8; }
+  .kicker { color: #ffab80; font-size: .68rem; letter-spacing: .19em; text-transform: uppercase; }
   .dial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; align-items: center; margin-top: .9rem; }
-  button { padding: .5rem .85rem; border: 1px solid #63838b; border-radius: .35rem; background: #1d3842; }
+  button { min-width: 5rem; padding: .5rem .85rem; border: 1px solid #63838b; border-radius: .35rem; background: #1d3842; }
   .readout, .ends { display: flex; justify-content: space-between; gap: .5rem; }
   input { width: 100%; margin: .35rem 0; accent-color: #ff9168; }
   output { font-variant-numeric: tabular-nums; }
@@ -22,6 +24,7 @@
 <main>
   <div class="viewport"><canvas aria-label="A stylized Golden Gate Bridge, fog bank and sailboat"></canvas></div>
   <section aria-labelledby="title">
+    <p class="kicker">Vim3D Spec 2 · A bay study</p>
     <h1 id="title">Golden Gate · Fog &amp; Tide</h1>
     <p>Roll the fog into the bay and watch the bridge lights, sailboat and camera follow the same weather clock.</p>
     <div class="dial">

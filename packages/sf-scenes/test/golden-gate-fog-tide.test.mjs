@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { viewportFov } from '../scenes/golden-gate-fog-tide/framing.mjs';
+import { assembleScene } from '../scenes/golden-gate-fog-tide/landscape.mjs';
 
 const path = '../scenes/golden-gate-fog-tide/golden-gate-fog-tide.vim3d';
 
@@ -15,7 +18,7 @@ function near(actual, expected) {
 }
 
 test('the Golden Gate weather clock drives the bay through Spec 2 and stored FBP graphs', async () => {
-  const text = await readFile(new URL(path, import.meta.url), 'utf8');
+  const text = assembleScene(await readFile(new URL(path, import.meta.url), 'utf8'));
   const authored = unwrap(compileScene({ path, text }, { frameCount: 361 }));
   const stored = unwrap(fromStorageGraph(toStorageGraph(authored)));
   for (const scene of [authored, stored]) {
@@ -23,6 +26,9 @@ test('the Golden Gate weather clock drives the bay through Spec 2 and stored FBP
     const frames = samples.map(frame => unwrap(evaluateFrame(scene, frame)));
     const objects = frames.map(({ objects }) => Object.fromEntries(objects.map(object => [object.path.slice(5), object])));
 
+    for (const name of ['golden-gate--support-2', 'golden-gate--cables-2', 'golden-gate--hangers-2', 'marin-headlands']) {
+      assert.ok(objects[0][name].proceduralGeometry, name);
+    }
     assert.deepEqual(frames.map(({ channels }) => channels['/ch/weather-clock/value']), samples.map(frame => frame / 360));
     const opacity = objects.map(({ 'fog-centre': fog }) => fog.material.diffuse[3]);
     const drift = objects.map(({ 'fog-centre': fog }) => fog.worldMatrix[14]);
@@ -47,5 +53,25 @@ test('the Golden Gate weather clock drives the bay through Spec 2 and stored FBP
       direction.forEach((axis, i) => near(axis, delta[i] / Math.hypot(...delta)));
     }
     assert.notDeepEqual(objects[0].Headlands.camera.direction, objects.at(-1).Headlands.camera.direction);
+  }
+});
+
+test('both beacon pulses stay inside the view at 4:3 and portrait aspect ratios', async () => {
+  const text = assembleScene(await readFile(new URL(path, import.meta.url), 'utf8'));
+  const scene = unwrap(compileScene({ path, text }, { frameCount: 361 }));
+  for (const frame of [0, 315, 360]) {
+    const snapshot = unwrap(evaluateFrame(scene, frame));
+    const { camera } = snapshot.cameras.find(({ path }) => path === scene.view.camera);
+    for (const aspect of [4 / 3, 9 / 16]) {
+      const projected = new PerspectiveCamera(viewportFov(camera.fovy, aspect), aspect, camera.znear, camera.zfar);
+      projected.position.fromArray(camera.position);
+      projected.up.fromArray(camera.up);
+      projected.lookAt(new Vector3().fromArray(camera.direction).add(projected.position));
+      projected.updateMatrixWorld();
+      for (const beacon of snapshot.objects.filter(({ path }) => path.endsWith('-beacon'))) {
+        const point = new Vector3().fromArray(beacon.worldMatrix, 12).project(projected);
+        assert.ok(Math.abs(point.x) < 0.92 && Math.abs(point.y) < 0.92, `${beacon.path} at frame ${frame}, aspect ${aspect}`);
+      }
+    }
   }
 });
