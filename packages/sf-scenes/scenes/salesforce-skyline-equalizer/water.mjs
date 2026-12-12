@@ -1,4 +1,4 @@
-import { PlaneGeometry } from 'three';
+import { PlaneGeometry, UnsignedByteType } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const varying = 'varying vec2 waterPosition;';
@@ -22,10 +22,15 @@ const waterShader = {
     `),
 };
 
-export function createWater() {
+export function supportsHalfFloatTargets(extensions) {
+  return extensions.has('EXT_color_buffer_half_float') || extensions.has('EXT_color_buffer_float');
+}
+
+export function createWater(halfFloatTargets) {
   const water = new Reflector(new PlaneGeometry(2100, 1100), {
     color: '#92aabd', textureWidth: 768, textureHeight: 384, multisample: 0, shader: waterShader,
   });
+  if (!halfFloatTargets) water.getRenderTarget().texture.type = UnsignedByteType;
   water.rotation.x = -Math.PI / 2;
   water.position.set(0, -4.9, 658);
   return water;

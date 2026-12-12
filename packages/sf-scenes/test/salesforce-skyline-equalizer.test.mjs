@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { HalfFloatType, UnsignedByteType } from 'three';
 import { skylineLandmarks } from '../scenes/salesforce-skyline-equalizer/landmarks.mjs';
 import { audibleScoreTime, audioAtFrame, echoFrames, fps, frameCount } from '../scenes/salesforce-skyline-equalizer/score.mjs';
+import { createWater, supportsHalfFloatTargets } from '../scenes/salesforce-skyline-equalizer/water.mjs';
 
 const path = new URL('../scenes/salesforce-skyline-equalizer/skyline.vim3d', import.meta.url);
 const text = await readFile(path, 'utf8');
@@ -24,6 +26,15 @@ const object = (sample, name) => {
   return entry.parameters;
 };
 const approximately = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+
+test('water uses a byte render target if neither float color-buffer extension is available', () => {
+  for (const extension of [undefined, 'EXT_color_buffer_half_float', 'EXT_color_buffer_float']) {
+    const water = createWater(supportsHalfFloatTargets({ has: name => name === extension }));
+    assert.equal(water.getRenderTarget().texture.type, extension ? HalfFloatType : UnsignedByteType);
+    water.dispose();
+    water.geometry.dispose();
+  }
+});
 
 test('soundtrack clock compensates for output and base latency without going before the playback offset', () => {
   const context = { currentTime: 10.5, outputLatency: 0.1, baseLatency: 0.05 };

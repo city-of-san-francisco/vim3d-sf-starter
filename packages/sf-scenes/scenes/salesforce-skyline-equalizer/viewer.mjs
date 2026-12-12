@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { audibleScoreTime, audioAtFrame, createBackingLoop, fps, frameCount } from './score.mjs';
-import { createWater } from './water.mjs';
+import { createWater, supportsHalfFloatTargets } from './water.mjs';
 
 const sound = document.querySelector('#sound');
 const status = document.querySelector('#status');
@@ -33,17 +33,27 @@ async function run() {
   const canvas = document.querySelector('canvas');
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const halfFloatTargets = supportsHalfFloatTargets(renderer.extensions);
   let refresh = true;
   const adapter = new Vim3DThreeScene({ onEnvironmentChange: () => { refresh = true; } });
   adapter.scene.background = new Color(...scene.view.backgroundColor);
-  const water = createWater();
+  const water = createWater(halfFloatTargets);
   adapter.scene.add(water);
-  adapter.applyFrameSnapshot(unwrap(evaluateFrame(scene, 0, { audio: audioAtFrame(0) })));
-  const renderPass = new RenderPass(adapter.scene, adapter.getCamera(scene.view.camera));
-  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.26, 0.61, 1.2);
-  const output = new OutputPass();
-  const composer = new EffectComposer(renderer);
-  for (const pass of [renderPass, bloom, output]) composer.addPass(pass);
+  function applyFrame(frame) {
+    const snapshot = unwrap(evaluateFrame(scene, frame, { audio: audioAtFrame(frame) }));
+    // Three.js prefilters the HDR environment using another half-float target.
+    adapter.applyFrameSnapshot(!halfFloatTargets && snapshot.world
+      ? { ...snapshot, world: { ...snapshot.world, environment: undefined, skyLighting: false } }
+      : snapshot);
+    return snapshot;
+  }
+  applyFrame(0);
+  const composer = halfFloatTargets ? new EffectComposer(renderer) : undefined;
+  if (composer) {
+    composer.addPass(new RenderPass(adapter.scene, adapter.getCamera(scene.view.camera)));
+    composer.addPass(new UnrealBloomPass(new Vector2(256, 256), 0.26, 0.61, 1.2));
+    composer.addPass(new OutputPass());
+  }
   const start = performance.now();
   let clock = () => (performance.now() - start) / 1000;
   let handle;
@@ -94,8 +104,7 @@ async function run() {
     if (clientWidth && clientHeight && (refresh || drawnFrame !== frame || width !== clientWidth || height !== clientHeight)) {
       refresh = false;
       if (drawnFrame !== frame) {
-        const snapshot = unwrap(evaluateFrame(scene, frame, { audio: audioAtFrame(frame) }));
-        adapter.applyFrameSnapshot(snapshot);
+        const snapshot = applyFrame(frame);
         for (const meter of meters) meter.value = snapshot.channels[`/ch/${meter.id}/value`];
         drawnFrame = frame;
       }
@@ -103,7 +112,7 @@ async function run() {
         width = clientWidth;
         height = clientHeight;
         renderer.setSize(width, height, false);
-        composer.setSize(width, height);
+        composer?.setSize(width, height);
       }
       const camera = adapter.getCamera(scene.view.camera);
       camera.aspect = width / height;
@@ -111,7 +120,8 @@ async function run() {
       camera.updateProjectionMatrix();
       water.material.uniforms.time.value = frame / fps;
       renderer.toneMapping = adapter.toneMapping;
-      composer.render();
+      if (composer) composer.render();
+      else renderer.render(adapter.scene, camera);
     }
     handle = requestAnimationFrame(draw);
   }
@@ -121,8 +131,10 @@ async function run() {
     cancelAnimationFrame(handle);
     source?.stop();
     void context?.close();
-    for (const pass of [renderPass, bloom, output]) pass.dispose();
-    composer.dispose();
+    if (composer) {
+      for (const pass of composer.passes) pass.dispose();
+      composer.dispose();
+    }
     water.dispose();
     water.geometry.dispose();
     adapter.dispose();
