@@ -251,8 +251,8 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
   }
   return {
     update: cells.update,
-    updateLandmarks(x, z) {
-      landmarks.update(x, z);
+    updateLandmarks(x, z, elapsed) {
+      landmarks.update(x, z, elapsed);
     },
     animateTraffic(x, z, elapsed, player) {
       if (!fleet) return;

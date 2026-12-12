@@ -205,7 +205,7 @@ export async function createFogCity({ stage, scene, radius = 900, farRadius = 56
     update(camera, dt, { hurry = false, player } = {}) {
       const p = camera.getWorldPosition(eye);
       city.update(p.x, p.z);
-      city.updateLandmarks(p.x, p.z);
+      city.updateLandmarks(p.x, p.z, stage.time.value + dt);
       city.animateTraffic(p.x, p.z, dt, player);
       lowerHorizon();
       // Behind a curtain trees are grown many groves a frame; in view, a few, so that moving stays smooth.

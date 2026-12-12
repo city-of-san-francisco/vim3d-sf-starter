@@ -7,6 +7,7 @@ import { buildNoise } from '../src/explore/noise.mjs';
 import { exploreScenes } from '../src/explore/scenes.mjs';
 import { buildSeaWorld, seaWorldBox } from '../src/explore/sea.mjs';
 import { localProjection } from '../src/geometry.mjs';
+import { sutroTowerAnchor } from '../src/sutro-tower.mjs';
 
 const projection = localProjection(cityDriveOrigin);
 const toScene = coordinate => projection.scene(projection.eastNorth(coordinate));
@@ -23,6 +24,17 @@ test('every place has a time, a fog setting and heights above the ground', () =>
     assert.ok(Number.isFinite(Date.parse(time)), `${id} has a time`);
     assert.ok(fog === 'hour' || fog === 'late' || (typeof fog === 'number' && fog >= 0 && fog <= 1), `${id} has a fog setting`);
   }
+});
+
+test('the Sutro dusk preset orbits the tower above its terrain and uses the evening fog', () => {
+  const { from, to, time, fog } = exploreScenes.find(({ id }) => id === 'sutro-tower-dusk');
+  assert.deepEqual([to[1], to[0]], sutroTowerAnchor);
+  assert.ok(to[2] > 100 && to[2] < 200);
+  const [x, z] = toScene([from[1], from[0]]);
+  const [tx, tz] = toScene(sutroTowerAnchor);
+  assert.ok(Math.hypot(x - tx, z - tz) > 300 && Math.hypot(x - tx, z - tz) < 800);
+  assert.match(time, /T20:/);
+  assert.equal(fog, 'hour');
 });
 
 test('a footprint becomes walls that know their storeys and a roof that faces up', () => {
