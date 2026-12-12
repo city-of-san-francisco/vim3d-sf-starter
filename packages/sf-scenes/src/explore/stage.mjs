@@ -97,6 +97,8 @@ export class Stage {
     this.bed = new THREE.MeshStandardMaterial({ color: '#6f6656', roughness: 1 });
     this.bed.name = 'explore-bed';
     this.size = new THREE.Vector2();
+    /** Where the camera is in the world; a camera riding in a car has only its offset from the car as its position. */
+    this.eye = new THREE.Vector3();
     this.resize();
   }
 
@@ -155,7 +157,7 @@ export class Stage {
     this.frameTime = dt || 1 / 60;
     const sky = this.sky, karl = this.karl;
     karl?.update(dt, hour, this.time.value);
-    this.murk = dt > 0 ? damp(this.murk, karl ? karl.over(this.camera.position, sky.lightDir) : 0, 1.2, dt) : (karl ? karl.over(this.camera.position, sky.lightDir) : 0);
+    this.murk = dt > 0 ? damp(this.murk, karl ? karl.over(this.eye, sky.lightDir) : 0, 1.2, dt) : (karl ? karl.over(this.eye, sky.lightDir) : 0);
     sky.setSun(sun, this.murk);
     sky.uniforms.uSkyTime.value = this.time.value;
     this.sun.color.copy(sky.lightColor);
@@ -164,8 +166,8 @@ export class Stage {
     this.sun.shadow.intensity = 1 - this.murk * 0.85;
     this.fill.intensity = 0.5 * sky.daylight * (1 + this.murk * 0.6) + 0.04;
     // The shadow map covers more ground the further the camera stands from what it looks at.
-    const height = Math.max(0, this.camera.position.y - (focus?.y ?? 0));
-    const want = clamp(this.camera.position.distanceTo(focus ?? this.camera.position) * 1.6 + 120 + height * 1.4, 160, 2600);
+    const height = Math.max(0, this.eye.y - (focus?.y ?? 0));
+    const want = clamp(this.eye.distanceTo(focus ?? this.eye) * 1.6 + 120 + height * 1.4, 160, 2600);
     this.shadowRadius = dt > 0 ? damp(this.shadowRadius, want, 2, dt) : want;
     const r = Math.ceil(this.shadowRadius / 8) * 8, shadow = this.sun.shadow, cam = shadow.camera, back = Math.max(2500, r * 3), texel = (2 * r) / SHADOW_MAP;
     if (cam.right !== r) {
@@ -174,7 +176,7 @@ export class Stage {
       shadow.bias = -0.16 / (cam.far - cam.near);
       shadow.normalBias = Math.max(0.04, texel * 1.5);
     }
-    const f = focus ?? this.camera.position;
+    const f = focus ?? this.eye;
     this.sun.target.position.set(Math.round(f.x / texel) * texel, Math.round(f.y / texel) * texel, Math.round(f.z / texel) * texel);
     this.sun.position.copy(this.sun.target.position).addScaledVector(sky.lightDir, back);
   }
@@ -207,9 +209,10 @@ export class Stage {
     this.prepare(scene);
     this.camera = camera;
     camera.updateMatrixWorld();
-    sky.uniforms.uSkyCam.value.copy(camera.position);
+    const eye = this.eye.setFromMatrixPosition(camera.matrixWorld);
+    sky.uniforms.uSkyCam.value.copy(eye);
     // The picture of the sky first; the light the sky gives is baked from it, at most every second and a half.
-    if (sky.render(renderer, camera.position.y)) this.envStale = true;
+    if (sky.render(renderer, eye.y)) this.envStale = true;
     if (!this.envTarget || (this.envStale && this.clock - this.envAt > 1.5)) {
       const old = this.envTarget;
       this.envTarget = this.pmrem.fromScene(this.envScene, 0, 0.1, 100);
@@ -220,7 +223,7 @@ export class Stage {
     scene.environment = this.envTarget.texture;
     scene.background = null;
     this.dome.matrixAutoUpdate = false;
-    this.dome.matrix.makeScale(camera.far * 0.5, camera.far * 0.5, camera.far * 0.5).setPosition(camera.position);
+    this.dome.matrix.makeScale(camera.far * 0.5, camera.far * 0.5, camera.far * 0.5).setPosition(eye);
     this.dome.matrixWorld.copy(this.dome.matrix);
     renderer.info.reset();
     renderer.setRenderTarget(this.sceneTarget);
@@ -233,7 +236,7 @@ export class Stage {
     v.tDepth.value = this.sceneTarget.depthTexture;
     v.uNear.value = camera.near;
     v.uFar.value = camera.far;
-    v.uCamPos.value.copy(camera.position);
+    v.uCamPos.value.copy(eye);
     v.uCamWorld.value.copy(camera.matrixWorld);
     v.uView.value.copy(camera.matrixWorldInverse);
     v.uProj.value.copy(camera.projectionMatrix);
