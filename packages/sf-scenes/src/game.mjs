@@ -27,7 +27,7 @@ import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
-import { carLocal, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, nearbyVehicle, walkStep } from './game-on-foot.mjs';
+import { carLocal, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
 import { attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
@@ -311,25 +311,27 @@ async function start() {
 
   function interact() {
     if (transition) return;
-    let entering = role === 'walking', side, record = state;
+    const entering = role === 'walking';
+    let side, point, record = state;
     if (entering) {
       const near = candidate();
       if (!near || !changeVehicle(near.vehicle)) return;
       ({ vehicle: record, side } = near);
+      point = doorApproach(state, asset.model.doors[side]);
+      point.y = surface(point.x, point.z) ?? state.y;
     } else {
       if (role === 'driver' && Math.abs(state.speed) > 1.5) {
         notice('Stop the car before getting out.', 1800);
         return;
       }
-      side = role === 'passenger' ? 'passenger' : 'driver';
+      const exit = exitAt(state, asset.model.doors, role === 'passenger' ? 'passenger' : 'driver', surface);
+      if (!exit) {
+        notice('There is no room to get out here.', 1800);
+        return;
+      }
+      ({ side, point } = exit);
     }
-    const approach = doorApproach(state, asset.model.doors[side]);
-    const grounded = surface(approach.x, approach.z);
-    if (grounded === undefined && !entering) {
-      side = side === 'driver' ? 'passenger' : 'driver';
-      Object.assign(approach, doorApproach(state, asset.model.doors[side]));
-    }
-    const outside = { ...approach, y: surface(approach.x, approach.z) ?? state.y, yaw: state.yaw, travel: 0 };
+    const outside = { ...point, yaw: state.yaw, travel: 0 };
     state.speed = state.steering = 0;
     pressed.clear();
     transition = { entering, side, outside, elapsed: 0, record, start: entering ? walker : outside };

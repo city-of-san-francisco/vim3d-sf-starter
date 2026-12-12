@@ -18,6 +18,14 @@ export function doorApproach(pose, door) {
   return carLocal(pose, door.hinge[0] + door.side * 0.65, door.centerZ);
 }
 
+export function exitAt(pose, doors, preferred, surface) {
+  for (const side of [preferred, preferred === 'driver' ? 'passenger' : 'driver']) {
+    const point = doorApproach(pose, doors[side]);
+    const y = surface(point.x, point.z);
+    if (Number.isFinite(y)) return { side, point: { ...point, y } };
+  }
+}
+
 export function nearbyVehicle(walker, vehicles, specs) {
   let nearest, distance = REACH;
   for (const vehicle of vehicles) {

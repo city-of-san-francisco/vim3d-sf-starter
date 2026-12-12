@@ -3,7 +3,8 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { buildDriveRoadNetwork, driveLanePose } from '../src/drive-road-network.mjs';
 import { createDriveTraffic } from '../src/drive-traffic.mjs';
-import { DOOR_SECONDS, doorApproach, doorTransition, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { bridgeSurface } from '../src/driving.mjs';
+import { DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
 import { CarAsset } from '../src/vehicles/car-asset.mjs';
 import { createCarVisual } from '../src/vehicles/car-visual.mjs';
 
@@ -52,6 +53,15 @@ test('door transition leads with the swing, hops across the sill, then shuts', (
   assert.equal(end.openness, 0);
   assert.equal(end.progress, 0);
   assert.equal(end.done, true);
+});
+
+test('Waymo exits via a grounded door or stays in the car at the bridge limit', () => {
+  const { doors } = new CarAsset({ type: 'waymo-i-pace' }, { doors: true }).model;
+  const surface = bridgeSurface({ start: [0, 0], end: [0, 100], halfWidth: 5, y: 3 });
+  assert.equal(exitAt({ x: 0, z: 90, yaw: 0 }, doors, 'passenger', surface)?.side, 'passenger');
+  assert.equal(exitAt({ x: -3, z: 90, yaw: 0 }, doors, 'passenger', surface)?.side, 'driver');
+  assert.equal(surface(0, 97.24), 3);
+  assert.equal(exitAt({ x: 0, z: 97.24, yaw: 0 }, doors, 'passenger', surface), undefined);
 });
 
 test('a claimed NPC leaves traffic and can continue along the same road under autopilot', () => {
