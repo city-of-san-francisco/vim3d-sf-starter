@@ -1,7 +1,12 @@
 import { compileScene, evaluateFrame } from '@vim3d/core';
-import { Vim3DPresentation, Vim3DThreeScene } from '@vim3d/threejs';
-import { Color, WebGLRenderer } from 'three';
+import { Vim3DThreeScene } from '@vim3d/threejs';
+import { Color, Vector2, WebGLRenderer } from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { audibleScoreTime, audioAtFrame, createBackingLoop, fps, frameCount } from './score.mjs';
+import { createWater } from './water.mjs';
 
 const sound = document.querySelector('#sound');
 const status = document.querySelector('#status');
@@ -13,15 +18,32 @@ function unwrap(result) {
 }
 
 async function run() {
-  const response = await fetch('./skyline.vim3d');
-  if (!response.ok) throw new Error(`Could not load scene (${response.status})`);
-  const scene = unwrap(compileScene({ path: 'skyline.vim3d', text: await response.text() }, { fps, frameCount }));
+  const load = async path => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
+    return response.text();
+  };
+  const [text, landmarks] = await Promise.all([load('skyline.vim3d'), load('landmarks.inc')]);
+  const scene = unwrap(compileScene({ path: 'skyline.vim3d', text }, {
+    fps, frameCount, readFile: path => path === 'landmarks.inc' ? landmarks : null,
+  }));
+  const fixed = new URLSearchParams(location.search).get('frame');
+  const fixedFrame = fixed !== null && /^\d+$/.test(fixed) && Number.isSafeInteger(Number(fixed))
+    ? Number(fixed) % frameCount : undefined;
   const canvas = document.querySelector('canvas');
   const renderer = new WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const adapter = new Vim3DThreeScene();
-  const presentation = new Vim3DPresentation(adapter, renderer);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  let refresh = true;
+  const adapter = new Vim3DThreeScene({ onEnvironmentChange: () => { refresh = true; } });
   adapter.scene.background = new Color(...scene.view.backgroundColor);
+  const water = createWater();
+  adapter.scene.add(water);
+  adapter.applyFrameSnapshot(unwrap(evaluateFrame(scene, 0, { audio: audioAtFrame(0) })));
+  const renderPass = new RenderPass(adapter.scene, adapter.getCamera(scene.view.camera));
+  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.26, 0.61, 1.2);
+  const output = new OutputPass();
+  const composer = new EffectComposer(renderer);
+  for (const pass of [renderPass, bloom, output]) composer.addPass(pass);
   const start = performance.now();
   let clock = () => (performance.now() - start) / 1000;
   let handle;
@@ -32,7 +54,8 @@ async function run() {
   let width = 0;
   let height = 0;
 
-  sound.disabled = false;
+  sound.disabled = fixedFrame !== undefined;
+  if (fixedFrame !== undefined) sound.textContent = `Still · frame ${fixedFrame}`;
   sound.addEventListener('click', async () => {
     sound.disabled = true;
     try {
@@ -66,9 +89,10 @@ async function run() {
   });
 
   function draw() {
-    const frame = Math.floor(clock() * fps) % frameCount;
+    const frame = fixedFrame ?? Math.floor(clock() * fps) % frameCount;
     const { clientWidth, clientHeight } = canvas;
-    if (clientWidth && clientHeight && (drawnFrame !== frame || width !== clientWidth || height !== clientHeight)) {
+    if (clientWidth && clientHeight && (refresh || drawnFrame !== frame || width !== clientWidth || height !== clientHeight)) {
+      refresh = false;
       if (drawnFrame !== frame) {
         const snapshot = unwrap(evaluateFrame(scene, frame, { audio: audioAtFrame(frame) }));
         adapter.applyFrameSnapshot(snapshot);
@@ -79,12 +103,15 @@ async function run() {
         width = clientWidth;
         height = clientHeight;
         renderer.setSize(width, height, false);
+        composer.setSize(width, height);
       }
       const camera = adapter.getCamera(scene.view.camera);
       camera.aspect = width / height;
-      camera.zoom = Math.min(1, camera.aspect / 1.5);
+      camera.zoom = Math.min(1, camera.aspect / 1.88);
       camera.updateProjectionMatrix();
-      presentation.render(camera);
+      water.material.uniforms.time.value = frame / fps;
+      renderer.toneMapping = adapter.toneMapping;
+      composer.render();
     }
     handle = requestAnimationFrame(draw);
   }
@@ -94,7 +121,10 @@ async function run() {
     cancelAnimationFrame(handle);
     source?.stop();
     void context?.close();
-    presentation.dispose();
+    for (const pass of [renderPass, bloom, output]) pass.dispose();
+    composer.dispose();
+    water.dispose();
+    water.geometry.dispose();
     adapter.dispose();
     renderer.dispose();
   });

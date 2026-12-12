@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { skylineLandmarks } from '../scenes/salesforce-skyline-equalizer/landmarks.mjs';
 import { audibleScoreTime, audioAtFrame, echoFrames, fps, frameCount } from '../scenes/salesforce-skyline-equalizer/score.mjs';
 
 const path = new URL('../scenes/salesforce-skyline-equalizer/skyline.vim3d', import.meta.url);
@@ -12,7 +13,10 @@ function result({ value, diagnostics }) {
   return value;
 }
 
-const scene = result(compileScene({ path: path.pathname, text }, { fps, frameCount }));
+const landmarks = skylineLandmarks();
+const scene = result(compileScene({ path: 'skyline.vim3d', text }, {
+  fps, frameCount, readFile: name => name === 'landmarks.inc' ? landmarks : null,
+}));
 const snapshot = (frame, audio = audioAtFrame(frame)) => result(evaluateFrame(scene, frame, { audio }));
 const object = (sample, name) => {
   const entry = sample.objects.find(({ path }) => path === `/obj/${name}`);
@@ -42,12 +46,12 @@ test('Spec 2 audio ports drive crown bands, Ohana Floor and Transamerica beacon'
     '/ch/floor-glow/value': 0.5,
     '/ch/beacon-pulse/value': 0.37,
   });
-  approximately(object(sample, 'led-crown-low').emisb, 0.065 + 1.5 * 0.6);
-  approximately(object(sample, 'led-crown-mid').emisr, 0.035 + 1.45 * 0.2);
-  approximately(object(sample, 'led-crown-high').emisg, 0.042 + 1.05 * 0.3);
-  approximately(object(sample, 'ohana-floor').emisr, 0.06 + 1.6 * 0.5);
-  assert.equal(object(sample, 'ohana-floor-east').emisr, object(sample, 'ohana-floor').emisr);
-  approximately(object(sample, 'transamerica-beacon').emisr, 0.11 + 1.65 * 0.37);
+  approximately(object(sample, 'salesforce-crown-canvas-blue').emisb, 0.38 + 4.8 * 0.6);
+  approximately(object(sample, 'salesforce-crown-canvas-magenta').emisr, 0.38 + 4.65 * 0.2);
+  approximately(object(sample, 'salesforce-crown-canvas-cyan').emisg, 0.28 + 3.9 * 0.3);
+  approximately(object(sample, 'salesforce-ohana-floor-glow').emisr, 0.25 + 3.25 * 0.5);
+  approximately(object(sample, 'salesforce-ohana-reveal').emisr, 0.06 * object(sample, 'salesforce-ohana-floor-glow').emisr);
+  approximately(object(sample, 'transamerica-crown-lantern').emisr, 0.24 + 3.8 * 0.37);
 });
 
 test('object refs relay the crown bass pulse 6 and 12 frames later, including across the loop seam', () => {
@@ -56,14 +60,14 @@ test('object refs relay the crown bass pulse 6 and 12 frames later, including ac
   const near = snapshot(6);
   const far = snapshot(12);
   assert.ok(first.channels['/ch/crown-low/value'] > near.channels['/ch/crown-low/value']);
-  assert.ok(object(near, 'fremont-echo').emisb > object(first, 'fremont-echo').emisb);
-  assert.ok(object(far, 'california-echo').emisb > object(near, 'california-echo').emisb);
+  assert.ok(object(near, 'fremont-crown').emisb > object(first, 'fremont-crown').emisb);
+  assert.ok(object(far, 'california-crown').emisb > object(near, 'california-crown').emisb);
   for (const frame of [0, 1, 6, 12, 52, frameCount - 1]) {
     const sample = snapshot(frame);
     const before = offset => snapshot((frame - offset + frameCount) % frameCount).channels['/ch/crown-low/value'];
     approximately(object(sample, 'salesforce-echo-near').tx, before(6));
     approximately(object(sample, 'salesforce-echo-far').tx, before(12));
-    approximately(object(sample, 'fremont-echo').emisb, 0.05 + 1.12 * before(6));
-    approximately(object(sample, 'california-echo').emisb, 0.055 + 0.87 * before(12));
+    approximately(object(sample, 'fremont-crown').emisb, 0.08 + 2.15 * before(6));
+    approximately(object(sample, 'california-crown').emisb, 0.07 + 1.54 * before(12));
   }
 });
