@@ -159,8 +159,11 @@ pnpm scene market-street --flat
 pnpm run view dist/market-street.vim3d --game
 ```
 
-Drive with **WASD** or the **arrow keys**. **Space** brakes, **R** resets,
-**1–5** switch between rear chase, hood, driver POV, left side, and overhead,
+Drive with **WASD** or the **arrow keys**. Hold **Space** to charge a jump and
+release it to launch; a longer hold sends the car higher. In the air,
+**Left / Right** roll the car for kickflips and **Up / Down** pitch it for front
+or backflips. **R** resets, **1–5** switch between rear chase, hood, driver POV,
+left side, and overhead,
 and **⌘K / Ctrl+K** opens the Spotlight-style command palette (powered by
 `@constructive-io/command-palette`) to teleport to San Francisco neighborhoods,
 search live SF street addresses (via DataSF EAS), or run camera/mode actions.
