@@ -3,10 +3,13 @@ vim3d 2
 # Schematic station models and elevations, not a flood forecast.
 world origin 37.74605 -122.3896 0
 world timezone America/Los_Angeles
-world datetime 2026-08-18T16:20:00-07:00
-world sky on
+world datetime 2026-08-18T17:30:00-07:00
+world sky off
 world sun on
-world sky lighting on
+world sky lighting off
+world sky intensity 0.8
+world sun intensity 1.35
+view bgcolor 0.027 0.04 0.065
 view transform agx
 
 # One clock, in metres above the demo datum; keep high tide after 8 seconds.
@@ -25,10 +28,10 @@ set stops [{"pos":0,"value":0.50},{"pos":0.5,"value":0.50},{"pos":1,"value":0.39
 
 add cube
 name water
-position -340 0 -235
-scale 64 0.04 47
-diffuse 0.02 0.14 0.50 0.78
-roughness 0.42
+position -610 0 -550
+scale 124 0.04 118
+diffuse 0.02 0.14 0.50 0.94
+roughness 0.29
 expr /obj/water/ty "ch('/ch/tide') - 0.4"
 expr /obj/water/diffr "chramp('/ch/depth-red', ch('/ch/tide') / 6)"
 expr /obj/water/diffg "chramp('/ch/depth-green', ch('/ch/tide') / 6)"
@@ -42,29 +45,41 @@ scale $SX $SY $SZ
 diffuse $R $G $B 1
 end
 
-# Basin, dry background for live footprints and two illustrative pump aprons.
-box basin -340 -5 -235 64 0.4 47 0.035 0.075 0.10
-box upland -340 -4 -145 13 1.1 29 0.19 0.25 0.23
-box flynn-apron -206 -4 43 8.4 0.6 8 0.37 0.28 0.16
-box booster-apron 126 -4 -126 8.4 0.8 8 0.37 0.28 0.16
-box flynn-house -181 2 72 2.8 1 2.2 0.30 0.39 0.43
-box booster-house 153 4 -95 2.8 1 2.2 0.30 0.39 0.43
-box flynn-roof -183 12 70 3.2 0.18 2.6 0.095 0.15 0.18
-box booster-roof 151 14 -97 3.2 0.18 2.6 0.095 0.15 0.18
-box flynn-door -173 2 94 1.2 0.66 0.1 0.08 0.13 0.16
-box booster-door 161 4 -73 1.2 0.66 0.1 0.08 0.13 0.16
-box flynn-mast -156 13.8 88 0.18 0.62 0.18 0.15 0.20 0.21
-box booster-mast 179 15.8 -81 0.18 0.62 0.18 0.15 0.20 0.21
+# Instrumented pump houses.
+define pump ID X Y Z
+box $ID-deck -19 -5 -15 3.8 0.8 3 0.32 0.31 0.25
+box $ID-house -14 3 -11 2.8 0.84 2.2 0.51 0.51 0.42
+box $ID-cornice -15 11.4 -12 3 0.10 2.4 0.18 0.22 0.23
+box $ID-roof -13 12.4 -10 2.6 0.16 2 0.20 0.31 0.32
+box $ID-door -4 3 -11.2 0.8 0.56 0.035 0.13 0.20 0.24
+box $ID-window -11 7 -11.3 0.5 0.22 0.035 0.13 0.26 0.31
+box $ID-vents 7 7 -11.3 0.5 0.22 0.035 0.13 0.26 0.31
+box $ID-mast 9 14 -7 0.13 0.44 0.13 0.18 0.23 0.24
+add null
+name $ID-pump
+position $X $Y $Z
+parent /obj/$ID-deck /obj/$ID-pump
+parent /obj/$ID-house /obj/$ID-pump
+parent /obj/$ID-cornice /obj/$ID-pump
+parent /obj/$ID-roof /obj/$ID-pump
+parent /obj/$ID-door /obj/$ID-pump
+parent /obj/$ID-window /obj/$ID-pump
+parent /obj/$ID-vents /obj/$ID-pump
+parent /obj/$ID-mast /obj/$ID-pump
+end
+
+pump flynn -167 0 83
+pump booster 167 0 -83
 
 add sphere 3
 name flynn-beacon
-position -155.1 21 88.9
+position -157.35 19 76.65
 diffuse 0.20 0.035 0.012 1
 expr /obj/flynn-beacon/emisr "2 * smoothstep(2, 2.35, ch('/ch/tide'))"
 expr /obj/flynn-beacon/emisg "0.38 * smoothstep(2, 2.35, ch('/ch/tide'))"
 add light
 name flynn-warning
-position -155.1 25 88.9
+position -157.35 23 76.65
 light point
 light range 48
 diffuse 1 0.25 0.04 1
@@ -72,48 +87,48 @@ expr /obj/flynn-warning/intensity "1500 * smoothstep(2, 2.35, ch('/ch/tide'))"
 
 add sphere 3
 name booster-beacon
-position 179.9 23 -80.1
+position 176.65 19 -89.35
 diffuse 0.20 0.012 0.012 1
 expr /obj/booster-beacon/emisr "2.5 * smoothstep(4, 4.35, ch('/ch/tide'))"
 add light
 name booster-warning
-position 179.9 27 -80.1
+position 176.65 23 -89.35
 light point
 light range 48
 diffuse 1 0.04 0.04 1
 expr /obj/booster-warning/intensity "1800 * smoothstep(4, 4.35, ch('/ch/tide'))"
 
 # Level markers and lenses follow the actual plane surface, not the clock.
-box flynn-gauge -144 -1 130 0.45 0.9 0.38 0.08 0.11 0.14
-box booster-gauge 188 -1 -38 0.45 0.9 0.38 0.08 0.11 0.14
-box flynn-waterline -145 0 129 0.65 0.055 0.58 0.87 0.96 0.91
-box booster-waterline 187 0 -39 0.65 0.055 0.58 0.87 0.96 0.91
+box flynn-gauge -143 -7 -142 0.48 1.65 0.48 0.12 0.17 0.18
+box booster-gauge 170 -5 -117 0.32 1.35 0.32 0.12 0.17 0.18
+box flynn-waterline -145 0 -144 0.88 0.075 0.88 0.87 0.96 0.91
+box booster-waterline 169 0 -118 0.52 0.075 0.52 0.87 0.96 0.91
 ref water ty flynn-waterline ty 1 1 0.4
 ref water ty booster-waterline ty 1 1 0.4
 
 s Cam0
 name overview
-position 365 315 471
-camera lookat -23 4 0
-fovy 42
+position 430 365 -426
+camera lookat -55 2 27
+fovy 43
 znear 0.5
 zfar 1600
 
 add camera
 name flynn-waterline-camera
-position -117 11 167
-fovy 49
+position -88 58 -255
+fovy 42
 znear 0.2
 zfar 1000
-ref flynn-waterline ty flynn-waterline-camera ty 1 1 11
+ref flynn-waterline ty flynn-waterline-camera ty 1 1 58
 lookat flynn-waterline-camera flynn-waterline
 
 add camera
 name booster-waterline-camera
-position 215 11 -3
-fovy 49
+position 211 24 -160
+fovy 51
 znear 0.2
 zfar 1000
-ref booster-waterline ty booster-waterline-camera ty 1 1 11
+ref booster-waterline ty booster-waterline-camera ty 1 1 24
 lookat booster-waterline-camera booster-waterline
 view camera overview

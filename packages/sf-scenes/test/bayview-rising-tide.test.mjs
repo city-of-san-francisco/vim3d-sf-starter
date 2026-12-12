@@ -5,6 +5,7 @@ import { Vim3DWorld } from '@vim3d/threejs';
 import { Box3 } from 'three';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
+import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const name = 'bayview-rising-tide';
 const contexts = tileBuilders.contexts();
@@ -40,15 +41,15 @@ test('the tide drives water, depth colour, staged warning lights and waterline c
     closeTo(water.parameters.ty + 0.4, depth);
     color.forEach((component, i) => closeTo(water.material.diffuse[i], component));
 
-    for (const [station, intensity] of [['flynn', flynn], ['booster', booster]]) {
+    for (const [station, intensity, clearance] of [['flynn', flynn, 58], ['booster', booster, 24]]) {
       assert.equal(object(`${station}-warning`).light.intensity, intensity);
       assert.equal(Boolean(object(`${station}-beacon`).material.emission), intensity > 0);
       const marker = object(`${station}-waterline`);
-      const apron = object(`${station}-apron`);
+      const deck = object(`${station}-deck`);
       const { position, direction } = object(`${station}-waterline-camera`).camera;
       closeTo(marker.worldMatrix[13], depth);
-      assert.ok(marker.parameters.tz > apron.parameters.tz + 10 * apron.parameters.sz);
-      closeTo(position[1], depth + 11);
+      assert.ok(marker.parameters.tz + 10 * marker.parameters.sz < deck.worldMatrix[14]);
+      closeTo(position[1], depth + clearance);
       const aim = marker.worldMatrix.slice(12, 15).map((coordinate, i) => coordinate - position[i]);
       const distance = Math.hypot(...aim);
       direction.forEach((component, i) => closeTo(component, aim[i] / distance));
@@ -62,8 +63,7 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   const standard = value(evaluateFrame(standardScene, 120));
   const ps2 = value(evaluateFrame(ps2Scene, 120));
   assert.equal(standard.displayTransform, 'agx');
-  assert.equal(standard.world.sky, true);
-  assert.equal(standard.world.skyLighting, true);
+  assert.deepEqual(standardScene.view.backgroundColor, [0.027, 0.04, 0.065]);
   assert.equal(ps2.displayTransform, 'standard');
   assert.equal(ps2.world.sky, false);
   assert.equal(ps2.world.skyLighting, false);
@@ -75,11 +75,13 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   assert.ok(world.group.getObjectByName('@world/ambient').intensity > 0);
 });
 
-test('the optional DataSF context streams buildings without being needed for tide evaluation', async () => {
-  const scene = await compile();
+test('the optional DataSF context streams streets and buildings on the Terrarium terrain', async () => {
+  const tile = terrariumTile(() => 12);
+  const fetchTile = async () => new Response(tile);
+  const scene = await compile({ fetchTile });
   const bindings = tileBuilders.bindings(scene);
-  assert.equal(bindings.length, 1);
-  const [binding] = bindings;
+  assert.equal(bindings.length, 2);
+  const binding = bindings.find(({ config }) => new URL(config.url).pathname === '/resource/ynuv-fyni.geojson');
   const { config, props } = binding;
   const url = new URL(config.url);
   assert.equal(url.hostname, 'data.sf.gov');
@@ -93,6 +95,20 @@ test('the optional DataSF context streams buildings without being needed for tid
   const group = await binding.build({ features: [feature] }, { origin: config.origin, props });
   const building = group.getObjectByName('building-upland-example--facade');
   assert.ok(building);
-  closeTo(new Box3().setFromObject(building).min.y, 7);
+  closeTo(new Box3().setFromObject(building).min.y, 12);
   closeTo(value(evaluateFrame(scene, 120)).channels['/ch/tide/value'], 3);
+
+  const requests = [];
+  const baked = await compile({ fetchTile, bakeLive: true, fetchPage: async url => {
+    requests.push(new URL(url).pathname);
+    return Response.json({ type: 'FeatureCollection', features: new URL(url).pathname === '/resource/ynuv-fyni.geojson'
+      ? [feature] : [] });
+  } });
+  assert.equal(tileBuilders.bindings(baked).length, 0);
+  assert.equal(new Set(requests).size, 2);
+  const frame = value(evaluateFrame(baked, 120));
+  assert.ok(frame.objects.some(({ path }) => path === '/obj/district-ground'));
+  assert.ok(frame.objects.some(({ path }) => path === '/obj/building-upland-example--facade'));
+  assert.ok(frame.objects.some(({ path }) => path === '/obj/infra-sep-aeration-basin-basin'));
+  closeTo(frame.channels['/ch/tide/value'], 3);
 });

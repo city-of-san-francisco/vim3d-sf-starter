@@ -22,11 +22,13 @@ To play through an animated callout, change the final `view camera overview` in 
 | 120 | 3 m | Turquoise | Flynn amber |
 | 240 | 6 m | Violet | Flynn amber and Booster red |
 
-DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) (PDDL) stream in the background. Pump locations are adapted from the repository's Bayview scene; station models, deck elevations and rising tide are illustrative, not measured flooding or a forecast. The animation does not use live water-level data.
+The overview is framed on Islais Creek in northern Bayview. It uses Terrarium elevation tiles and the repository’s Southeast Treatment Plant models. DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Street Centerlines](https://data.sf.gov/d/3psu-pn9h) stream over that terrain in the viewer. Pump locations are adapted from the repository's Bayview scene; station models, deck elevations, and the rise from the demo’s zero-metre datum are illustrative, not measured flooding or a forecast. The animation does not use live water-level data.
 
-To run without network data, add `--offline` to the first command. To compare callout stills (renders omit live tiles):
+To run without network data, add `--offline` to the first command for schematic terrain and no DataSF layers. Renders omit streamed tiles, so bake the DataSF layers into the scene before rendering stills:
 
 ```sh
+pnpm scene bayview-rising-tide --bake-live
+pnpm render dist/bayview-rising-tide.vim3d --camera overview --frames 0-240:120 --out dist/bayview-overview-stills
 pnpm render dist/bayview-rising-tide.vim3d --camera flynn-waterline-camera --frames 0-240:120 --out dist/bayview-rising-tide-stills
 ```
 
