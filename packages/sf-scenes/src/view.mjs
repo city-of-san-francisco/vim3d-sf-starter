@@ -17,11 +17,11 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
   traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
-  time: { type: 'string' }, shots: { type: 'string' },
+  time: { type: 'string' }, shots: { type: 'string' }, fog: { type: 'boolean' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--explore [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
@@ -31,6 +31,8 @@ if ((!city || !values.game) && (values.radius !== undefined || values.flat
   || values.traffic !== undefined || values['no-streetlights'] || values.seed !== undefined)) {
   throw new Error(`--radius, --flat, --traffic, --no-streetlights and --seed require ${cityDriveName} --game`);
 }
+if (values.fog && (!city || !values.game)) throw new Error(`--fog requires ${cityDriveName} --game`);
+if (values.fog && values.flat) throw new Error('--fog draws the real terrain; leave off --flat');
 if (values.time !== undefined && !values.game) throw new Error('--time requires --game');
 if (values.time !== undefined && parseClock(values.time) === undefined) throw new Error('Expected --time as HH:MM (24-hour)');
 const traffic = Number(values.traffic ?? 24);
@@ -63,7 +65,7 @@ if (values.game) {
   gameAssets.set('/', ['text/html; charset=utf-8', await readFile(file('src/game.html'))]);
   gameAssets.set('/game.js', ['text/javascript; charset=utf-8', bundle.contents]);
   gameAssets.set('/game.json', ['application/json; charset=utf-8',
-    JSON.stringify({ ...setup, ...(values.time && { timeOfDay: { time: values.time } }), ...(city && { streaming: {
+    JSON.stringify({ ...setup, ...(values.fog && { renderer: 'fog' }), ...(values.time && { timeOfDay: { time: values.time } }), ...(city && { streaming: {
       radius, flat: Boolean(values.flat), traffic, streetlights: !values['no-streetlights'], seed,
     } }) })]);
 }

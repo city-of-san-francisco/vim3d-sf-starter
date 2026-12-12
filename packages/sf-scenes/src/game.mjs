@@ -16,6 +16,7 @@ import {
   normalizeDriveParams,
   seatCityDrive,
 } from './driving.mjs';
+import { createFogStage, fogRequested, mountFogDrive } from './game-fog.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { mountGamePalette, paletteShortcutLabel } from './game-palette.jsx';
 import { citySurface } from './game-surface.mjs';
@@ -109,20 +110,23 @@ function makeCar(graph) {
 }
 
 async function start() {
-  const [payload, { route, rig, streaming, timeOfDay: timeSetup }] = await Promise.all([json('/scene.json'), json('/game.json')]);
+  const [payload, setup] = await Promise.all([json('/scene.json'), json('/game.json')]);
+  const { route, rig, streaming, timeOfDay: timeSetup } = setup;
+  // Fly for Fog's renderer draws the city drive when asked for; the game's own WebGL renderer draws everything else.
+  const stage = fogRequested(setup, location.search) ? createFogStage(canvas) : undefined;
   if ('diagnostics' in payload) value(payload);
   const builders = new TileBuilders(payload.builders ? (await import(payload.builders)).default : []);
   const elevation = new ElevationSources();
   const scene = value(fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts()) }));
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: Boolean(route.city) });
+  const renderer = stage?.renderer ?? new WebGLRenderer({ canvas, antialias: true, stencil: Boolean(route.city) });
   const player = new Vim3DPlayer(scene, {
-    renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
+    renderer: stage ?? renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
   });
   const background = payload.view?.backgroundColor;
-  if (background) player.adapter.scene.background = new Color(...background);
+  if (background && !stage) player.adapter.scene.background = new Color(...background);
   value(player.renderFrame(0));
   const { root, adapter } = makeCar(rig);
   const driverCamera = adapter.getCamera('/obj/car-driver');
@@ -135,10 +139,13 @@ async function start() {
   let lastTrafficFrame;
   player.adapter.scene.add(root);
   const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
-  const world = route.city ? createCityDriveWorld(player.adapter.scene, {
-    ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
+  const fog = stage ? await mountFogDrive(player, stage, {
+    streaming, notice: text => notice(String(text)), onProgress: text => notice(text),
   }) : undefined;
-  const surface = world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  const world = fog?.world ?? (route.city ? createCityDriveWorld(player.adapter.scene, {
+    ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
+  }) : undefined);
+  const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
@@ -247,9 +254,19 @@ async function start() {
   }
 
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), false);
+    if (stage) stage.resize();
+    else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), false);
+    }
     player.redraw();
+  }
+
+  // The fog drifts, the sea swells and the light moves on their own, so through Fly for Fog every frame is drawn.
+  let drift;
+  function flyThroughFog() {
+    if (!document.hidden) player.redraw();
+    drift = requestAnimationFrame(flyThroughFog);
   }
 
   function tick(now) {
@@ -271,7 +288,7 @@ async function start() {
         chassis = seatCar(state, chassis, elapsed, surface);
       }
       const suspensionMoved = car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, elapsed);
-      if (streaming?.traffic || moving || suspensionMoved || (chassis && (previous.y !== chassis.y
+      if (fog || streaming?.traffic || moving || suspensionMoved || (chassis && (previous.y !== chassis.y
         || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
@@ -281,7 +298,8 @@ async function start() {
     const driving = ride.value === 'coastal-convertible';
     minimap.resetTrail();
     if (request !== undefined) cancelAnimationFrame(request);
-    request = undefined;
+    if (drift !== undefined) cancelAnimationFrame(drift);
+    request = drift = undefined;
     last = undefined;
     pressed.clear();
     controls.setEnabled(!driving && !paletteOpen);
@@ -303,7 +321,8 @@ async function start() {
     } else {
       player.setViewCamera(undefined);
       player.redraw();
-      player.play();
+      if (fog) drift = requestAnimationFrame(flyThroughFog);
+      else player.play();
     }
   }
 
@@ -374,6 +393,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     last = undefined;
     lastTrafficFrame = undefined;
+    fog?.pause();
     pressed.clear();
   }, { signal });
   addEventListener('resize', resize, { signal });
@@ -415,17 +435,24 @@ async function start() {
     const active = player.getRenderCamera();
     if (!active) return;
     active.getWorldPosition(point);
-    if (world) {
-      if (active.far !== cityDriveHorizon.cameraFar) {
-        active.far = cityDriveHorizon.cameraFar;
-        active.updateProjectionMatrix();
-      }
+    if (world && active.far !== cityDriveHorizon.cameraFar) {
+      active.far = cityDriveHorizon.cameraFar;
+      active.updateProjectionMatrix();
+    }
+    if (fog) {
+      fog.frame(active, {
+        epochMs: timeOfDay?.epochMs ?? Date.now(), car: root.visible ? state : undefined,
+        focus: root.visible ? root.position : controls.getTarget(),
+      });
+    } else if (world) {
       world.update(point.x, point.z);
       world.updateLandmarks(point.x, point.z);
       const now = performance.now();
       world.animateTraffic(point.x, point.z, lastTrafficFrame === undefined ? 0 : (now - lastTrafficFrame) / 1000,
         root.visible ? state : undefined);
       lastTrafficFrame = now;
+    }
+    if (world) {
       const { loaded, pending, degraded } = world.status;
       tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
         + (degraded ? ` · ${degraded} partial` : '');
@@ -439,6 +466,8 @@ async function start() {
       route.spawn, world?.minimapTiles(), renderer.getPixelRatio());
   } });
   notice();
+  // Will's golden hour is what the fog is for, so it starts at sunset unless the viewer chose an hour.
+  if (fog && !timeSetup?.time) timeOfDay?.setPreset('sunset');
   resize();
   changeMode();
   if (!route.bridge && !world) player.addRenderHook({ beforeRender() {
@@ -453,6 +482,7 @@ async function start() {
     if (event.persisted) return;
     if (noticeTimer) clearTimeout(noticeTimer);
     if (request !== undefined) cancelAnimationFrame(request);
+    if (drift !== undefined) cancelAnimationFrame(drift);
     events.abort();
     palette.dispose();
     detachTiles();
