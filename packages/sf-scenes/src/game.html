@@ -18,6 +18,8 @@
   #teleport-btn:hover { background: #2d3746; border-color: #f6cd77; }
   p { margin: 5px 0 0; }
   output { font: bold 20px ui-monospace, monospace; }
+  #jump { color: #f6cd77; font: bold 12px ui-monospace, monospace; }
+  #jump progress { width: 110px; height: 12px; accent-color: #f6cd77; vertical-align: middle; }
   #tuning { margin-top: 8px; border-top: 1px solid #747b8355; padding-top: 6px; }
   #tuning summary { cursor: pointer; font: 12px ui-monospace, monospace; color: #d6dee6; user-select: none; }
   #tuning-fields { display: grid; gap: 6px; margin-top: 8px; }
@@ -111,6 +113,7 @@
   <p id="help"></p>
   <p id="vehicle-action" hidden></p>
   <p id="speedometer"><output id="speed">0</output> mph</p>
+  <p id="jump" hidden><span></span> <progress max="1" value="0" aria-label="Jump charge"></progress></p>
   <p id="tiles" hidden></p>
   <p id="car-lights"></p>
   <section id="time-of-day" aria-label="Time of day" hidden></section>
