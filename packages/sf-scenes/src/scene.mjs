@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { bayviewRisingTideName, buildBayviewRisingTide } from './bayview-rising-tide.mjs';
 import { populateCharacters } from './characters/population.mjs';
 import { cityDriveBbox, cityDriveName, cityDriveOrigin, cityDriveRoute } from './city-drive-config.mjs';
 import { createDemLoader } from './dem.mjs';
@@ -24,7 +25,7 @@ const standaloneScenes = {
 };
 
 export async function sceneEntries() {
-  const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}],
+  const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}], [bayviewRisingTideName, {}],
     ...Object.entries(standaloneScenes).map(([name, scene]) => [name, { standalone: true, ...scene }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
@@ -40,6 +41,7 @@ export async function sceneEntries() {
 
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
+  if (name === bayviewRisingTideName) return buildBayviewRisingTide(options);
   if (entry.standalone) {
     const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
     return options.style === 'ps2'
