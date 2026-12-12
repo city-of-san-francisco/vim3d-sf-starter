@@ -9,7 +9,7 @@ import {
   useCommandExecution,
   useCommandRegistry,
 } from '@constructive-io/command-palette';
-import { CAR_CAMERAS } from './driving.mjs';
+import { DRIVE_CAMERAS } from './game-camera.mjs';
 import {
   createDataSfAddressProvider,
   looksLikeAddressQuery,
@@ -131,10 +131,10 @@ export function buildGameCommandRegistry({ city, timeOfDay = false, onTeleport, 
       priority: 6,
       onSelect: () => onAction?.('toggle-lasers'),
     },
-    ...CAR_CAMERAS.map((cam, index) => ({
+    ...DRIVE_CAMERAS.map((cam, index) => ({
       id: `camera:${cam.id}`,
       label: `Camera: ${cam.label}`,
-      description: 'Switch mounted vehicle camera',
+      description: cam.description ?? 'Switch vehicle camera',
       type: 'action',
       group: 'actions',
       keywords: ['camera', 'view', cam.label.toLowerCase(), cam.id],
