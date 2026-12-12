@@ -5,7 +5,7 @@ description: Build and extend the San Francisco starter's districts, citywide sc
 
 # Build an SF scene
 
-Use [Vim3D Scenes](../vim3d-scenes/SKILL.md) for syntax, [Vim3D City GIS](../vim3d-city-gis/SKILL.md) for composing live city layers, and [SF Geodata](../sf-geodata/SKILL.md) for local sources.
+Use [Vim3D Scenes](../vim3d-scenes/SKILL.md) for syntax, [Vim3D City GIS](../vim3d-city-gis/SKILL.md) for composing live city layers, [SF Geodata](../sf-geodata/SKILL.md) for local sources, and [Vim3D Channel Expressions](../vim3d-channel-expressions/SKILL.md) for anything animated with `expr`, `ch()` or `/ch` channels.
 
 1. Run `pnpm scene --list` and choose an existing recipe. For roads, trees and buildings use Alamo Square; for landscape start with Twin Peaks, Golden Gate Park or Treasure Island; for sunset light and fog start with `golden-hour`; for the whole city with the game renderer's sea, fog and night, add a place to `src/explore/scenes.mjs` (heights are above the ground) and check it with `pnpm shots --only <id>`. Start with `sf-neighborhoods` for a citywide map, or the city-builder recipes for synthetic façades and placement.
 2. Edit the matching config and graph in [districts](../../../packages/sf-scenes/districts/). The config sets bounds, origin, camera and terrain. FBP edges connect datasets and modules into the `district` output; additional `scene:compose` nodes can define reusable camera/geometry variants. Keep referenced ports and layer IDs consistent.

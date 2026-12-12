@@ -282,12 +282,23 @@ among cameras attached to it. Try WASD in the stock viewer with that rig: it
 does not move `Car`. The starter's opt-in host supplies that input and
 controller using the existing Vim3D player, adapter and tile loaders.
 
+## Animate with channel expressions
+
+Camera moves, pulsing lights and walk cycles in these scenes are driven by expressions: formulas evaluated every frame that can read time (`$F`, `$T`) and channels (`ch()`, `chf()`, `cht()`, `chramp()`).
+
+```vim3d
+expr /obj/hero/ty "2 + 8 * ch('/ch/ramp')"
+expr /obj/hero/tx "cos($T * $TAU)"
+```
+
+The [channel expressions skill](.agents/skills/vim3d-channel-expressions/SKILL.md) covers the functions, the `/ch` channel context and its operators, audio and plugin channels, per-point expressions and the diagnostics. The [Vim3D 2.0 specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC-2.md) is the normative reference, and the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) documents the graph format the district recipes and compiled scenes are stored in.
+
 ## Repository structure
 
 - [District configs and FBP recipes](packages/sf-scenes/districts/) describe the data bounds, graph and views.
 - [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style and the two landmark camera and lighting setups.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
-- [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md) and [SF scenes](.agents/skills/sf-scenes/SKILL.md).
+- [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md), [SF scenes](.agents/skills/sf-scenes/SKILL.md) and [Vim3D channel expressions](.agents/skills/vim3d-channel-expressions/SKILL.md).
 - [Hunters Point Shipyard research](research/hunters-point-shipyard/) collects plans, room layouts, crane and Navy building facts, and textures for realistic Shipyard scenes.
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
