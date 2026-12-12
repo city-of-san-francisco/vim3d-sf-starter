@@ -513,6 +513,10 @@ async function start() {
       view.aspect = Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
       view.updateProjectionMatrix();
     }
+    const quarter = driveCameras.get('rear-quarter');
+    quarter.aspect = player.getViewportAspect() ?? quarter.aspect;
+    quarter.updateProjectionMatrix();
+    if (state && camera.value === 'rear-quarter') updateDriveCamera();
     player.redraw();
   }
 

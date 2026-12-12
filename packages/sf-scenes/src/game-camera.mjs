@@ -54,7 +54,8 @@ export function createDriveCameraRig(surface) {
         target.z - offset.x * sin + offset.z * cos);
       camera.position.y = Math.max(camera.position.y, (surface(camera.position.x, camera.position.z) ?? groundY) + 0.45);
       if (id === 'rear-quarter') {
-        const left = lengthM * 0.27 / Math.hypot(offset.x, offset.z);
+        const aimRoom = clamp((camera.aspect - 1) / 0.6, 0, 1);
+        const left = lengthM * 0.27 * aimRoom / Math.hypot(offset.x, offset.z);
         offset.set(camera.position.x - target.x, 0, camera.position.z - target.z);
         target.x -= offset.z * left;
         target.z += offset.x * left;

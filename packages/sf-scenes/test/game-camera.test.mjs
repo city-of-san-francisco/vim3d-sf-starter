@@ -45,23 +45,24 @@ test('all three new views pull back for a large vehicle', () => {
   }
 });
 
-test('low rear quarter fits the Sprinter to the right of the driving HUD', () => {
+test('low rear quarter fits the Sprinter in portrait and clears the desktop driving HUD', () => {
   const rig = createDriveCameraRig(flat);
   const camera = rig.get('rear-quarter');
-  const width = 1280, height = 800, hudRight = 16 + 360;
   const yaw = Math.PI / 3;
   const up = new Vector3(0, 1, 0);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  rig.update('rear-quarter', new Vector3(), yaw, van, 0);
-  camera.updateMatrixWorld();
-  for (const x of [-van.widthM / 2, van.widthM / 2]) {
-    for (const y of [0, van.heightM]) {
-      for (const z of [-van.lengthM / 2, van.lengthM / 2]) {
-        const corner = new Vector3(x, y, z).applyAxisAngle(up, yaw).project(camera);
-        const pixelX = (corner.x + 1) * width / 2;
-        assert.ok(pixelX > hudRight && pixelX < width, `projected x: ${pixelX}`);
-        assert.ok(Math.abs(corner.y) < 1, `projected y: ${corner.y}`);
+  for (const [width, height, leftEdge] of [[1280, 800, 16 + 360], [768, 1024, 0]]) {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    rig.update('rear-quarter', new Vector3(), yaw, van, 0);
+    camera.updateMatrixWorld();
+    for (const x of [-van.widthM / 2, van.widthM / 2]) {
+      for (const y of [0, van.heightM]) {
+        for (const z of [-van.lengthM / 2, van.lengthM / 2]) {
+          const corner = new Vector3(x, y, z).applyAxisAngle(up, yaw).project(camera);
+          const pixelX = (corner.x + 1) * width / 2;
+          assert.ok(pixelX > leftEdge && pixelX < width, `projected x: ${pixelX}`);
+          assert.ok(Math.abs(corner.y) < 1, `projected y: ${corner.y}`);
+        }
       }
     }
   }
