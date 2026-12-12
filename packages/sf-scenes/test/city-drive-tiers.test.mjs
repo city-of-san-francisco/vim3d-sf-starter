@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Heightfield } from '@vim3d/core';
 import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
 import { readTerrarium } from '@vim3d/tiles';
-import { BoxGeometry, EqualStencilFunc, KeepStencilOp, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene, ShaderLib } from 'three';
+import { Box3, BoxGeometry, EqualStencilFunc, KeepStencilOp, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene, ShaderLib } from 'three';
 import { cityDriveBounds, defaultDriveRadius } from '../src/city-drive-config.mjs';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
 import { cityDriveLandmarkSpecs, createCityDriveLandmarks, isStreamedLandmarkFootprint } from '../src/city-drive-landmarks.mjs';
@@ -46,6 +46,26 @@ test('city landmarks use fewer triangles at a distance, detail up close, and no 
   }
   tier.dispose();
   assert.equal(scene.children.length, 0);
+});
+
+test('the terrain-seated Sutro Tower keeps its full-height crown and pulses its beacons in the explorer', () => {
+  const scene = new Scene();
+  const spec = cityDriveLandmarkSpecs.find(({ id }) => id === 'sutro-tower');
+  const tier = createCityDriveLandmarks(scene, {
+    localHeight: () => 254, horizonHeight: () => 0, seaLevel: () => 0, specs: [spec],
+  });
+  tier.update(spec.x, spec.z, 0);
+  const tower = scene.getObjectByName(spec.id);
+  const bounds = new Box3().setFromObject(tower);
+  assert.ok(Math.abs(bounds.max.y - (254 + 297.8)) < 0.01);
+  assert.ok(bounds.min.y < 254);
+  assert.ok(tower.getObjectByName('sutro-tower--crossarms'));
+  assert.ok(tower.getObjectByName('sutro-tower--decks'));
+  const { material } = tower.getObjectByName('sutro-tower--beacons');
+  const brightest = material.emissiveIntensity;
+  tier.update(spec.x, spec.z, 0.5 / 0.7);
+  assert.ok(brightest > 1 && material.emissiveIntensity < 1);
+  tier.dispose();
 });
 
 test('only local footprints covering a tier-owned skyline anchor are replaced', () => {
