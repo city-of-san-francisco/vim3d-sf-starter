@@ -1,0 +1,140 @@
+vim3d 2
+# Stylized skyline, not a geographic model.
+view bgcolor 0.012 0.019 0.046
+view transform standard
+ao off
+
+s Cam0
+name skyline-view
+position 31 20 52
+camera lookat 0 11.8 -1
+fovy 40
+znear 0.1
+zfar 140
+view camera skyline-view
+
+add light
+name dusk-fill
+light hemisphere
+diffuse 0.58 0.74 1 1
+light ground 0.18 0.22 0.4
+light intensity 1.5
+
+add light
+name moonlight
+light directional
+rotate -42 1 0 0
+rotate 32 0 1 0
+diffuse 0.71 0.83 1 1
+light intensity 1.35
+
+node /geo/unit-box geo:box
+define block label x y z w h d r g b
+add geo
+name $label
+connect /geo/unit-box/geometry /obj/$label/geometry
+position $x $y $z
+scale $w $h $d
+diffuse $r $g $b 1
+end
+
+block podium 0 -0.6 -2 49 1.2 21 0.025 0.041 0.08
+block podium-edge 0 -0.42 8.52 49 0.09 0.04 0.06 0.1 0.19
+emission 0.015 0.042 0.08 1
+
+# Salesforce Tower: clipped corners and a taper above the Ohana Floor.
+node /geo/salesforce-shape geo:mesh
+set positions [-2,0,-2.6,2,0,-2.6,2.6,0,-2,2.6,0,2,2,0,2.6,-2,0,2.6,-2.6,0,2,-2.6,0,-2,-1.65,27,-2.15,1.65,27,-2.15,2.15,27,-1.65,2.15,27,1.65,1.65,27,2.15,-1.65,27,2.15,-2.15,27,1.65,-2.15,27,-1.65,-1.25,29.6,-1.65,1.25,29.6,-1.65,1.65,29.6,-1.25,1.65,29.6,1.25,1.25,29.6,1.65,-1.25,29.6,1.65,-1.65,29.6,1.25,-1.65,29.6,-1.25]
+set indices [0,8,9,0,9,1,1,9,10,1,10,2,2,10,11,2,11,3,3,11,12,3,12,4,4,12,13,4,13,5,5,13,14,5,14,6,6,14,15,6,15,7,7,15,8,7,8,0,8,16,17,8,17,9,9,17,18,9,18,10,10,18,19,10,19,11,11,19,20,11,20,12,12,20,21,12,21,13,13,21,22,13,22,14,14,22,23,14,23,15,15,23,16,15,16,8,16,18,17,16,19,18,16,20,19,16,21,20,16,22,21,16,23,22]
+add geo
+name salesforce-tower
+connect /geo/salesforce-shape/geometry /obj/salesforce-tower/geometry
+diffuse 0.044 0.082 0.15 1
+
+block salesforce-mullion-west -1.55 13 2.45 0.06 26 0.36 0.085 0.16 0.24
+block salesforce-mullion-east 1.55 13 2.45 0.06 26 0.36 0.085 0.16 0.24
+block ohana-floor 0 26.35 0 3.95 0.52 4.46 0.032 0.028 0.063
+block ohana-floor-east 2.15 26.35 0 0.25 0.52 3.4 0.032 0.028 0.063
+ref ohana-floor emisr ohana-floor-east emisr
+ref ohana-floor emisg ohana-floor-east emisg
+ref ohana-floor emisb ohana-floor-east emisb
+
+block led-crown-low 0 27.55 0 3.62 0.34 4.2 0.034 0.034 0.06
+block led-crown-mid 0 28.3 0 3.24 0.34 3.94 0.034 0.034 0.06
+block led-crown-high 0 29 0 2.98 0.34 3.7 0.034 0.034 0.06
+
+# Transamerica's tapered shaft and warm beacon.
+node /geo/transamerica-shape geo:mesh
+set positions [-2.9,0,-2.9,2.9,0,-2.9,2.9,0,2.9,-2.9,0,2.9,-0.14,22.5,-0.14,0.14,22.5,-0.14,0.14,22.5,0.14,-0.14,22.5,0.14]
+set indices [0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0,4,6,5,4,7,6]
+add geo
+name transamerica-pyramid
+position -14 0 -3
+connect /geo/transamerica-shape/geometry /obj/transamerica-pyramid/geometry
+diffuse 0.18 0.22 0.29 1
+block transamerica-wing -15.4 9 -3 1.1 4 1.7 0.15 0.18 0.21
+block transamerica-beacon -14 22.65 -3 0.54 0.68 0.54 0.075 0.036 0.02
+
+# Neighboring roofs relay a delayed copy of the low-band pulse.
+block fremont-body 7.4 10.25 -2 3.15 20.5 3.3 0.07 0.12 0.18
+block fremont-spire 7.9 21.7 -2.2 0.11 2.5 0.11 0.11 0.19 0.28
+block fremont-brace 7.4 13.9 -0.33 0.1 10 0.1 0.14 0.23 0.33
+rotate 15 0 0 1
+block fremont-echo 7.4 20.55 -2 3.18 0.26 3.32 0.025 0.032 0.05
+
+block california-body 14 8.2 -5.6 5 16.4 4 0.105 0.073 0.095
+block california-roof 14 16.45 -5.6 4.72 0.65 3.75 0.14 0.1 0.12
+block california-echo 14 16.8 -5.6 4.6 0.22 3.63 0.035 0.022 0.055
+
+block west-lowrise -20.4 3 -5.5 3.65 6 3.8 0.04 0.065 0.11
+block west-midrise -8 4.15 -6 3.4 8.3 3.45 0.045 0.071 0.12
+block market-midrise -5.5 2.8 3.4 3 5.6 3.1 0.045 0.065 0.1
+block market-lowrise 4.7 2.2 3.7 2.9 4.4 2.8 0.06 0.073 0.113
+block east-midrise 20 4.2 -5 3.9 8.4 4.4 0.048 0.068 0.115
+
+# The host supplies the current analyzed features (or a synthetic track).
+node /audio/spectrum audio:fft
+node /audio/level audio:envelope
+node /audio/echo-near audio:fft
+node /audio/echo-far audio:fft
+
+add channel
+name crown-low
+expr /ch/crown-low "clamp(ch('/audio/spectrum/bass'), 0, 1)"
+add channel
+name crown-mid
+expr /ch/crown-mid "clamp(ch('/audio/spectrum/mid'), 0, 1)"
+add channel
+name crown-high
+expr /ch/crown-high "clamp(ch('/audio/spectrum/high'), 0, 1)"
+add channel
+name floor-glow
+expr /ch/floor-glow "clamp(ch('/audio/level/value'), 0, 1)"
+add channel
+name beacon-pulse
+expr /ch/beacon-pulse "0.65 * ch('/ch/crown-high') + 0.35 * ch('/ch/floor-glow')"
+
+expr /obj/led-crown-low/emisg "0.028 + 0.85 * ch('/ch/crown-low')"
+expr /obj/led-crown-low/emisb "0.065 + 1.5 * ch('/ch/crown-low')"
+expr /obj/led-crown-mid/emisr "0.035 + 1.45 * ch('/ch/crown-mid')"
+expr /obj/led-crown-mid/emisb "0.065 + 1.05 * ch('/ch/crown-mid')"
+expr /obj/led-crown-high/emisg "0.042 + 1.05 * ch('/ch/crown-high')"
+expr /obj/led-crown-high/emisb "0.04 + 0.76 * ch('/ch/crown-high')"
+expr /obj/ohana-floor/emisr "0.06 + 1.6 * ch('/ch/floor-glow')"
+expr /obj/ohana-floor/emisg "0.026 + 0.47 * ch('/ch/floor-glow')"
+expr /obj/ohana-floor/emisb "0.012 + 0.09 * ch('/ch/floor-glow')"
+expr /obj/transamerica-beacon/emisr "0.11 + 1.65 * ch('/ch/beacon-pulse')"
+expr /obj/transamerica-beacon/emisg "0.019 + 0.72 * ch('/ch/beacon-pulse')"
+
+# ref only reads the CURRENT frame. The host feeds earlier samples into dedicated audio buses.
+# Separate transform carriers keep the current-frame object dependency visible in the graph.
+add null
+name salesforce-echo-near
+expr /obj/salesforce-echo-near/tx "clamp(ch('/audio/echo-near/bass'), 0, 1)"
+add null
+name salesforce-echo-far
+expr /obj/salesforce-echo-far/tx "clamp(ch('/audio/echo-far/bass'), 0, 1)"
+ref salesforce-echo-near tx fremont-echo emisg 1 0.57 0.025
+ref salesforce-echo-near tx fremont-echo emisb 1 1.12 0.05
+ref salesforce-echo-far tx california-echo emisr 1 0.46 0.035
+ref salesforce-echo-far tx california-echo emisb 1 0.87 0.055

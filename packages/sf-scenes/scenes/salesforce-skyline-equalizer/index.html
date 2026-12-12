@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyline Equalizer · San Francisco Data</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #e9f2ff; background: #182039; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; }
+  header, footer { padding: 1rem clamp(1rem, 4vw, 3rem); background: #0e1426; }
+  header { display: flex; gap: 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  h1, p { margin: 0; }
+  h1 { font-size: clamp(1.5rem, 4vw, 2.5rem); }
+  .eyebrow { color: #84e5f9; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; }
+  button { padding: 0.6rem 1rem; font: inherit; color: #b5f3ff; border: 1px solid #5b889b; border-radius: 0.35rem; background: #141d32; cursor: pointer; }
+  main { position: relative; min-height: 16rem; }
+  canvas { display: block; position: absolute; width: 100%; height: 100%; }
+  #status { position: absolute; top: 1rem; left: 1rem; color: #ffc0a1; }
+  footer { display: grid; gap: 0.7rem; }
+  .meters { display: flex; flex-wrap: wrap; gap: 0.65rem 1.5rem; }
+  label { display: grid; gap: 0.2rem; color: #cbdbf4; font-size: 0.84rem; }
+  meter { width: 7rem; accent-color: #70daf7; }
+  footer p { color: #a3b3d0; font-size: 0.88rem; }
+</style>
+</head>
+<body>
+<header>
+  <div><p class="eyebrow">San Francisco Data · Spec 2 demo</p><h1>Skyline Equalizer</h1></div>
+  <button type="button" id="sound" aria-pressed="false" disabled>Play soundtrack</button>
+</header>
+<main aria-label="Animated San Francisco skyline">
+  <canvas></canvas>
+  <p id="status" role="status"></p>
+</main>
+<footer>
+  <div class="meters">
+    <label>Crown · bass <meter id="crown-low" min="0" max="1"></meter></label>
+    <label>Crown · mids <meter id="crown-mid" min="0" max="1"></meter></label>
+    <label>Crown · highs <meter id="crown-high" min="0" max="1"></meter></label>
+    <label>Ohana Floor <meter id="floor-glow" min="0" max="1"></meter></label>
+    <label>Transamerica beacon <meter id="beacon-pulse" min="0" max="1"></meter></label>
+  </div>
+  <p>181 Fremont echoes the bass 200 ms later; 555 California follows at 400 ms.</p>
+</footer>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>
