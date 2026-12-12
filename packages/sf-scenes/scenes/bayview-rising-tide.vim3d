@@ -1,0 +1,136 @@
+vim3d 2
+# San Francisco Data | Bayview rising-tide controller
+# Schematic station models and elevations, not a flood forecast.
+world origin 37.74605 -122.3896 0
+world timezone America/Los_Angeles
+world datetime 2026-08-18T19:46:00-07:00
+world sky on
+world sun on
+world sky lighting off
+world sky intensity 1.05
+world sun intensity 1.2
+view transform agx
+
+# One clock, in metres above the demo datum; keep high tide after 8 seconds.
+add channel
+name tide
+expr /ch/tide/value "fit($T, 0, 8, 0, 6)"
+range /ch/tide/value 0 6
+
+# Colour vs depth over the zero-metre datum: blue, turquoise, then deep bay blue.
+node /ch/depth-red ch:ramp
+set stops [{"pos":0,"value":0.02},{"pos":0.5,"value":0.02},{"pos":1,"value":0.008}]
+node /ch/depth-green ch:ramp
+set stops [{"pos":0,"value":0.14},{"pos":0.5,"value":0.48},{"pos":1,"value":0.075}]
+node /ch/depth-blue ch:ramp
+set stops [{"pos":0,"value":0.50},{"pos":0.5,"value":0.50},{"pos":1,"value":0.24}]
+
+add cube
+name water
+position -610 0 -550
+scale 124 0.04 118
+diffuse 0.02 0.14 0.50 0.88
+roughness 0.64
+specular 0.16 0.16 0.16 1
+ior 1.33
+expr /obj/water/ty "ch('/ch/tide') - 0.4"
+expr /obj/water/diffr "chramp('/ch/depth-red', ch('/ch/tide') / 6)"
+expr /obj/water/diffg "chramp('/ch/depth-green', ch('/ch/tide') / 6)"
+expr /obj/water/diffb "chramp('/ch/depth-blue', ch('/ch/tide') / 6)"
+expr /obj/water/diffa "fit(ch('/ch/tide'), 0, 6, 0.88, 0.48)"
+
+define box ID X Y Z SX SY SZ R G B
+add cube
+name $ID
+position $X $Y $Z
+scale $SX $SY $SZ
+diffuse $R $G $B 1
+end
+
+# Instrumented pump houses.
+define pump ID X Y Z
+box $ID-deck -19 -5 -15 3.8 0.8 3 0.32 0.31 0.25
+box $ID-house -14 3 -11 2.8 0.84 2.2 0.51 0.51 0.42
+box $ID-cornice -15 11.4 -12 3 0.10 2.4 0.18 0.22 0.23
+box $ID-roof -13 12.4 -10 2.6 0.16 2 0.20 0.31 0.32
+box $ID-door -4 3 -11.2 0.8 0.56 0.035 0.13 0.20 0.24
+box $ID-window -11 7 -11.3 0.5 0.22 0.035 0.13 0.26 0.31
+box $ID-vents 7 7 -11.3 0.5 0.22 0.035 0.13 0.26 0.31
+box $ID-mast 9 14 -7 0.13 0.44 0.13 0.18 0.23 0.24
+add null
+name $ID-pump
+position $X $Y $Z
+parent /obj/$ID-deck /obj/$ID-pump
+parent /obj/$ID-house /obj/$ID-pump
+parent /obj/$ID-cornice /obj/$ID-pump
+parent /obj/$ID-roof /obj/$ID-pump
+parent /obj/$ID-door /obj/$ID-pump
+parent /obj/$ID-window /obj/$ID-pump
+parent /obj/$ID-vents /obj/$ID-pump
+parent /obj/$ID-mast /obj/$ID-pump
+end
+
+pump flynn -167 0 83
+pump booster 167 0 -83
+
+add sphere 3
+name flynn-beacon
+position -157.35 19 76.65
+diffuse 0.20 0.035 0.012 1
+expr /obj/flynn-beacon/emisr "2 * smoothstep(2, 2.35, ch('/ch/tide'))"
+expr /obj/flynn-beacon/emisg "0.38 * smoothstep(2, 2.35, ch('/ch/tide'))"
+add light
+name flynn-warning
+position -157.35 23 76.65
+light point
+light range 48
+diffuse 1 0.25 0.04 1
+expr /obj/flynn-warning/intensity "1500 * smoothstep(2, 2.35, ch('/ch/tide'))"
+
+add sphere 3
+name booster-beacon
+position 176.65 19 -89.35
+diffuse 0.20 0.012 0.012 1
+expr /obj/booster-beacon/emisr "2.5 * smoothstep(4, 4.35, ch('/ch/tide'))"
+add light
+name booster-warning
+position 176.65 23 -89.35
+light point
+light range 48
+diffuse 1 0.04 0.04 1
+expr /obj/booster-warning/intensity "1800 * smoothstep(4, 4.35, ch('/ch/tide'))"
+
+# Level markers and lenses follow the actual plane surface, not the clock.
+box flynn-gauge -143 -7 -142 0.48 1.65 0.48 0.12 0.17 0.18
+box booster-gauge 170 -5 -117 0.32 1.35 0.32 0.12 0.17 0.18
+box flynn-waterline -145 0 -144 0.88 0.075 0.88 0.87 0.96 0.91
+box booster-waterline 169 0 -118 0.52 0.075 0.52 0.87 0.96 0.91
+ref water ty flynn-waterline ty 1 1 0.4
+ref water ty booster-waterline ty 1 1 0.4
+
+s Cam0
+name overview
+position 430 248 -426
+camera lookat -55 2 27
+fovy 43
+znear 0.5
+zfar 2600
+
+add camera
+name flynn-waterline-camera
+position -88 58 -255
+fovy 42
+znear 0.2
+zfar 1000
+ref flynn-waterline ty flynn-waterline-camera ty 1 1 58
+lookat flynn-waterline-camera flynn-waterline
+
+add camera
+name booster-waterline-camera
+position 211 24 -160
+fovy 51
+znear 0.2
+zfar 1000
+ref booster-waterline ty booster-waterline-camera ty 1 1 24
+lookat booster-waterline-camera booster-waterline
+view camera overview
