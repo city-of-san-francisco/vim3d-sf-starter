@@ -188,3 +188,14 @@ export function addAtmosphere(adapter, camera) {
     }
   };
 }
+
+export function createAtmospherePlugin(adapter, camera) {
+  const update = addAtmosphere(adapter, camera);
+  return {
+    name: 'golden-gate-atmosphere',
+    overrides: { sky: true },
+    beforeScene({ snapshot }) {
+      if (snapshot) update(snapshot);
+    },
+  };
+}

@@ -1,21 +1,21 @@
 /**
- * The light, and the passes that make a frame: Fly for Fog's renderer, set up so a Vim3D
- * player can draw through it. The player calls `render(scene, camera)` with its own scene
- * and camera, as it would a WebGLRenderer.
+ * The light, and the passes that make a frame: Fly for Fog's renderer, implemented as a
+ * `Vim3DRenderPlugin` (`stage.plugin`) over Vim3D's shared HDR + reversed-depth pipeline.
  *
  * A frame is drawn in these steps:
  *
- *  1. The picture of the sky is brought up to date if the sun has moved (`sky.mjs`), and
- *     the light the sky gives to walls and roofs is baked from it.
- *  2. The scene is drawn into a floating-point picture with a depth for every pixel.
- *  3. Karl, the fog, is drawn at half size from that depth (`fog.mjs`).
- *  4. One pass adds shade in corners, water and haze, and lays the fog over (`air.mjs`).
- *  5. Shafts of light round the sun are drawn at quarter size (`rays.mjs`).
- *  6. Bloom. The light meter reads the picture (`meter.mjs`), and the grade turns light
- *     into colours on the screen at the exposure the meter asks for (`grade.mjs`).
+ *  1. `beforeScene`: the picture of the sky is brought up to date if the sun has moved
+ *     (`sky.mjs`), and the light the sky gives to walls and roofs is baked from it.
+ *  2. Vim3D draws the scene into its shared floating-point HDR target with float depth.
+ *  3. `pre-composite`: Karl, the fog, is drawn at half size from that depth (`fog.mjs`),
+ *     then one pass adds shade in corners, water and haze, and lays the fog over (`air.mjs`).
+ *  4. `hdr`: shafts of light round the sun are drawn at quarter size (`rays.mjs`), bloom
+ *     runs over the HDR buffer, and the light meter reads the picture (`meter.mjs`).
+ *  5. `tone-map`: the grade turns HDR light into colours on the screen at the exposure the
+ *     meter asks for (`grade.mjs`).
  *
- * The scene draws no water and no sky of its own: Vim3D's sky dome and lights are hidden,
- * and any material named `water` is drawn as the bed under the water instead.
+ * Vim3D's own sky, lights, haze and tone mapping are disabled via plugin `overrides`, and
+ * any material named `water` is swapped to the seabed via `onMaterial`.
  */
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -99,7 +99,77 @@ export class Stage {
     this.size = new THREE.Vector2();
     /** Where the camera is in the world; a camera riding in a car has only its offset from the car as its position. */
     this.eye = new THREE.Vector3();
+    this.plugin = this.createPlugin();
     this.resize();
+  }
+
+  /** Returns the `Vim3DRenderPlugin` adapter driving Vim3D's shared HDR + depth pipeline. */
+  createPlugin() {
+    return {
+      name: 'sf-explore-stage',
+      overrides: { sky: true, lights: true, haze: true, toneMapping: true },
+      needsDepth: true,
+      needsHdr: true,
+      reversedDepth: true,
+      samples: 4,
+      onMaterial: material => (material.name === 'water' ? this.bed : undefined),
+      beforeScene: ({ renderer, scene, camera }) => this.beforeScene(renderer, scene, camera),
+      passes: [
+        {
+          name: 'explore-fog',
+          stage: 'pre-composite',
+          render: ({ renderer, camera, color, depth }) => {
+            this.drawn.calls = renderer.info.render.calls;
+            this.drawn.triangles = renderer.info.render.triangles;
+            const v = this.view, tan = Math.tan((camera.fov * Math.PI) / 360), golden = this.sky.golden;
+            v.tColor.value = color;
+            v.tDepth.value = depth;
+            v.uNear.value = camera.near;
+            v.uFar.value = camera.far;
+            v.uCamPos.value.copy(this.eye);
+            v.uCamWorld.value.copy(camera.matrixWorld);
+            v.uView.value.copy(camera.matrixWorldInverse);
+            v.uProj.value.copy(camera.projectionMatrix);
+            v.uTan.value.set(tan * camera.aspect, tan);
+            // The air holds more at the ends of the day, which is what the low sun lights up.
+            v.uHaze.value.set(HAZE[0] * (1 + 1.5 * golden), HAZE[1] * (1 + 1.8 * golden));
+            this.fog?.render(renderer);
+          },
+        },
+        {
+          name: 'explore-air',
+          stage: 'hdr',
+          writesHdr: true,
+          render: ({ renderer, hdrOut }) => {
+            this.air.render(renderer, hdrOut);
+          },
+        },
+        {
+          name: 'explore-rays-bloom-meter',
+          stage: 'hdr',
+          writesHdr: false,
+          render: ({ renderer, camera, hdrIn }) => {
+            this.rays?.render(renderer, camera);
+            this.bloom.render(renderer, null, hdrIn, 0, false);
+            this.meter.render(renderer, hdrIn.texture, this.frameTime);
+          },
+        },
+        {
+          name: 'explore-grade',
+          stage: 'tone-map',
+          render: ({ renderer, hdrIn }) => {
+            // Exposure follows the sun: stopped down at noon, opened up as the light goes. The meter then corrects it for the view.
+            const g = this.grade.uniforms;
+            g.uExposure.value = lerp(1.55, 0.7, smoothstep(-0.2, 0.17, this.sky.sunDir.y));
+            g.uOpen.value = lerp(1.75, 1.12, this.sky.night);
+            g.uGolden.value = this.sky.golden;
+            this.grade.render(renderer, hdrIn.texture, this.rays?.drawn ? this.rays.target.texture : null, this.meter.texture, this.time.value);
+          },
+        },
+      ],
+      resize: (width, height) => this.syncPassSizes(width, height),
+      dispose: () => this.dispose(),
+    };
   }
 
   /**
@@ -123,28 +193,22 @@ export class Stage {
     this.resize(undefined, undefined, true);
   }
 
-  /** The size the player sizes its camera to, in CSS pixels. */
-  getSize(target = new THREE.Vector2()) {
-    return this.renderer.getSize(target);
-  }
-
   resize(width = this.canvas.clientWidth || globalThis.innerWidth || 800, height = this.canvas.clientHeight || globalThis.innerHeight || 600, force = false) {
     this.renderer.setSize(width, height, false);
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-    if (this.sceneTarget && size.equals(this.size) && !force) return;
-    this.size.copy(size);
-    this.sceneTarget?.dispose();
-    this.hdrTarget?.dispose();
-    const depth = new THREE.DepthTexture(size.x, size.y);
-    depth.type = THREE.FloatType;
-    this.sceneTarget = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth });
-    this.hdrTarget = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false });
-    this.view.uTexel.value.set(1 / size.x, 1 / size.y);
-    this.fog?.setSize(size.x, size.y);
-    this.rays?.setSize(size.x, size.y);
+    this.syncPassSizes(size.x, size.y, force);
+  }
+
+  syncPassSizes(width, height, force = false) {
+    if (width <= 0 || height <= 0) return;
+    if (this.size.x === width && this.size.y === height && !force) return;
+    this.size.set(width, height);
+    this.view.uTexel.value.set(1 / width, 1 / height);
+    this.fog?.setSize(width, height);
+    this.rays?.setSize(width, height);
     if (this.fog) this.air.uniforms.uFogTexel.value.set(1 / this.fog.target.width, 1 / this.fog.target.height);
-    this.bloom.setSize(size.x, size.y);
-    this.grade.setSize(size.x, size.y);
+    this.bloom.setSize(width, height);
+    this.grade.setSize(width, height);
   }
 
   /**
@@ -181,7 +245,7 @@ export class Stage {
     this.sun.position.copy(this.sun.target.position).addScaledVector(sky.lightDir, back);
   }
 
-  /** Makes a scene ready to be drawn here, once per object: shadows on, Vim3D's own sky and lights off, water drawn as its bed. */
+  /** Makes dynamically streamed city objects ready to draw: shadows on, flat water hidden, water drawn as its bed. */
   prepare(scene) {
     if (!this.seen.has(scene)) {
       this.seen.add(scene);
@@ -190,8 +254,8 @@ export class Stage {
     scene.traverse(object => {
       if (this.seen.has(object)) return;
       this.seen.add(object);
-      // Vim3D's own sky and lights, and the drive's flat water, are drawn by this stage instead.
-      if (['@world', 'bay-water', 'horizon-seam-fill'].includes(object.name)) object.visible = false;
+      // City Drive's flat water meshes are replaced by the stage's screen-space sea; Vim3D's @world is disabled by overrides.
+      if (object.name === 'bay-water' || object.name === 'horizon-seam-fill') object.visible = false;
       if (!object.isMesh || object === this.dome) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       if (materials.some(material => material?.name === 'water')) {
@@ -204,8 +268,8 @@ export class Stage {
     });
   }
 
-  render(scene, camera) {
-    const { renderer, sky } = this, v = this.view;
+  beforeScene(renderer, scene, camera) {
+    const { sky } = this;
     this.prepare(scene);
     this.camera = camera;
     camera.updateMatrixWorld();
@@ -226,34 +290,14 @@ export class Stage {
     this.dome.matrix.makeScale(camera.far * 0.5, camera.far * 0.5, camera.far * 0.5).setPosition(eye);
     this.dome.matrixWorld.copy(this.dome.matrix);
     renderer.info.reset();
-    renderer.setRenderTarget(this.sceneTarget);
-    renderer.render(scene, camera);
-    this.drawn.calls = renderer.info.render.calls;
-    this.drawn.triangles = renderer.info.render.triangles;
+  }
 
-    const tan = Math.tan((camera.fov * Math.PI) / 360), golden = sky.golden;
-    v.tColor.value = this.sceneTarget.texture;
-    v.tDepth.value = this.sceneTarget.depthTexture;
-    v.uNear.value = camera.near;
-    v.uFar.value = camera.far;
-    v.uCamPos.value.copy(eye);
-    v.uCamWorld.value.copy(camera.matrixWorld);
-    v.uView.value.copy(camera.matrixWorldInverse);
-    v.uProj.value.copy(camera.projectionMatrix);
-    v.uTan.value.set(tan * camera.aspect, tan);
-    // The air holds more at the ends of the day, which is what the low sun lights up.
-    v.uHaze.value.set(HAZE[0] * (1 + 1.5 * golden), HAZE[1] * (1 + 1.8 * golden));
-    this.fog?.render(renderer);
-    this.air.render(renderer, this.hdrTarget);
-    this.rays?.render(renderer, camera);
-    this.bloom.render(renderer, null, this.hdrTarget, 0, false);
-    this.meter.render(renderer, this.hdrTarget.texture, this.frameTime);
-    // Exposure follows the sun: stopped down at noon, opened up as the light goes. The meter then corrects it for the view.
-    const g = this.grade.uniforms;
-    g.uExposure.value = lerp(1.55, 0.7, smoothstep(-0.2, 0.17, sky.sunDir.y));
-    g.uOpen.value = lerp(1.75, 1.12, sky.night);
-    g.uGolden.value = golden;
-    this.grade.render(renderer, this.hdrTarget.texture, this.rays?.drawn ? this.rays.target.texture : null, this.meter.texture, this.time.value);
+  dispose() {
+    this.envTarget?.dispose();
+    this.envTarget = null;
+    this.pmrem.dispose();
+    this.clear.dispose();
+    this.bloom.dispose();
   }
 
   /** Bakes the sky's light again on the next frame, as after a jump to another hour. */
