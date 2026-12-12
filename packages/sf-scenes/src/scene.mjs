@@ -19,9 +19,11 @@ import { serializeScene } from './vim3d.mjs';
 import { venueWorld, worldCommands } from './world.mjs';
 
 const neighborhoods = 'sf-neighborhoods';
+const standaloneScenes = ['bay-bridge-cable-wave'];
 
 export async function sceneEntries() {
   const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}],
+    ...standaloneScenes.map(name => [name, { standalone: true }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
     const graph = await districtGraph(name, config);
@@ -36,6 +38,7 @@ export async function sceneEntries() {
 
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
+  if (entry.standalone) return readFile(file(`scenes/${name}.vim3d`), 'utf8');
   if (entry.landmark) return buildLandmarkScene(name, options);
   if (name === exploreName) {
     const { spawn: { x, z } } = cityDriveRoute();
