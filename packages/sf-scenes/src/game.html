@@ -29,6 +29,12 @@
     background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
   .tuning-actions button:hover { border-color: #f6cd77; }
   #car-lights select { margin-right: 3px; }
+  #vehicle-action { color: #f6cd77; margin-top: 8px; }
+  #waymo-cabin { position: fixed; inset: auto 16px 16px auto; padding: 12px; max-width: min(380px, calc(100vw - 32px));
+    background: #162733f2; border: 1px solid #639aab; color: #e7f5ff; }
+  #waymo-cabin output { display: block; margin-bottom: 8px; font: bold 13px ui-monospace, monospace; color: #74e6de; }
+  #waymo-cabin button { background: #233d50; border: 1px solid #608394; color: inherit; border-radius: 3px; padding: 4px 7px; }
+  #waymo-cabin button[aria-pressed="true"], #waymo-cabin button:hover { background: #386479; }
   .car-light-state { display: inline-block; min-width: 24px; margin-right: 8px; font: 11px ui-monospace, monospace; color: #aeb8c2; }
   .car-light-state[data-on="true"] { color: #f6cd77; }
   #time-of-day { margin-top: 8px; border-top: 1px solid #747b8355; padding-top: 6px; font-size: 12px; }
@@ -103,6 +109,7 @@
   <select id="camera"></select>
   <button id="reset" type="button">Reset</button>
   <p id="help"></p>
+  <p id="vehicle-action" hidden></p>
   <p id="speedometer"><output id="speed">0</output> mph</p>
   <p id="tiles" hidden></p>
   <p id="car-lights"></p>
@@ -115,6 +122,13 @@
     </div>
   </details>
 </aside>
+<section id="waymo-cabin" aria-label="Waymo cabin controls" hidden>
+  <output aria-live="polite"></output>
+  <button id="waymo-drive" type="button">Take the wheel (F)</button>
+  <button id="waymo-climate" type="button">Climate: Off</button>
+  <button id="waymo-display" type="button" aria-pressed="true">Display</button>
+  <button id="waymo-light" type="button" aria-pressed="false">Cabin light</button>
+</section>
 <div id="palette-root"></div>
 <p id="message" role="status">Loading the city…</p>
 <script type="module" src="/game.js"></script>

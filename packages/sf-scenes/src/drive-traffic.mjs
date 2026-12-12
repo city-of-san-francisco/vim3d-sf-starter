@@ -15,6 +15,7 @@ function shuffle(items, rng) {
 export function createDriveTraffic({ seed, count, radius }) {
   const rng = streetRandom(seed, 'traffic');
   const crewRandom = streetRandom(seed, 'traffic-occupants');
+  const passengerRandom = streetRandom(seed, 'passenger');
   const cars = [];
   let tiles, network, candidates = [], fleet = [];
   let cacheX = Infinity, cacheZ = Infinity;
@@ -57,6 +58,7 @@ export function createDriveTraffic({ seed, count, radius }) {
           const beside = dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw);
           if (ahead > 0 && Math.abs(beside) < 1.95) speed = Math.min(speed, Math.max(0, ahead - 5) * 1.25);
         }
+        car.speed = speed;
         car.distance += speed * dt;
         while (car.distance >= car.edge.length && car.next) {
           car.distance -= car.edge.length;
@@ -98,5 +100,75 @@ export function createDriveTraffic({ seed, count, radius }) {
     }
     return cars;
   }
-  return { setTiles, update };
+  function claim(car) {
+    const index = cars.indexOf(car);
+    if (index === -1) return false;
+    cars.splice(index, 1);
+    return true;
+  }
+
+  function laneAt(pose) {
+    let best, score = Infinity;
+    for (const edge of network?.edges.values() ?? []) {
+      const start = driveLanePose(edge, 0);
+      const distance = Math.max(0, Math.min(edge.length, (pose.x - start.x) * edge.dx + (pose.z - start.z) * edge.dz));
+      const lane = driveLanePose(edge, distance);
+      const gap = Math.hypot(lane.x - pose.x, lane.z - pose.z);
+      const cost = gap + 4 * (1 - Math.cos(lane.yaw - pose.yaw));
+      if (gap < 30 && cost < score) {
+        best = { edge, distance, lane };
+        score = cost;
+      }
+    }
+    return best;
+  }
+
+  function createAutopilot(pose, surfaceAt) {
+    let cursor = pose.edge && network?.edges.has(pose.edge.id) ? { ...pose } : undefined;
+    let merge;
+    const nextPassengerEdge = edge => nextDriveEdge(edge, network, passengerRandom, true);
+    function advance(state, dt) {
+      if (cursor && !network?.edges.has(cursor.edge.id)) cursor = undefined;
+      if (!cursor) {
+        const target = laneAt(state);
+        if (!target) return { ...state, speed: 0 };
+        cursor = target;
+        merge = { from: state, time: 0, lane: target.lane,
+          duration: Math.max(0.5, Math.hypot(target.lane.x - state.x, target.lane.z - state.z) / 2.5) };
+      }
+      if (merge) {
+        merge.time += dt;
+        const t = Math.min(1, merge.time / merge.duration);
+        const { from, lane } = merge;
+        const angle = Math.atan2(Math.sin(lane.yaw - from.yaw), Math.cos(lane.yaw - from.yaw));
+        const x = from.x + (lane.x - from.x) * t, z = from.z + (lane.z - from.z) * t;
+        if (t === 1) merge = undefined;
+        return { ...state, x, z, yaw: from.yaw + angle * t, y: surfaceAt(x, z) ?? state.y, speed: 2.5 };
+      }
+      const edge = network.edges.get(cursor.edge.id);
+      if (!cursor.next || !network.edges.has(cursor.next.id)) cursor.next = nextPassengerEdge(edge);
+      const bend = cursor.next && edge.dx * cursor.next.dx + edge.dz * cursor.next.dz < 0.5;
+      let speed = edge.speed * (bend && edge.length - cursor.distance < 10 ? 0.52 : 0.78);
+      if (!cursor.next) speed = Math.min(speed, Math.max(0, edge.length - cursor.distance - 0.1) * 1.5);
+      for (const other of cars) {
+        const gap = other.edge.id === edge.id ? other.distance - cursor.distance
+          : other.edge.id === cursor.next?.id ? edge.length - cursor.distance + other.distance : -1;
+        if (gap > 0) speed = Math.min(speed, Math.max(0, gap - 5) * 1.25);
+      }
+      let distance = cursor.distance + dt * speed;
+      if (distance >= edge.length && cursor.next) {
+        distance -= edge.length;
+        const next = network.edges.get(cursor.next.id);
+        cursor = { edge: next, distance: 0, previous: edge, next: nextPassengerEdge(next) };
+      }
+      const nextPose = driveLanePose(cursor.edge, Math.min(distance, cursor.edge.length), cursor.previous, cursor.next);
+      const y = surfaceAt(nextPose.x, nextPose.z);
+      if (!Number.isFinite(y)) return { ...state, speed: 0 };
+      cursor.distance = distance;
+      return { ...state, ...nextPose, y, speed, steering: 0 };
+    }
+    return advance;
+  }
+
+  return { setTiles, update, get cars() { return cars; }, claim, createAutopilot };
 }

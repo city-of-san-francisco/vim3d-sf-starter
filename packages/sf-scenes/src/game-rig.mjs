@@ -27,7 +27,8 @@ export function driveRoute(name) {
     const z = start[1] + (distance * dz + lane * dx) / length;
     return {
       spawn: { x, y, z, yaw: Math.atan2(dx, dz) },
-      bridge: { start, end, y, halfWidth: span.road.laneWidthM * span.road.lanesPerSide },
+      bridge: { start, end, y, halfWidth: span.road.laneWidthM * span.road.lanesPerSide,
+        deckHalfWidth: span.deck.widthM / 2, walkwayY: span.deck.heightM + 0.25 },
     };
   }
   if (name === 'market-street') {

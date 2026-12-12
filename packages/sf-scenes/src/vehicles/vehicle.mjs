@@ -32,6 +32,7 @@ import { CONVERTIBLE_COLORS, convertibleCabin } from './convertible.mjs';
 import { SENSOR_RIGS } from './sensors.mjs';
 import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim, buildRobotaxiMarks } from './ev-fastback.mjs';
 import { buildDelorean } from './delorean.mjs';
+import { carDoorLayout, partitionCarDoors } from './car-doors.mjs';
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const VALID_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -679,13 +680,19 @@ function buildBike(add, spec) {
 export function buildVehicle(options = {}) {
   const spec = resolveVehicleSpec(options);
   const { id, palette, position, baseY, yawDeg, scale } = spec;
+  const doorLayout = options.doors && spec.body.kind === 'car' ? carDoorLayout(spec) : undefined;
 
   const buckets = new Map();
-  const add = (slot, mesh, part = 'body') => {
+  const bucket = (slot, mesh, part) => {
     if (!mesh || !mesh.indices.length) return;
     const key = `${part}:${slot}`;
     if (!buckets.has(key)) buckets.set(key, { slot, part, list: [] });
     buckets.get(key).list.push(mesh);
+  };
+  const add = (slot, mesh, part = 'body') => {
+    if (doorLayout && part === 'body') {
+      for (const [piece, geometry] of partitionCarDoors(mesh, spec, doorLayout)) bucket(slot, geometry, piece);
+    } else bucket(slot, mesh, part);
   };
   const { footprint } = spec.body.kind === 'bike' ? buildBike(add, spec) : buildCar(add, spec);
 
@@ -739,7 +746,12 @@ export function buildVehicle(options = {}) {
 
   const cabin = buildVehicleOccupants(spec, worldM, foundation, minY);
   meshes.push(...cabin.meshes);
-  return { id, spec, meshes, occupants: cabin.occupants, stats: vehicleStats(meshes) };
+  const doors = doorLayout && Object.fromEntries(Object.entries(doorLayout).map(([name, door]) => {
+    const [x, y, z] = door.hinge;
+    return [name, { ...door, hinge: [x * scale, baseY + (y - minY) * scale, z * scale],
+      centerZ: (z + door.rear) * scale / 2 }];
+  }));
+  return { id, spec, meshes, occupants: cabin.occupants, stats: vehicleStats(meshes), ...(doors && { doors }) };
 }
 
 export function vehicleStats(meshes) {

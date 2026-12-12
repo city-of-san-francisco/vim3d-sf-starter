@@ -26,21 +26,24 @@ export function carDriverEye({ body, rideHeightM, scale }) {
 export class CarAsset {
   #options;
   #model;
+  #doors;
 
-  constructor(options) {
+  constructor(options, { doors = false } = {}) {
+    this.#doors = doors;
     this.configure(options);
   }
 
   get model() { return this.#model; }
+  get options() { return { ...this.#options }; }
 
   createSuspension() {
     const { suspension, scale } = this.#model.spec;
     return createCarSuspension(suspension, scale);
   }
 
-  configure({ type = this.#options?.type ?? 'sunset-sedan', color, ...overrides } = {}) {
+  configure({ type = this.#options?.type ?? 'sunset-sedan', color, ...overrides } = {}, { replace = false } = {}) {
     if (!CAR_TYPES.includes(type)) throw new Error(`Unknown car asset type: ${type}`);
-    const old = this.#options?.type === type ? this.#options : {};
+    const old = !replace && this.#options?.type === type ? this.#options : {};
     const resetPaint = color === null;
     const paint = resetPaint ? undefined : color ?? old.color;
     const options = { ...old, ...overrides, type, color: paint };
@@ -53,7 +56,7 @@ export class CarAsset {
       colors.paint = paint;
       colors.paintShade = `#${[1, 3, 5].map(paletteColor).join('')}`;
     }
-    const model = buildVehicle({ ...custom, archetype, colors });
+    const model = buildVehicle({ ...custom, archetype, colors, doors: this.#doors });
     if (model.spec.body.kind !== 'car') throw new Error('Car asset requires a car body');
     this.#options = options;
     this.#model = model;
