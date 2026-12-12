@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
-import { Vim3DWorld } from '@vim3d/threejs';
+import { Vim3DThreeScene, Vim3DViewControls, Vim3DWorld } from '@vim3d/threejs';
 import { Box3 } from 'three';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
@@ -64,7 +64,7 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   const ps2 = value(evaluateFrame(ps2Scene, 120));
   assert.equal(standard.displayTransform, 'agx');
   assert.equal(standard.world.sky, true);
-  assert.ok(standard.objects.find(({ path }) => path === '/obj/sunset')?.proceduralGeometry.colors.length);
+  assert.ok(standard.world.daylight > 0 && standard.world.daylight < 1);
   assert.ok(!ps2.objects.some(({ path }) => path === '/obj/sunset'));
   assert.equal(ps2.displayTransform, 'standard');
   assert.equal(ps2.world.sky, false);
@@ -75,6 +75,32 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   const world = new Vim3DWorld();
   world.apply(ps2.world);
   assert.ok(world.group.getObjectByName('@world/ambient').intensity > 0);
+});
+
+test('the first overview drag orbits the creek rather than the sky', async () => {
+  const scene = await compile({ offline: true });
+  const adapter = new Vim3DThreeScene();
+  adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
+  const element = Object.assign(new EventTarget(), { style: {}, clientHeight: 540, focus() {} });
+  const controls = new Vim3DViewControls({
+    adapter,
+    addRenderHook: () => () => {},
+    getRenderCamera: () => adapter.getCamera('/obj/overview'),
+    setViewCamera() {},
+    redraw() {},
+  }, element, { keyTarget: element });
+  try {
+    const pointer = (type, clientX) => element.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), {
+      button: 0, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, clientX, clientY: 270,
+    }));
+    pointer('pointerdown', 480);
+    pointer('pointermove', 500);
+    const [x, y, z] = controls.getView().target;
+    assert.ok(Math.hypot(x + 55, y - 2, z - 27) < 150, `orbit target: ${[x, y, z]}`);
+  } finally {
+    controls.dispose();
+    adapter.dispose();
+  }
 });
 
 test('the optional DataSF context streams streets and buildings on the Terrarium terrain', async () => {

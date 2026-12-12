@@ -3,7 +3,7 @@ vim3d 2
 # Schematic station models and elevations, not a flood forecast.
 world origin 37.74605 -122.3896 0
 world timezone America/Los_Angeles
-world datetime 2026-08-18T18:15:00-07:00
+world datetime 2026-08-18T19:46:00-07:00
 world sky on
 world sun on
 world sky lighting off

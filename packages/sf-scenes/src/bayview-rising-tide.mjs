@@ -4,7 +4,7 @@ import { createDemLoader } from './dem.mjs';
 import { file, readJson } from './files.mjs';
 import { executeDistrict } from './map-graph.mjs';
 import { groundMeshName, uniqueMeshNames } from './mesh-names.mjs';
-import { ps2WorldCommands, sunsetSky } from './ps2-style.mjs';
+import { ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { placeTerrainLayers } from './terrain-preview.mjs';
 import { districtTileCommands } from './tile-scenes.mjs';
@@ -88,14 +88,6 @@ export async function buildBayviewRisingTide(options = {}) {
     ...dem.grid, heights: dem.grid.heights.map(height => height + dem.datumM),
   }, datumM: 0 }, scenes.get('district'));
   const meshes = uniqueMeshNames(terrain.layers.flatMap(layer => layer.meshes));
-  if (style !== 'ps2') {
-    const sky = sunsetSky(() => [-55, 0, 27], 133, {
-      depth: 1150, width: 3400,
-      colors: ['#ffd9aa', '#ffca99', '#eda989', '#c88e8a', '#9b7e94', '#6b6c90'],
-    });
-    sky.geometry.positions = sky.geometry.positions.map((value, i) => i % 3 === 1 ? value * 4.2 - 170 : value);
-    meshes.push(sky);
-  }
   const text = [source.trimEnd(),
     ...(style === 'ps2' ? [...ps2WorldCommands(origin), 'world sky lighting off'] : []),
     serializeObjects(meshes, materials, { assetRoot: '.' }),
