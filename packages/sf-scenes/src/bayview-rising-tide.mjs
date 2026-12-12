@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { file } from './files.mjs';
+import { ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { districtTileCommands } from './tile-scenes.mjs';
 
@@ -32,8 +33,9 @@ const graph = {
   ],
 };
 
-export async function buildBayviewRisingTide({ offline } = {}) {
-  const text = await readFile(file(`scenes/${bayviewRisingTideName}.vim3d`), 'utf8');
+export async function buildBayviewRisingTide({ offline, style } = {}) {
+  const source = await readFile(file(`scenes/${bayviewRisingTideName}.vim3d`), 'utf8');
+  const text = style === 'ps2' ? [source.trimEnd(), ...ps2WorldCommands(origin), ''].join('\n') : source;
   if (offline) return text;
   const { commands } = districtTileCommands(graph, 'district', origin, upland);
   return withLiveTiles(text, commands);

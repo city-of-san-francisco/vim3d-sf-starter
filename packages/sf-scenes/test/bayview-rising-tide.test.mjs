@@ -53,6 +53,20 @@ test('the tide drives water, depth colour, staged warning lights and waterline c
   }
 });
 
+test('the PS2 build applies the shared sunset look without changing the tide', async () => {
+  const standardScene = await compile({ offline: true });
+  const ps2Scene = await compile({ offline: true, style: 'ps2' });
+  const standard = value(evaluateFrame(standardScene, 120));
+  const ps2 = value(evaluateFrame(ps2Scene, 120));
+  assert.equal(standard.displayTransform, 'agx');
+  assert.equal(standard.world.sky, true);
+  assert.equal(ps2.displayTransform, 'standard');
+  assert.equal(ps2.world.sky, false);
+  assert.ok(ps2.world.haze.density > 0);
+  assert.deepEqual(ps2Scene.view.backgroundColor, [0.66, 0.32, 0.23]);
+  assert.deepEqual(ps2.channels, standard.channels);
+});
+
 test('the optional DataSF context streams buildings without being needed for tide evaluation', async () => {
   const scene = await compile();
   const bindings = tileBuilders.bindings(scene);
