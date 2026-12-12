@@ -52,7 +52,7 @@ void main() {
   float core = exp(-vAcross * vAcross * 2.0);
   float halo = exp(-vAcross * vAcross * 0.35);
 #ifdef SOLID
-  if (core < 0.5) discard;
+  if (core < 0.5 || max(vColor.r, max(vColor.g, vColor.b)) < 0.002) discard;
 #endif
   float fall = 1.0 / (1.0 + vAlong * 0.0035);
   vec3 color = vColor * uGain * fall * (1.3 * core + 0.18 * halo);
