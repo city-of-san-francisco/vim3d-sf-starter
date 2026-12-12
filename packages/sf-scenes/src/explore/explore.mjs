@@ -62,7 +62,8 @@ async function start() {
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
   const stage = new Stage(canvas, { pixelRatio: Number(params.get('dpr') ?? Math.min(devicePixelRatio, 1.75)) });
-  const player = new Vim3DPlayer(scene, { renderer: stage, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
+  const player = new Vim3DPlayer(scene, { renderer: stage.renderer, plugins: [stage.plugin], camera: payload.view?.camera,
+    shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message: text }) => text).join('\n')) });
   value(player.renderFrame(0));
   // The game keymap flies with W, A, S and D as they are; Vim3D's default vi keymap spends them on wireframe, lights and

@@ -135,7 +135,7 @@ async function start() {
 
   const renderer = stage?.renderer ?? new WebGLRenderer({ canvas, antialias: true, stencil: Boolean(route.city) });
   const player = new Vim3DPlayer(scene, {
-    renderer: stage ?? renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
+    renderer, plugins: stage ? [stage.plugin] : [], loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
   });
   let laserRack;
