@@ -331,7 +331,7 @@ async function start() {
     const p = camera.position;
     settle();
     city.update(p.x, p.z);
-    city.updateLandmarks(p.x, p.z);
+    city.updateLandmarks(p.x, p.z, stage.time.value + dt);
     // City drive's cars keep to the streets round the camera.
     city.animateTraffic(p.x, p.z, dt, undefined);
     lowerHorizon();

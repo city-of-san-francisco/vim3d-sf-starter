@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build, context } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
+import { exploreScenes } from './explore/scenes.mjs';
 import { parseClock } from './time-of-day.mjs';
 import { file } from './files.mjs';
 
@@ -17,11 +18,11 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
   traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
-  time: { type: 'string' }, shots: { type: 'string' },
+  time: { type: 'string' }, shots: { type: 'string' }, place: { type: 'string' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--explore [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED]] [--explore [--place ID] [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
@@ -44,6 +45,10 @@ if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
 
 if (values.game && values.explore) throw new Error('Choose --game or --explore');
 if (values.shots !== undefined && !values.explore) throw new Error('--shots requires --explore');
+if (values.place !== undefined && !values.explore) throw new Error('--place requires --explore');
+if (values.place !== undefined && !exploreScenes.some(({ id }) => id === values.place)) {
+  throw new Error(`Unknown explore place: ${values.place}`);
+}
 const gameAssets = new Map();
 if (values.explore) {
   // Built again on every load, so a reload shows the latest code.
@@ -157,7 +162,8 @@ try {
   viewer.kill();
   throw error;
 }
-const url = `http://127.0.0.1:${server.address().port}/`;
+const hash = values.place ? `#scene=${values.place}` : '';
+const url = `http://127.0.0.1:${server.address().port}/${hash}`;
 console.log(`Viewing ${scene} at ${url}`);
 if (!values['no-open']) {
   const [command, ...args] = process.platform === 'darwin' ? ['open', url]

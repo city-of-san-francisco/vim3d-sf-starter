@@ -1,3 +1,5 @@
+import district from '../../districts/sutro-tower.json' with { type: 'json' };
+
 /**
  * Places to stand in the explorer, each at its own hour of a late-July day. `from` and `to` are latitude, longitude and
  * metres above the ground, or above the water where there is water, for the eye and for what it looks at. The explorer
@@ -7,6 +9,7 @@
  * fog everywhere).
  */
 const day = (time) => `2026-07-25T${time}:00-07:00`;
+const [sutroLon, sutroLat] = district.origin;
 
 /** The scene `pnpm scene` writes for the explorer: the city's origin and a camera to start from. */
 export const exploreName = 'sf-explore';
@@ -27,6 +30,7 @@ export const exploreScenes = [
   { id: 'downtown', title: 'Downtown from above', from: [37.7992, -122.3996, 335], to: [37.7951, -122.4029, 80], time: day('15:00'), fog: 0 },
   { id: 'bay-calm', title: 'The bay toward Alcatraz', from: [37.8086, -122.4236, 22], to: [37.8360, -122.4285, 18], time: day('18:00'), fog: 'late' },
   { id: 'bay-bridge-dusk', title: 'Bay Bridge at dusk', from: [37.7914, -122.3887, 2.5], to: [37.7962, -122.3792, 60], time: day('21:05'), fog: 0 },
+  { id: 'sutro-tower-dusk', title: 'Sutro Tower above Karl', from: [37.7522, -122.4493, 175], to: [sutroLat, sutroLon, 151], time: day('20:18'), fog: 'hour' },
   { id: 'twin-peaks-night', title: 'The city from Twin Peaks', from: [37.7534, -122.4471, 25], to: [37.7880, -122.4000, 0], time: day('21:20'), fog: 0 },
   { id: 'haight-at-night', title: 'Haight Street at night', from: [37.7697, -122.4472, 1.7], to: [37.7699, -122.4436, 3], time: day('22:10'), fog: 0 },
   { id: 'haight-by-day', title: 'Haight Street by day', from: [37.7699, -122.4478, 1.7], to: [37.7702, -122.4446, 4], time: day('11:00'), fog: 0 },

@@ -1,20 +1,18 @@
 import { createExtrudeGeometry, createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
 import goldenGate from '../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
-import sutro from '../districts/sutro-tower.fbp.json' with { type: 'json' };
 import { bridgeModel } from './bridges.mjs';
 import { cityDriveOrigin } from './city-drive-config.mjs';
 import { localProjection, scanline } from './geometry.mjs';
 import { salesforceTowerAnchor, salesforceTowerModel, transamericaPyramidAnchor, transamericaPyramidModel } from './skyline-landmarks.mjs';
 import { groundTopM } from './surface.mjs';
-import { sutroTowerMeshes } from './sutro-tower.mjs';
+import { sutroTowerAnchor, sutroTowerMeshes } from './sutro-tower.mjs';
 
 const projection = localProjection(cityDriveOrigin);
 const project = coordinate => projection.scene(projection.eastNorth(coordinate));
 const { props } = goldenGate.nodes.find(({ type }) => type === 'gen:bridge');
 const bridge = props.find(({ name }) => name === 'options').value;
 const bridgeSpan = bridge.sections.map(({ start, end }) => [project(start), project(end)]);
-const sutroAnchor = sutro.nodes.find(({ name }) => name === 'ground').props.find(({ name }) => name === 'origin').value;
 
 function bridgeParts(near) {
   const options = near ? bridge : { ...bridge, cableWidthM: 3.5, hangerSpacingM: 160,
@@ -35,7 +33,7 @@ const skyline = [
   skylineTower('salesforce-tower', salesforceTowerAnchor, 8000, 53, 58, salesforceTowerModel),
   skylineTower('transamerica-pyramid', transamericaPyramidAnchor, 6500, 48, 48, transamericaPyramidModel),
 ];
-const [sutroX, sutroZ] = project(sutroAnchor);
+const [sutroX, sutroZ] = project(sutroTowerAnchor);
 export const cityDriveLandmarkSpecs = [
   { id: 'golden-gate-bridge', spans: bridgeSpan, radius: 8000, detail: 1000, baseM: 0, build: bridgeParts },
   { id: 'sutro-tower', x: sutroX, z: sutroZ, radius: 8000, detail: 800, baseM: 254,
@@ -56,17 +54,20 @@ function distanceToSegment(x, z, [[ax, az], [bx, bz]]) {
 
 function model(parts) {
   const group = new Group();
+  const beacons = [];
   for (const { geometry, name, suffix, color, roughness, metalness, emission } of parts) {
     const { primitive, footprint, height, base, positions, indices, normals, smooth } = geometry;
     const buffer = primitive === 'extrude' ? createExtrudeGeometry(footprint, height, base)
       : createMeshGeometry(positions, indices, undefined, normals, smooth);
-    const material = new MeshStandardMaterial({ color, roughness: roughness ?? 0.9, metalness: metalness ?? 0,
-      ...(emission && { emissive: emission.color, emissiveIntensity: emission.strength }) });
+    const pulse = emission?.speedHz !== undefined;
+    const material = new MeshStandardMaterial({ color: pulse ? '#160603' : color, roughness: roughness ?? 0.9, metalness: metalness ?? 0,
+      ...(emission && { emissive: emission.color ?? color, emissiveIntensity: emission.strength }) });
+    if (pulse) beacons.push({ material, ...emission });
     const mesh = new Mesh(buffer, material);
     mesh.name = name ?? suffix;
     group.add(mesh);
   }
-  return group;
+  return { group, beacons };
 }
 
 export function createCityDriveLandmarks(scene, { localHeight, horizonHeight, seaLevel, flat, specs = cityDriveLandmarkSpecs }) {
@@ -82,7 +83,7 @@ export function createCityDriveLandmarks(scene, { localHeight, horizonHeight, se
     return { root, spec, levels: new Map() };
   });
   return {
-    update(x, z) {
+    update(x, z, elapsed) {
       for (const { root, spec, levels } of landmarks) {
         const { spans, radius, detail, baseM, offset = 0, build } = spec;
         const distance = spans ? Math.min(...spans.map(span => distanceToSegment(x, z, span)))
@@ -92,13 +93,17 @@ export function createCityDriveLandmarks(scene, { localHeight, horizonHeight, se
         const near = distance <= detail;
         if (!levels.has(near)) {
           const level = model(build(near));
-          level.name = near ? 'detail' : 'distant';
+          level.group.name = near ? 'detail' : 'distant';
           levels.set(near, level);
         }
-        const level = levels.get(near);
+        const { group: level, beacons } = levels.get(near);
         if (level.parent !== root) {
           root.clear();
           root.add(level);
+        }
+        if (elapsed !== undefined) for (const { material, strength, phase, speedHz } of beacons) {
+          const pulse = 0.5 + 0.5 * Math.cos(2 * Math.PI * (phase - elapsed * speedHz));
+          material.emissiveIntensity = strength + 11.5 * pulse ** 3;
         }
         const sea = seaLevel();
         const y = spans ? sea : localHeight(spec.x, spec.z) ?? horizonHeight(spec.x, spec.z) ?? (flat ? 0 : sea + baseM);
@@ -107,8 +112,8 @@ export function createCityDriveLandmarks(scene, { localHeight, horizonHeight, se
     },
     dispose() {
       group.removeFromParent();
-      for (const { levels } of landmarks) for (const level of levels.values()) {
-        for (const mesh of level.children) {
+      for (const { levels } of landmarks) for (const { group } of levels.values()) {
+        for (const mesh of group.children) {
           mesh.geometry.dispose();
           mesh.material.dispose();
         }
