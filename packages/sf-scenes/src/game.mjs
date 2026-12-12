@@ -27,7 +27,7 @@ import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
-import { carLocal, createOnFootView, doorApproach, doorTransition, nearbyVehicle, walkStep } from './game-on-foot.mjs';
+import { carLocal, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, nearbyVehicle, walkStep } from './game-on-foot.mjs';
 import { attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
@@ -451,13 +451,14 @@ async function start() {
   }
 
   function tick(now) {
-    const elapsed = last === undefined ? 0 : Math.min(0.08, (now - last) / 1000);
+    const frameSeconds = last === undefined ? 0 : (now - last) / 1000;
+    const elapsed = Math.min(0.08, frameSeconds);
     last = now;
     const held = action => [...pressed].some(code => motion[code] === action);
     if (!document.hidden) {
       const moving = pressed.size || state.speed || state.steering;
       if (transition) {
-        transition.elapsed += elapsed;
+        transition.elapsed += Math.min(DOOR_SECONDS / 2, frameSeconds);
       } else if (role === 'walking') {
         walker = walkStep(walker, {
           forward: Number(held('forward')) - Number(held('reverse')),
