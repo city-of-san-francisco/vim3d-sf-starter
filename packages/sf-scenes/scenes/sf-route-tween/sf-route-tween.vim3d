@@ -1,0 +1,42 @@
+vim3d 2
+include route.inc
+
+add channel
+name progress
+expr /ch/progress/value "clamp(ch('/ch/playback/u'), 0, 1)"
+
+add null
+name gaze-sample
+expr /obj/gaze-sample/tx "ch('/ch/ahead/x')"
+expr /obj/gaze-sample/ty "ch('/ch/ahead/y')"
+expr /obj/gaze-sample/tz "ch('/ch/ahead/z')"
+
+add null
+name look-ahead
+ref gaze-sample tx look-ahead tx
+ref gaze-sample ty look-ahead ty
+ref gaze-sample tz look-ahead tz
+
+s Cam0
+name street
+fovy 66
+znear 0.45
+zfar 14500
+camera follow street route "ch('/ch/progress')" 0 8 0
+
+add null
+name skyline-target
+expr /obj/skyline-target/tx "lerp(ch('/ch/poses/ax'), ch('/ch/poses/bx'), ch('/ch/progress'))"
+expr /obj/skyline-target/ty "lerp(ch('/ch/poses/ay'), ch('/ch/poses/by'), ch('/ch/progress'))"
+expr /obj/skyline-target/tz "lerp(ch('/ch/poses/az'), ch('/ch/poses/bz'), ch('/ch/progress'))"
+
+add camera
+name skyline
+fovy 55
+znear 0.45
+zfar 14500
+expr /obj/skyline/tx "lerp(ch('/ch/poses/ex'), ch('/ch/poses/fx'), ch('/ch/progress'))"
+expr /obj/skyline/ty "lerp(ch('/ch/poses/ey'), ch('/ch/poses/fy'), ch('/ch/progress')) + ch('/ch/poses/lift') * sin($PI * ch('/ch/progress'))"
+expr /obj/skyline/tz "lerp(ch('/ch/poses/ez'), ch('/ch/poses/fz'), ch('/ch/progress'))"
+lookat skyline skyline-target
+view camera skyline
