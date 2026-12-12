@@ -67,5 +67,6 @@ export class CarAsset {
 export function carLabel(type) {
   if (type === 'waymo-i-pace') return 'Waymo I-Pace';
   if (type === 'delorean-dmc-12') return 'DeLorean DMC-12';
+  if (type === 'illuminate-sprinter') return 'Illuminate Sprinter';
   return type.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
 }

@@ -29,6 +29,11 @@
     background: #232b36; border: 1px solid #596370; border-radius: 4px; cursor: pointer; }
   .tuning-actions button:hover { border-color: #f6cd77; }
   #car-lights select { margin-right: 3px; }
+  #laser-rack { margin-top: 6px; font-size: 12px; }
+  #laser-rack strong { color: #ff5ad8; font: bold 12px ui-monospace, monospace; }
+  #laser-rack select { margin: 0 6px 0 3px; max-width: 120px; }
+  #laser-rack button { background: #2a1a33; border: 1px solid #8d5aa8; color: #f3e6ff; border-radius: 3px; padding: 2px 7px; }
+  #laser-rack button[aria-pressed="true"] { background: #7d2a8f; border-color: #ff5ad8; }
   #vehicle-action { color: #f6cd77; margin-top: 8px; }
   #waymo-cabin { position: fixed; inset: auto 16px 16px auto; padding: 12px; max-width: min(380px, calc(100vw - 32px));
     background: #162733f2; border: 1px solid #639aab; color: #e7f5ff; }
@@ -113,6 +118,7 @@
   <p id="speedometer"><output id="speed">0</output> mph</p>
   <p id="tiles" hidden></p>
   <p id="car-lights"></p>
+  <p id="laser-rack" hidden></p>
   <section id="time-of-day" aria-label="Time of day" hidden></section>
   <details id="tuning">
     <summary>Steering &amp; tuning</summary>

@@ -24,9 +24,11 @@ import { citySurface } from './game-surface.mjs';
 import { CarAsset, PLAYER_CAR, carDriverEye, carLabel } from './vehicles/car-asset.mjs';
 import { carDoorLayout } from './vehicles/car-doors.mjs';
 import { ARCHETYPES, BODY_STYLES } from './vehicles/catalog.mjs';
+import { ILLUMINATE_SPRINTER } from './vehicles/laser-rack.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
+import { attachLaserRack } from './game-laser-rack.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
 import { carFootprintRadius, carLocal, clearResetPose, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
 import { advanceFixedWaymo, attachWaymoCabin, WAYMO } from './game-waymo.mjs';
@@ -47,6 +49,7 @@ const speed = document.querySelector('#speed');
 const help = document.querySelector('#help');
 const tiles = document.querySelector('#tiles');
 const carLightsRow = document.querySelector('#car-lights');
+const laserRackRow = document.querySelector('#laser-rack');
 const vehicleAction = document.querySelector('#vehicle-action');
 
 let noticeTimer;
@@ -131,6 +134,7 @@ async function start() {
     renderer: stage ?? renderer, loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
   });
+  let laserRack;
   const background = payload.view?.backgroundColor;
   if (background && !stage) player.adapter.scene.background = new Color(...background);
   value(player.renderFrame(0));
@@ -256,6 +260,8 @@ async function start() {
 
   const serviceCar = carLocal(route.spawn, route.bridge ? -2.85 : 3.6, 7);
   park({ type: WAYMO, occupants: false }, { ...route.spawn, ...serviceCar });
+  const showVan = carLocal(route.spawn, route.bridge ? -2.85 : 3.6, -9);
+  park({ type: ILLUMINATE_SPRINTER, occupants: false }, { ...route.spawn, ...showVan });
 
   function doorSpecs(record) {
     if (record === state) return asset.model.doors;
@@ -288,8 +294,10 @@ async function start() {
     onFoot.root.visible = inGame() && (Boolean(transition) || role !== 'passenger' && !['driver', 'hood'].includes(camera.value));
   }
 
-  function setCarModel({ spec }) {
+  function setCarModel(model) {
+    const { spec } = model;
     car.sync();
+    laserRack?.setVehicle(model);
     driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
     driverCamera.fov = spec.body.driverFovy ?? defaultDriverFov;
     driverCamera.updateProjectionMatrix();
@@ -540,6 +548,7 @@ async function start() {
     tuning.hidden = !driving;
     customizer.controls.hidden = !driving;
     carLightsRow.hidden = !driving;
+    laserRackRow.hidden = !driving || !laserRack?.available;
     document.querySelector('#speedometer').hidden = !game || walking;
     cabin.show(game && !transition && role !== 'walking' && asset.model.spec.archetype === WAYMO ? role : '',
       carLights.levels.interior);
@@ -547,7 +556,8 @@ async function start() {
       : transition ? (transition.entering ? 'Getting in…' : 'Getting out…')
       : walking ? 'W/S walk · A/D turn · Shift runs · E enters a nearby car'
       : role === 'passenger' ? 'Waymo drives · F takes the wheel · E exits'
-      : `WASD or arrows · Space brakes · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`;
+      : `WASD or arrows · Space brakes · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`
+        + (laserRack?.available ? ' · X lasers · G look · T aim' : '');
     updatePrompt();
   }
 
@@ -606,6 +616,9 @@ async function start() {
         timeOfDay?.toggleCycle();
       } else if (action === 'toggle-car-light' && payloadValue) {
         carLights.toggle(payloadValue);
+      } else if (action === 'toggle-lasers') {
+        if (laserRack?.available) laserRack.toggle();
+        else notice('Get in the Illuminate Sprinter to use its laser rack.', 2500);
       }
     },
     onOpenChange(isOpen) {
@@ -621,6 +634,12 @@ async function start() {
     refreshRole();
     player.redraw();
   } });
+  laserRack = attachLaserRack(laserRackRow, { scene: player.adapter.scene, solid: Boolean(stage), signal,
+    onChange: () => {
+      refreshRole();
+      player.redraw();
+    } });
+  laserRack.setVehicle(asset.model);
   const cabin = attachWaymoCabin(document.querySelector('#waymo-cabin'), car.body, signal, {
     onDrive: takeWheel, onLight: () => carLights.toggle('interior'), onChange: () => player.redraw(),
   });
@@ -629,6 +648,7 @@ async function start() {
     time: timeSetup?.time, signal, onDaylight: daylight => {
       world?.setDaylight(daylight);
       carLights.setDaylight(daylight);
+      laserRack.setDaylight(daylight);
     },
   });
   for (const type of ['pointerdown', 'pointermove', 'wheel']) {
@@ -699,6 +719,8 @@ async function start() {
       active.updateProjectionMatrix();
     }
     const actor = root.visible ? role === 'walking' && !transition ? walker : state : undefined;
+    laserRack.frame({ body: car.body, camera: active, surface, pixelHeight: renderer.domElement.height,
+      visible: root.visible });
     if (fog) {
       fog.frame(active, {
         epochMs: timeOfDay?.epochMs ?? Date.now(), car: actor,

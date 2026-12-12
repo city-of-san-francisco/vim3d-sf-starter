@@ -34,6 +34,12 @@ importers:
       '@vim3d/tiles':
         specifier: 0.9.0
         version: 0.9.0(three@0.187.0)
+      '@wavegrid/animations':
+        specifier: 1.5.0
+        version: 1.5.0
+      '@wavegrid/layout':
+        specifier: 1.8.0
+        version: 1.8.0
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -456,8 +462,35 @@ packages:
       three:
         optional: true
 
+  '@wavegrid/aircraft-lockout@0.3.0':
+    resolution: {integrity: sha512-6MPrrp7sY1nC9ISKTGeLEIAw/1lA2pLfZOLtXv1n0sU3q/dZWxBrZQ1SQ0EqGXrII4bVq9QoT2X9iKNi0aocxA==}
+
+  '@wavegrid/aircraft-notifications@0.3.0':
+    resolution: {integrity: sha512-zuS1o/TqFxrVQASiZ/mpphk4rRZYf0BrRiEvDGrJPjc5j9PcL7b2CyTI8sHzplo/45xeCKAKMiFRFUXqdR5+sA==}
+
+  '@wavegrid/animations@1.5.0':
+    resolution: {integrity: sha512-AFR8IkQlBmFt55Hj9J4pqzfU0CH4SVzDRCkPvNIk0eqDbFW/4ZceYQYjxb7Zb3FMtqCeuid8LfGvGs77OwfDjg==}
+
+  '@wavegrid/extensions@1.5.0':
+    resolution: {integrity: sha512-uyBiPVvRN/y/45o6MfG8yXKAr5w5+pkDjgMft5kYK5KM5CVevsaHojlYrfEL3/hnyRx+dVSXmbnQNniZDbkIXQ==}
+
+  '@wavegrid/fixture-bindings@0.3.0':
+    resolution: {integrity: sha512-3aVQ+qO5qyYuXdf4VG3ZPFlzXdac26u0SSlJil7LaroqfEGg4MHd7MRjNpLPYYyhqJbhtY321nePwbfYZKWhnA==}
+
+  '@wavegrid/layout@1.8.0':
+    resolution: {integrity: sha512-509wolbI3y4u+wbOdxZokLyypyAH1daY9jFoQjmha07C4h4UgrkJ5XITZO9PaTz3uvb47Hoi0EdA5d/nhyYpig==}
+
+  '@wavegrid/stations@1.4.0':
+    resolution: {integrity: sha512-D9YANGGJ1sF3kJtGM4JSw/ezSFys09woCmVTDCRrso7wtaofLFzFOE1A7VVqMxCAQXqTjUze1ZkRnE0pMZ4Sng==}
+
   '@zarrita/storage@0.2.1':
     resolution: {integrity: sha512-IdRYg9hFUXEvZ2KFtJktOMRtzCWIT7In0UU+LFSZejoeUBH/b89Ok9FodLM7Qx9cQGt1ASD9AK9LFogaNzLGhQ==}
+
+  appstash@0.11.0:
+    resolution: {integrity: sha512-q5gPP/TL8LPJvZ3zanErFHZL8Miv1ibROpyWvSnQBqoA/2NFaM7XAnGaEyOauQqa4GEQlZCSlRCFaRf4LOureQ==}
+
+  argparse@2.0.1:
+    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
@@ -474,6 +507,9 @@ packages:
     peerDependencies:
       react: ^18 || ^19 || ^19.0.0-rc
       react-dom: ^18 || ^19 || ^19.0.0-rc
+
+  confstash@0.1.7:
+    resolution: {integrity: sha512-AaXEH4Jobk781anTKPYiUCcBU9kyBeM7S1eE5dD4/RtTPcndRL3szo0PkeaeAA7ozv+oS+WBu7QNN5YMSYSzcQ==}
 
   detect-node-es@1.1.0:
     resolution: {integrity: sha512-ypdmJU/TbBby2Dxibuv7ZLW3Bs1QEmM7nHjEANfohJLvE0XVujisn1qPJcZxg+qDucsr+bP6fLD1rPS3AhJ7EQ==}
@@ -511,6 +547,10 @@ packages:
 
   ieee754@1.2.1:
     resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
+
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
+    hasBin: true
 
   json-renderer@0.4.6:
     resolution: {integrity: sha512-gjeJavIz88Q15D83uUpJS0Y9tvjSRtvCVGGshjQwUp1kRkwMSE0G+ruIcQZbGLrNoe2+TUqBhuxRYZk3jY5KNA==}
@@ -958,11 +998,42 @@ snapshots:
     optionalDependencies:
       three: 0.187.0
 
+  '@wavegrid/aircraft-lockout@0.3.0':
+    dependencies:
+      '@wavegrid/aircraft-notifications': 0.3.0
+      '@wavegrid/extensions': 1.5.0
+
+  '@wavegrid/aircraft-notifications@0.3.0': {}
+
+  '@wavegrid/animations@1.5.0':
+    dependencies:
+      '@wavegrid/layout': 1.8.0
+
+  '@wavegrid/extensions@1.5.0': {}
+
+  '@wavegrid/fixture-bindings@0.3.0': {}
+
+  '@wavegrid/layout@1.8.0':
+    dependencies:
+      '@wavegrid/aircraft-lockout': 0.3.0
+      '@wavegrid/fixture-bindings': 0.3.0
+      '@wavegrid/stations': 1.4.0
+      confstash: 0.1.7
+
+  '@wavegrid/stations@1.4.0':
+    dependencies:
+      '@wavegrid/extensions': 1.5.0
+      '@wavegrid/fixture-bindings': 0.3.0
+
   '@zarrita/storage@0.2.1':
     dependencies:
       reference-spec-reader: 0.2.0
       unzipit: 2.1.1
     optional: true
+
+  appstash@0.11.0: {}
+
+  argparse@2.0.1: {}
 
   base64-js@1.5.1: {}
 
@@ -987,6 +1058,11 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  confstash@0.1.7:
+    dependencies:
+      appstash: 0.11.0
+      js-yaml: 4.3.3
 
   detect-node-es@1.1.0: {}
 
@@ -1054,6 +1130,10 @@ snapshots:
   get-nonce@1.0.1: {}
 
   ieee754@1.2.1: {}
+
+  js-yaml@4.3.3:
+    dependencies:
+      argparse: 2.0.1
 
   json-renderer@0.4.6:
     dependencies:
