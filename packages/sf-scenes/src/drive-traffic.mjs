@@ -126,6 +126,7 @@ export function createDriveTraffic({ seed, count, radius }) {
   function createAutopilot(pose, surfaceAt) {
     let cursor = pose.edge && network?.edges.has(pose.edge.id) ? { ...pose } : undefined;
     let merge;
+    const nextPassengerEdge = edge => nextDriveEdge(edge, network, passengerRandom, true);
     function advance(state, dt) {
       if (cursor && !network?.edges.has(cursor.edge.id)) cursor = undefined;
       if (!cursor) {
@@ -145,7 +146,7 @@ export function createDriveTraffic({ seed, count, radius }) {
         return { ...state, x, z, yaw: from.yaw + angle * t, y: surfaceAt(x, z) ?? state.y, speed: 2.5 };
       }
       const edge = network.edges.get(cursor.edge.id);
-      if (!cursor.next || !network.edges.has(cursor.next.id)) cursor.next = nextDriveEdge(edge, network, passengerRandom);
+      if (!cursor.next || !network.edges.has(cursor.next.id)) cursor.next = nextPassengerEdge(edge);
       const bend = cursor.next && edge.dx * cursor.next.dx + edge.dz * cursor.next.dz < 0.5;
       let speed = edge.speed * (bend && edge.length - cursor.distance < 10 ? 0.52 : 0.78);
       if (!cursor.next) speed = Math.min(speed, Math.max(0, edge.length - cursor.distance - 0.1) * 1.5);
@@ -158,7 +159,7 @@ export function createDriveTraffic({ seed, count, radius }) {
       if (distance >= edge.length && cursor.next) {
         distance -= edge.length;
         const next = network.edges.get(cursor.next.id);
-        cursor = { edge: next, distance: 0, previous: edge, next: nextDriveEdge(next, network, passengerRandom) };
+        cursor = { edge: next, distance: 0, previous: edge, next: nextPassengerEdge(next) };
       }
       const nextPose = driveLanePose(cursor.edge, Math.min(distance, cursor.edge.length), cursor.previous, cursor.next);
       const y = surfaceAt(nextPose.x, nextPose.z);

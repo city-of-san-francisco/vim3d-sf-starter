@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
+import { buildDriveRoadNetwork, driveLanePose } from '../src/drive-road-network.mjs';
 import { createDriveTraffic } from '../src/drive-traffic.mjs';
 import { DOOR_SECONDS, doorApproach, doorTransition, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
 import { CarAsset } from '../src/vehicles/car-asset.mjs';
@@ -66,4 +67,18 @@ test('a claimed NPC leaves traffic and can continue along the same road under au
   assert.ok(pose.z > car.z);
   assert.equal(pose.y, 2);
   assert.ok(pose.speed > 0);
+});
+
+test('Waymo returns in the opposite lane at a two-way dead end', () => {
+  const tiles = [{ roads: [{ points: [[0, 0], [0, 40]] }] }];
+  const fleet = createDriveTraffic({ seed: 41, count: 0, radius: 80 });
+  fleet.setTiles(tiles);
+  fleet.update(0, 0, 0);
+  const edge = buildDriveRoadNetwork(tiles).edges.get('0/0>0/160');
+  const start = { ...driveLanePose(edge, 30), edge, distance: 30, y: 0 };
+  const advance = fleet.createAutopilot(start, () => 0);
+  let pose = start;
+  for (let i = 0; i < 70; i++) pose = advance(pose, 0.08);
+  assert.ok(pose.z < 30 && pose.x > 0);
+  assert.ok(Math.cos(pose.yaw) < -0.99);
 });

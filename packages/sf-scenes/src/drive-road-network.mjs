@@ -39,9 +39,10 @@ export function buildDriveRoadNetwork(tiles) {
   return { edges, outgoing };
 }
 
-export function nextDriveEdge(edge, network, rng) {
-  const choices = network.outgoing.get(edge.to.id)?.filter(next => next.to.id !== edge.from.id);
-  if (!choices?.length) return;
+export function nextDriveEdge(edge, network, rng, allowUTurn = false) {
+  const outgoing = network.outgoing.get(edge.to.id);
+  const choices = outgoing?.filter(next => next.to.id !== edge.from.id);
+  if (!choices?.length) return allowUTurn ? outgoing?.find(next => next.to.id === edge.from.id) : undefined;
   const straight = choices.find(next => next.dx * edge.dx + next.dz * edge.dz > 0.9);
   if (straight && rng() < 0.64) return straight;
   return choices[Math.floor(rng() * choices.length)];
