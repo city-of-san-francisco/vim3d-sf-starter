@@ -274,6 +274,8 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
         degraded: layer.children.filter(tile => cells.get(tile.name.slice('drive-tile-'.length))?.warnings.length).length };
     },
     surfaceAt,
+    /** The ground anywhere on the horizon: streamed tiles where loaded, the horizon terrain beyond them. */
+    groundAt: (x, z) => localHeight(x, z) ?? horizon.heightAt(x, z),
     setDaylight(daylight) {
       lamps?.setDaylight(daylight);
       fleet.setDaylight?.(daylight);

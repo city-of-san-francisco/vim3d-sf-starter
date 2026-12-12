@@ -16,6 +16,15 @@ import { laserRackLayout } from './vehicles/laser-rack.mjs';
 
 const BEAM_SEGMENTS = 24;
 
+// Past the far plane a beam still reads against the sky, so it is pinned just inside it, not clipped.
+// Only vertices in front of the camera move, so near-plane clipping of the ribbon is unchanged.
+const PIN_TO_FAR = /* glsl */`
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    if (gl_Position.w > 0.0) gl_Position.z = max(gl_Position.z, gl_Position.w * 1e-6);
+  #else
+    if (gl_Position.w > 0.0) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
+  #endif`;
+
 const BEAM_VERTEX = /* glsl */`
 #define HALO 3.5
 attribute vec3 iStart;
@@ -41,6 +50,7 @@ void main() {
   vAlong = along;
   vColor = iColor * sqrt(physical / core);
   gl_Position = projectionMatrix * vec4(p, 1.0);
+  ${PIN_TO_FAR}
 }`;
 
 const BEAM_FRAGMENT = /* glsl */`
@@ -54,7 +64,7 @@ void main() {
 #ifdef SOLID
   if (core < 0.5 || max(vColor.r, max(vColor.g, vColor.b)) < 0.002) discard;
 #endif
-  float fall = 1.0 / (1.0 + vAlong * 0.0035);
+  float fall = 1.0 / (1.0 + vAlong * 0.0004);
   vec3 color = vColor * uGain * fall * (1.3 * core + 0.18 * halo);
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
@@ -76,6 +86,7 @@ void main() {
   vUv = position.xy;
   vColor = iColor * min(1.0, iSize / size + 0.25);
   gl_Position = projectionMatrix * c;
+  ${PIN_TO_FAR}
 }`;
 
 const GLOW_FRAGMENT = /* glsl */`
@@ -256,7 +267,7 @@ export function attachLaserRack(container, { scene, solid = false, signal, onCha
     if (!pointerSeen || aimMode !== 'cursor') return undefined;
     eye.setFromMatrixPosition(camera.matrixWorld);
     ray.set(pointer.x, pointer.y, 0.5).unproject(camera).sub(eye).normalize();
-    const { length } = traceBeam(eye.toArray(), ray.toArray(), surface, 900);
+    const { length } = traceBeam(eye.toArray(), ray.toArray(), surface);
     local.copy(ray).multiplyScalar(length).add(eye).applyMatrix4(inverse).sub(center);
     return aimToward(local.toArray());
   }
@@ -310,7 +321,7 @@ export function attachLaserRack(container, { scene, solid = false, signal, onCha
         const color = colors.subarray(mount.index * 3, mount.index * 3 + 3);
         beams.setBeam(i, origin.toArray(), end.toArray(), color);
         beams.setGlow(i, origin.toArray(), 0.07, color);
-        beams.setGlow(rack.mounts.length + i, end.toArray(), 0.6 + length * 0.004, hit ? color : DARK);
+        beams.setGlow(rack.mounts.length + i, end.toArray(), 0.6 + Math.min(length, 2000) * 0.004, hit ? color : DARK);
       });
       beams.commit();
       return true;
