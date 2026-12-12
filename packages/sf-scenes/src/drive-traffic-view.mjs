@@ -45,6 +45,9 @@ export function createDriveTrafficView(scene, options, surfaceAt) {
 
   return {
     setTiles: traffic.setTiles,
+    get cars() { return traffic.cars; },
+    claim: traffic.claim,
+    createAutopilot: traffic.createAutopilot,
     setDaylight(daylight) {
       levels = lightsFor(daylight);
       for (const [key, material] of materials) setLampMaterial(material, key.split(':')[1] || undefined, levels);

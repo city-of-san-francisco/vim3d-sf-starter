@@ -11,6 +11,7 @@ import { driveTileKey, streamDriveTiles } from './city-drive-tiles.mjs';
 import { terrariumUrl } from './dem.mjs';
 import { createDriveStreetlights, driveLampPlacements } from './drive-streetlights.mjs';
 import { createDriveTrafficView } from './drive-traffic-view.mjs';
+import { createDriveTraffic } from './drive-traffic.mjs';
 import { clipSegment, extent, localProjection } from './geometry.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { buildLayers } from './layers.mjs';
@@ -207,7 +208,8 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
   layer.name = 'city-drive-tiles';
   scene.add(layer);
   const lamps = streetlights ? createDriveStreetlights() : undefined;
-  const fleet = traffic ? createDriveTrafficView(scene, { count: traffic, seed, radius: Math.min(radius, 125) }, surfaceAt) : undefined;
+  const fleetOptions = { count: traffic, seed, radius: Math.min(radius, 125) };
+  const fleet = traffic ? createDriveTrafficView(scene, fleetOptions, surfaceAt) : createDriveTraffic(fleetOptions);
   const horizon = createCityDriveHorizon(scene, { flat, onChange, onError });
   const landmarks = createCityDriveLandmarks(scene, {
     flat, localHeight, horizonHeight: horizon.heightAt, seaLevel: horizon.seaLevel,
@@ -255,13 +257,15 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
       landmarks.update(x, z, elapsed);
     },
     animateTraffic(x, z, elapsed, player) {
-      if (!fleet) return;
       if (changedRoads) {
         fleet.setTiles([...cells.values()].sort((a, b) => a.key.localeCompare(b.key)));
         changedRoads = false;
       }
       fleet.update(x, z, elapsed, player);
     },
+    get trafficCars() { return fleet.cars; },
+    claimTrafficCar: fleet.claim,
+    createAutopilot(pose, ground = surfaceAt) { return fleet.createAutopilot(pose, ground); },
     *minimapTiles() {
       for (const { minimap } of cells.values()) yield minimap;
     },
@@ -272,7 +276,7 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
     surfaceAt,
     setDaylight(daylight) {
       lamps?.setDaylight(daylight);
-      fleet?.setDaylight(daylight);
+      fleet.setDaylight?.(daylight);
     },
     dispose() {
       disposed = true;
@@ -282,7 +286,7 @@ export function createCityDriveWorld(scene, { radius, flat, traffic = 24, street
       layer.removeFromParent();
       materials.dispose();
       lamps?.dispose();
-      fleet?.dispose();
+      fleet.dispose?.();
     },
   };
 }

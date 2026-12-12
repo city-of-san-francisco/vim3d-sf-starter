@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Vector3 } from 'three';
+import { createDriveTraffic } from '../src/drive-traffic.mjs';
+import { DOOR_SECONDS, doorApproach, doorTransition, nearbyVehicle, walkStep } from '../src/game-on-foot.mjs';
+import { CarAsset } from '../src/vehicles/car-asset.mjs';
+import { createCarVisual } from '../src/vehicles/car-visual.mjs';
+
+test('driver and passenger doors swing outward on fixed front pivots, carrying translucent glass', () => {
+  const asset = new CarAsset({ type: 'waymo-i-pace', occupants: false }, { doors: true });
+  const view = createCarVisual(asset, { lamps: false });
+  for (const [side, door] of Object.entries(asset.model.doors)) {
+    const group = view.root.getObjectByName(`door-${side}`);
+    const glass = group.children.find(mesh => mesh.material.transparent);
+    assert.ok(glass && glass.material.opacity < 1);
+    const rear = new Vector3(0, 0, door.centerZ - door.hinge[2]);
+    const closed = group.localToWorld(rear.clone());
+    const hinge = group.getWorldPosition(new Vector3());
+    view.setDoor(side, 1);
+    const open = group.localToWorld(rear.clone());
+    assert.ok((open.x - closed.x) * door.side > 0.4);
+    assert.deepEqual(group.getWorldPosition(new Vector3()), hinge);
+    view.setDoor(side, 0);
+    assert.deepEqual(group.localToWorld(rear), closed);
+  }
+  view.dispose();
+});
+
+test('walking and running use the surface and find the actual nearby door', () => {
+  const state = { x: 0, y: 0, z: 0, yaw: 0, travel: 0 };
+  const step = (run, surface = () => 3) => walkStep(state, { forward: 1, turn: 0, run }, 0.2, surface);
+  assert.equal(step(false).gait, 'walk');
+  assert.equal(step(true).gait, 'run');
+  assert.ok(step(true).z > step(false).z);
+  assert.equal(step(true).y, 3);
+  assert.equal(step(true, () => undefined).z, 0);
+  const model = new CarAsset({ type: 'coastal-convertible' }, { doors: true }).model;
+  const car = { x: -12, z: 9, yaw: Math.PI / 3 }, doors = model.doors;
+  const point = doorApproach(car, doors.passenger);
+  assert.deepEqual(nearbyVehicle(point, [car], () => doors), { vehicle: car, side: 'passenger' });
+  assert.equal(nearbyVehicle(state, [car], () => doors), undefined);
+});
+
+test('door transition leads with the swing, hops across the sill, then shuts', () => {
+  assert.deepEqual(doorTransition(0, true), { openness: 0, progress: 0, hop: 0, done: false });
+  const mid = doorTransition(DOOR_SECONDS / 2, true);
+  assert.equal(mid.openness, 1);
+  assert.ok(mid.hop > 0.15);
+  assert.equal(doorTransition(DOOR_SECONDS / 2, false).progress, 1 - mid.progress);
+  const end = doorTransition(DOOR_SECONDS, false);
+  assert.equal(end.openness, 0);
+  assert.equal(end.progress, 0);
+  assert.equal(end.done, true);
+});
+
+test('a claimed NPC leaves traffic and can continue along the same road under autopilot', () => {
+  const fleet = createDriveTraffic({ seed: 41, count: 2, radius: 80 });
+  fleet.setTiles([{ roads: [{ points: [[0, -100], [0, 0], [0, 100]], direction: 'F' }] }]);
+  const cars = fleet.update(0, 0, 0);
+  const car = cars.reduce((rear, curr) => curr.z < rear.z ? curr : rear);
+  assert.ok(fleet.claim(car));
+  assert.equal(fleet.claim(car), false);
+  assert.ok(!fleet.cars.includes(car));
+  const advance = fleet.createAutopilot(car, () => 2);
+  const pose = advance({ x: car.x, y: 0, z: car.z, yaw: car.yaw }, 0.25);
+  assert.ok(pose.z > car.z);
+  assert.equal(pose.y, 2);
+  assert.ok(pose.speed > 0);
+});

@@ -20,11 +20,15 @@ import { createFogStage, fogRequested, mountFogDrive } from './game-fog.mjs';
 import { createMinimap } from './game-minimap.mjs';
 import { mountGamePalette, paletteShortcutLabel } from './game-palette.jsx';
 import { citySurface } from './game-surface.mjs';
-import { CarAsset, PLAYER_CAR, carDriverEye } from './vehicles/car-asset.mjs';
+import { CarAsset, PLAYER_CAR, carDriverEye, carLabel } from './vehicles/car-asset.mjs';
+import { carDoorLayout } from './vehicles/car-doors.mjs';
+import { ARCHETYPES, BODY_STYLES } from './vehicles/catalog.mjs';
 import { createCarVisual } from './vehicles/car-visual.mjs';
 import { attachCarCustomizer } from './game-car-customizer.mjs';
 import { attachCarLights } from './game-car-lights.mjs';
 import { attachTimeOfDay } from './game-time-of-day.mjs';
+import { carLocal, createOnFootView, doorApproach, doorTransition, nearbyVehicle, walkStep } from './game-on-foot.mjs';
+import { attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
 const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
 
@@ -42,6 +46,7 @@ const speed = document.querySelector('#speed');
 const help = document.querySelector('#help');
 const tiles = document.querySelector('#tiles');
 const carLightsRow = document.querySelector('#car-lights');
+const vehicleAction = document.querySelector('#vehicle-action');
 
 let noticeTimer;
 
@@ -132,7 +137,7 @@ async function start() {
   const driverCamera = adapter.getCamera('/obj/car-driver');
   const openDriverEye = driverCamera.position.toArray();
   const defaultDriverFov = driverCamera.fov;
-  const asset = new CarAsset(PLAYER_CAR);
+  const asset = new CarAsset({ ...PLAYER_CAR, occupants: false }, { doors: true });
   const car = createCarVisual(asset);
   root.add(car.root);
   let seatCar = seatCityDrive;
@@ -146,6 +151,7 @@ async function start() {
     ...streaming, onChange: () => player.redraw(), onError: error => notice(String(error)),
   }) : undefined);
   const surface = fog?.surfaceAt ?? world?.surfaceAt ?? (route.bridge ? bridgeSurface(route.bridge) : citySurface(player.adapter));
+  const onFoot = createOnFootView(player.adapter.scene, surface, world ? cityDriveHorizon.cameraFar : route.bridge ? 12000 : 650);
   const minimap = createMinimap(document.querySelector('#minimap'), {
     span: world ? Math.min(480, streaming.radius * 2) : undefined,
   });
@@ -189,24 +195,181 @@ async function start() {
     saveDriveParams(driveParams);
   }
 
-  let state, request, last, chassis;
+  let state, request, last, chassis, walker, transition, autopilot;
+  let role = 'driver';
+  const inGame = () => ride.value === 'coastal-convertible';
+  const parked = [];
+  const cachedDoors = new Map();
+  const tmp = new Vector3();
   let paletteOpen = false;
   const pressed = new Set();
   const motion = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'reverse', ArrowDown: 'reverse',
     KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake',
+    ShiftLeft: 'run', ShiftRight: 'run',
   };
   for (const { id, label } of CAR_CAMERAS) camera.add(new Option(label, id));
 
-  function drawCar() {
+  function positionCar() {
     root.position.set(state.x, chassis?.y ?? state.y, state.z);
     root.rotation.set(chassis?.pitch ?? 0, state.yaw, chassis?.roll ?? 0, 'YXZ');
     root.updateMatrixWorld(true);
     speed.value = Math.round(Math.abs(state.speed) * 2.23694);
+  }
+
+  function drawCar() {
+    positionCar();
+    if (!transition) {
+      if (role === 'walking') drawWalker(0);
+      else drawOccupant(role === 'passenger' ? 'passenger' : 'driver');
+    }
     player.redraw();
   }
 
+  function park(options, pose) {
+    const parkedAsset = new CarAsset(options);
+    const visual = createCarVisual(parkedAsset, { lamps: false });
+    player.adapter.scene.add(visual.root);
+    const record = { ...pose, type: options.type, options, visual,
+      seat: createCityDriveSeating(parkedAsset.model.spec.body) };
+    parked.push(record);
+    placeParked(record);
+    return record;
+  }
+
+  function placeParked(record) {
+    record.y = surface(record.x, record.z) ?? record.y;
+    const { y, pitch, roll } = world ? record.seat(record, undefined, 0, surface) : { y: record.y, pitch: 0, roll: 0 };
+    record.visual.root.position.set(record.x, y, record.z);
+    record.visual.root.rotation.set(pitch, record.yaw, roll, 'YXZ');
+  }
+
+  function unpark(record) {
+    parked.splice(parked.indexOf(record), 1);
+    record.visual.root.removeFromParent();
+    record.visual.dispose();
+  }
+
+  const serviceCar = carLocal(route.spawn, route.bridge ? -2.85 : 3.6, 7);
+  park({ type: WAYMO, occupants: false }, { ...route.spawn, ...serviceCar });
+
+  function doorSpecs(record) {
+    if (record === state) return asset.model.doors;
+    if (!cachedDoors.has(record.type)) {
+      const { body, rideHeightM = 0 } = ARCHETYPES[record.type];
+      cachedDoors.set(record.type, Object.fromEntries(Object.entries(carDoorLayout({ body: BODY_STYLES[body], rideHeightM }))
+        .map(([key, door]) => [key, { ...door, centerZ: (door.hinge[2] + door.rear) / 2 }])));
+    }
+    return cachedDoors.get(record.type);
+  }
+
+  function candidate() {
+    return nearbyVehicle(walker, [state, ...parked, ...(world?.trafficCars ?? [])], doorSpecs);
+  }
+
+  function drawOccupant(side, outside, progress = 1, hop = 0) {
+    const spec = asset.model.spec;
+    const seat = (side === 'driver' ? spec.seats.find(seat => seat.driver) : spec.seats.find(seat => seat.id === 'front-passenger'))
+      ?? spec.seats.find(seat => Math.sign(seat.position[0]) === asset.model.doors[side].side);
+    const [x, y, z] = seat.position;
+    const { hip, height } = onFoot.draw(progress > 0.48 ? 'sit' : 'walk');
+    const scale = spec.body.windows === 'open' ? 1 : Math.min(1, (spec.body.heightM - 0.08) / height);
+    car.body.localToWorld(tmp.set(x, Math.max(0.04, y - hip * scale), z));
+    onFoot.root.position.set(outside ? outside.x + (tmp.x - outside.x) * progress : tmp.x,
+      outside ? outside.y + (tmp.y - outside.y) * progress + hop : tmp.y,
+      outside ? outside.z + (tmp.z - outside.z) * progress : tmp.z);
+    onFoot.root.rotation.y = state.yaw + (seat.yawDeg ?? 0) * Math.PI / 180
+      - (1 - progress) * asset.model.doors[side].side * Math.PI / 2;
+    onFoot.root.scale.y = 1 + (scale - 1) * progress;
+    onFoot.root.visible = inGame() && (Boolean(transition) || role !== 'passenger' && !['driver', 'hood'].includes(camera.value));
+  }
+
+  function setCarModel({ spec }) {
+    car.sync();
+    driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
+    driverCamera.fov = spec.body.driverFovy ?? defaultDriverFov;
+    driverCamera.updateProjectionMatrix();
+    driverCamera.updateMatrix();
+    cabin.fit(spec);
+    seatCar = createCityDriveSeating(spec.body);
+    if (world) chassis = seatCar(state, undefined, 0, surface);
+    car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
+    positionCar();
+  }
+
+  function changeVehicle(record) {
+    if (record === state) return true;
+    if (!record.visual && !world?.claimTrafficCar(record)) return false;
+    park(asset.options, { ...state });
+    if (record.visual) unpark(record);
+    const { x, z, yaw } = record;
+    state = { x, z, yaw, y: surface(x, z) ?? record.y ?? 0, speed: 0, steering: 0 };
+    setCarModel(asset.configure({ ...record.options, type: record.type, occupants: false }, { replace: true }));
+    customizer.refresh();
+    return true;
+  }
+
+  function interact() {
+    if (transition) return;
+    let entering = role === 'walking', side, record = state;
+    if (entering) {
+      const near = candidate();
+      if (!near || !changeVehicle(near.vehicle)) return;
+      ({ vehicle: record, side } = near);
+    } else {
+      if (role === 'driver' && Math.abs(state.speed) > 1.5) {
+        notice('Stop the car before getting out.', 1800);
+        return;
+      }
+      side = role === 'passenger' ? 'passenger' : 'driver';
+    }
+    const approach = doorApproach(state, asset.model.doors[side]);
+    const grounded = surface(approach.x, approach.z);
+    if (grounded === undefined && !entering) {
+      side = side === 'driver' ? 'passenger' : 'driver';
+      Object.assign(approach, doorApproach(state, asset.model.doors[side]));
+    }
+    const outside = { ...approach, y: surface(approach.x, approach.z) ?? state.y, yaw: state.yaw, travel: 0 };
+    state.speed = state.steering = 0;
+    pressed.clear();
+    transition = { entering, side, outside, elapsed: 0, record, start: entering ? walker : outside };
+    if (!entering) onFoot.follow(outside);
+    player.setViewCamera(onFoot.camera);
+    refreshRole();
+  }
+
+  function finishTransition() {
+    const { entering, side, outside, record } = transition;
+    transition = undefined;
+    if (!entering) {
+      role = 'walking';
+      walker = outside;
+      autopilot = undefined;
+    } else if (side === 'passenger' && asset.model.spec.archetype === WAYMO) {
+      role = 'passenger';
+      autopilot = world?.createAutopilot(record, surface);
+    } else role = 'driver';
+    refreshRole();
+    selectCamera();
+  }
+
+  function takeWheel() {
+    if (role !== 'passenger' || transition || !inGame()) return;
+    role = 'driver';
+    autopilot = undefined;
+    camera.value = 'driver';
+    refreshRole();
+    selectCamera();
+  }
+
+  function abortTransition() {
+    if (!transition) return;
+    car.setDoor(transition.side, 0);
+    transition = undefined;
+  }
+
   function resetCar() {
+    abortTransition();
     minimap.resetTrail();
     state = { ...route.spawn, speed: 0, steering: 0 };
     state.y = surface(state.x, state.z) ?? state.y;
@@ -214,7 +377,10 @@ async function start() {
     car.resetSuspension();
     car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
     pressed.clear();
-    drawCar();
+    autopilot = undefined;
+    role = 'driver';
+    refreshRole();
+    selectCamera();
   }
 
   function teleportTo(destination) {
@@ -223,8 +389,18 @@ async function start() {
     const groundY = surface(x, z) ?? 0;
     minimap.resetTrail();
     pressed.clear();
-    if (ride.value === 'coastal-convertible') {
+    if (inGame()) {
+      abortTransition();
+      if (role === 'walking') {
+        walker = { x, y: groundY, z, yaw, travel: 0 };
+        onFoot.follow(walker);
+        world?.update(x, z);
+        selectCamera();
+        notice(`Teleported to ${destination.label}`, 3000);
+        return;
+      }
       state = { x, y: groundY, z, yaw, speed: 0, steering: 0 };
+      if (role === 'passenger') autopilot = world?.createAutopilot(state, surface);
       if (world) {
         world.update(x, z);
         chassis = seatCar(state, undefined, 0, surface);
@@ -244,7 +420,8 @@ async function start() {
   }
 
   function selectCamera() {
-    const choice = adapter.getCamera(`/obj/car-${camera.value}`);
+    const choice = transition || role === 'walking' ? onFoot.camera : role === 'passenger' ? cabin.camera
+      : adapter.getCamera(`/obj/car-${camera.value}`);
     if (!route.bridge && !world) {
       choice.far = 650;
       choice.updateProjectionMatrix();
@@ -259,6 +436,10 @@ async function start() {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight), false);
     }
+    for (const view of [onFoot.camera, cabin.camera]) {
+      view.aspect = Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
+      view.updateProjectionMatrix();
+    }
     player.redraw();
   }
 
@@ -270,12 +451,27 @@ async function start() {
   }
 
   function tick(now) {
-    const elapsed = last === undefined ? 0 : (now - last) / 1000;
+    const elapsed = last === undefined ? 0 : Math.min(0.08, (now - last) / 1000);
     last = now;
     const held = action => [...pressed].some(code => motion[code] === action);
     if (!document.hidden) {
       const moving = pressed.size || state.speed || state.steering;
-      if (moving) {
+      if (transition) {
+        transition.elapsed += elapsed;
+      } else if (role === 'walking') {
+        walker = walkStep(walker, {
+          forward: Number(held('forward')) - Number(held('reverse')),
+          turn: Number(held('left')) - Number(held('right')),
+          run: held('run'),
+        }, elapsed, surface);
+      } else if (role === 'passenger') {
+        if (autopilot) state = autopilot(state, elapsed);
+        else {
+          const next = carLocal(state, 0, elapsed * 4);
+          const y = surface(next.x, next.z);
+          state = y === undefined ? { ...state, speed: 0 } : { ...state, ...next, y, speed: 4 };
+        }
+      } else if (moving) {
         state = advanceDrive(state, {
           throttle: Number(held('forward')) - Number(held('reverse')),
           steer: Number(held('left')) - Number(held('right')),
@@ -288,37 +484,89 @@ async function start() {
         chassis = seatCar(state, chassis, elapsed, surface);
       }
       const suspensionMoved = car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, elapsed);
-      if (fog || streaming?.traffic || moving || suspensionMoved || (chassis && (previous.y !== chassis.y
-        || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
+      if (transition) {
+        const { side, outside, entering, elapsed: time, start } = transition;
+        const frame = doorTransition(time, entering);
+        car.setDoor(side, frame.openness);
+        positionCar();
+        onFoot.follow(entering ? walker : outside, elapsed);
+        const approachProgress = entering ? Math.min(1, time / 0.15) : 1;
+        const approach = { ...outside };
+        for (const axis of ['x', 'y', 'z']) approach[axis] = start[axis] + (outside[axis] - start[axis]) * approachProgress;
+        drawOccupant(side, approach, frame.progress, frame.hop);
+        if (frame.done) finishTransition();
+        else player.redraw();
+      } else if (role === 'walking') {
+        drawWalker(elapsed);
+        updatePrompt();
+        player.redraw();
+      } else if (role === 'passenger' || fog || streaming?.traffic || moving || suspensionMoved
+        || (chassis && (previous?.y !== chassis.y || previous.pitch !== chassis.pitch || previous.roll !== chassis.roll))) drawCar();
     }
     request = requestAnimationFrame(tick);
   }
 
+  function drawWalker(elapsed) {
+    onFoot.root.visible = true;
+    onFoot.root.position.set(walker.x, walker.y, walker.z);
+    onFoot.root.rotation.y = walker.yaw;
+    onFoot.root.scale.y = 1;
+    onFoot.draw(walker.gait ?? 'idle', walker.travel);
+    onFoot.follow(walker, elapsed);
+  }
+
+  function updatePrompt() {
+    const nearby = inGame() && !transition && role === 'walking' && candidate();
+    vehicleAction.hidden = !nearby;
+    if (!nearby) return;
+    const type = nearby.vehicle === state ? asset.model.spec.archetype : nearby.vehicle.type;
+    const passenger = type === WAYMO && nearby.side === 'passenger';
+    const prompt = `E · ${passenger ? 'Ride in' : 'Drive'} ${carLabel(type)}`;
+    if (prompt !== vehicleAction.textContent) vehicleAction.textContent = prompt;
+  }
+
+  function refreshRole() {
+    const game = inGame();
+    const driving = game && role === 'driver' && !transition;
+    const walking = game && role === 'walking';
+    camera.disabled = !driving;
+    reset.disabled = !game;
+    tuning.hidden = !driving;
+    customizer.controls.hidden = !driving;
+    carLightsRow.hidden = !driving;
+    document.querySelector('#speedometer').hidden = !game || walking;
+    cabin.show(game && !transition && role !== 'walking' && asset.model.spec.archetype === WAYMO ? role : '',
+      carLights.levels.interior);
+    help.textContent = !game ? `WASD flies · Drag to orbit · Scroll to zoom · ${shortcutText} teleport`
+      : transition ? (transition.entering ? 'Getting in…' : 'Getting out…')
+      : walking ? 'W/S walk · A/D turn · Shift runs · E enters a nearby car'
+      : role === 'passenger' ? 'Waymo drives · F takes the wheel · E exits'
+      : `WASD or arrows · Space brakes · 1–5 cameras · E exits · R resets · ${shortcutText} teleport`;
+    updatePrompt();
+  }
+
   function changeMode() {
-    const driving = ride.value === 'coastal-convertible';
+    const game = inGame();
     minimap.resetTrail();
     if (request !== undefined) cancelAnimationFrame(request);
     if (drift !== undefined) cancelAnimationFrame(drift);
     request = drift = undefined;
     last = undefined;
     pressed.clear();
-    controls.setEnabled(!driving && !paletteOpen);
-    camera.disabled = reset.disabled = !driving;
-    tuning.hidden = !driving;
-    root.visible = driving;
-    customizer.hidden = !driving;
-    carLightsRow.hidden = !driving;
-    document.querySelector('#speedometer').hidden = !driving;
-    help.textContent = driving
-      ? `WASD or arrows · Space brakes · 1–5 cameras · R resets · ${shortcutText} teleport`
-      : `WASD flies · Drag to orbit · Scroll to zoom · ${shortcutText} teleport`;
-    if (driving) {
+    controls.setEnabled(!game && !paletteOpen);
+    root.visible = game;
+    if (game) {
       controls.reset();
       player.pause();
       if (!state) resetCar();
+      if (role === 'walking') drawWalker();
+      refreshRole();
       selectCamera();
       request = requestAnimationFrame(tick);
     } else {
+      abortTransition();
+      onFoot.root.visible = false;
+      refreshRole();
       player.setViewCamera(undefined);
       player.redraw();
       if (fog) drift = requestAnimationFrame(flyThroughFog);
@@ -357,13 +605,20 @@ async function start() {
     onOpenChange(isOpen) {
       paletteOpen = isOpen;
       pressed.clear();
-      controls.setEnabled(ride.value !== 'coastal-convertible' && !isOpen);
+      controls.setEnabled(!inGame() && !isOpen);
     },
   });
 
   const events = new AbortController();
   const { signal } = events;
-  const carLights = attachCarLights(carLightsRow, car, { signal, onChange: () => player.redraw() });
+  const carLights = attachCarLights(carLightsRow, car, { signal, onChange: () => {
+    refreshRole();
+    player.redraw();
+  } });
+  const cabin = attachWaymoCabin(document.querySelector('#waymo-cabin'), car.body, signal, {
+    onDrive: takeWheel, onLight: () => carLights.toggle('interior'), onChange: () => player.redraw(),
+  });
+  cabin.fit(asset.model.spec);
   const timeOfDay = attachTimeOfDay(document.querySelector('#time-of-day'), player, scene, {
     time: timeSetup?.time, signal, onDaylight: daylight => {
       world?.setDaylight(daylight);
@@ -381,7 +636,11 @@ async function start() {
     if (motion[event.code]) {
       event.preventDefault();
       pressed.add(event.code);
-    } else if (!event.repeat && /^Digit[1-5]$/.test(event.code)) {
+    } else if (event.code === 'KeyE' && !event.repeat) {
+      interact();
+    } else if (event.code === 'KeyF' && !event.repeat) {
+      takeWheel();
+    } else if (role === 'driver' && !transition && !event.repeat && /^Digit[1-5]$/.test(event.code)) {
       camera.value = CAR_CAMERAS[Number(event.code.at(-1)) - 1].id;
       selectCamera();
     } else if (event.code === 'KeyR' && !event.repeat) {
@@ -418,17 +677,11 @@ async function start() {
     tuningReset.blur();
   }, { signal });
 
-  const customizer = attachCarCustomizer(tiles, asset, ({ spec }) => {
-    car.sync();
-    driverCamera.position.fromArray(carDriverEye(spec) ?? openDriverEye);
-    driverCamera.fov = spec.body.driverFovy ?? defaultDriverFov;
-    driverCamera.updateProjectionMatrix();
-    driverCamera.updateMatrix();
-    seatCar = createCityDriveSeating(spec.body);
-    if (world) chassis = seatCar(state, undefined, 0, surface);
-    car.updateSuspension(chassis ?? { y: state.y, pitch: 0, roll: 0 }, 0);
+  const customizer = attachCarCustomizer(tiles, asset, model => {
+    setCarModel(model);
+    refreshRole();
     drawCar();
-  }, signal);
+  }, signal, { occupants: false });
   const point = new Vector3(), direction = new Vector3();
   if (world) tiles.hidden = false;
   player.addRenderHook({ beforeRender() {
@@ -439,17 +692,18 @@ async function start() {
       active.far = cityDriveHorizon.cameraFar;
       active.updateProjectionMatrix();
     }
+    const actor = root.visible ? role === 'walking' && !transition ? walker : state : undefined;
     if (fog) {
       fog.frame(active, {
-        epochMs: timeOfDay?.epochMs ?? Date.now(), car: root.visible ? state : undefined,
-        focus: root.visible ? root.position : controls.getTarget(),
+        epochMs: timeOfDay?.epochMs ?? Date.now(), car: actor,
+        focus: actor ?? controls.getTarget(),
       });
     } else if (world) {
       world.update(point.x, point.z);
       world.updateLandmarks(point.x, point.z);
       const now = performance.now();
       world.animateTraffic(point.x, point.z, lastTrafficFrame === undefined ? 0 : (now - lastTrafficFrame) / 1000,
-        root.visible ? state : undefined);
+        actor);
       lastTrafficFrame = now;
     }
     if (world) {
@@ -457,12 +711,15 @@ async function start() {
       tiles.textContent = `${loaded} tiles · ${streaming.radius} m${pending ? ` · loading ${pending}` : ''}`
         + (degraded ? ` · ${degraded} partial` : '');
     }
+    for (const record of parked) {
+      if (Math.hypot(point.x - record.x, point.z - record.z) < 90) placeParked(record);
+    }
     if (ride.value === 'coastal-convertible' && !state) return;
     active.getWorldDirection(direction);
     if (Math.hypot(direction.x, direction.z) < 1e-6) {
       direction.setFromMatrixColumn(active.matrixWorld, 1);
     }
-    minimap.draw(root.visible ? state : { x: point.x, z: point.z, yaw: Math.atan2(direction.x, direction.z) },
+    minimap.draw(actor ?? { x: point.x, z: point.z, yaw: Math.atan2(direction.x, direction.z) },
       route.spawn, world?.minimapTiles(), renderer.getPixelRatio());
   } });
   notice();
@@ -487,6 +744,9 @@ async function start() {
     palette.dispose();
     detachTiles();
     world?.dispose();
+    while (parked.length) unpark(parked.at(-1));
+    cabin.dispose();
+    onFoot.dispose();
     car.dispose();
     controls.dispose();
     adapter.dispose();

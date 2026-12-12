@@ -146,7 +146,7 @@ These shaders need the browser. A `.vim3d` file cannot carry GLSL, so the native
 
 Still missing: the far parks have no trees, the parks have no footpaths, Alcatraz has no buildings, and the Painted Ladies are plain blocks.
 
-### Game mode: drive the Coastal Convertible
+### Game mode: drive, walk, and ride in a Waymo
 
 ```sh
 pnpm scene golden-gate-bridge --offline
@@ -186,7 +186,15 @@ San Francisco and nearby islands in the scene's [coverage bounds](packages/sf-sc
 roads are terrain-draped centerlines, not navigable elevated freeway or bridge
 decks. Leave off `--game` for the standard viewer on the other scenes.
 
-Add `--fog` to drive the city through Fly for Fog's renderer, the one `sf-explore` uses:
+Stop and press **E** to swing the door open and hop out. On foot, **W/S** (or **↑/↓**) move,
+**A/D** (or **←/→**) turn the third-person camera with your character, and holding **Shift** runs.
+Walk up to a parked or traffic car's door and press **E** when its prompt appears to drive it.
+There's a white Waymo parked near the starting car; enter it from the right (passenger) side
+to ride while it drives the streamed streets. **F** (or **Take the wheel**) switches to manual control;
+the cabin panel lets you toggle the dashboard display and cabin light, and cycle the simulated climate setting.
+Press **E** again to get out. The driver's side door gives you manual control directly.
+
+Add `--fog` to play through Fly for Fog's renderer, the one `sf-explore` uses:
 
 ```sh
 pnpm run view dist/sf-city-drive.vim3d --game --fog

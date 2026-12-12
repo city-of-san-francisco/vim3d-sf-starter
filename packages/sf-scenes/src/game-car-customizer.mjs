@@ -1,7 +1,7 @@
 import { CAR_TYPES, PLAYER_CAR, carLabel } from './vehicles/car-asset.mjs';
 import { LIVERY_STYLES, LIVERY_VARIANTS } from './vehicles/catalog.mjs';
 
-export function attachCarCustomizer(anchor, asset, onChange, signal) {
+export function attachCarCustomizer(anchor, asset, onChange, signal, { occupants } = {}) {
   const controls = document.createElement('p');
   function field(caption, id, tag) {
     const label = document.createElement('label');
@@ -44,9 +44,10 @@ export function attachCarCustomizer(anchor, asset, onChange, signal) {
       input.blur();
     }, { signal });
   }
-  bind(type, () => type.value === PLAYER_CAR.type ? PLAYER_CAR : { type: type.value });
+  bind(type, () => ({ ...(type.value === PLAYER_CAR.type ? PLAYER_CAR : { type: type.value }),
+    ...(occupants !== undefined && { occupants }) }));
   bind(color, () => ({ color: color.value }));
   bind(livery, () => ({ livery: livery.value }));
   refresh();
-  return controls;
+  return { controls, refresh };
 }
