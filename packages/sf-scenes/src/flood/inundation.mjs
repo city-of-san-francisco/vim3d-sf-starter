@@ -80,6 +80,40 @@ export function classifyElevationTier(groundMslM, stages = EMBARCADERO_STAGES) {
   return 'dry';
 }
 
+function outerRings(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === 'Polygon' && Array.isArray(geometry.coordinates?.[0])) return [geometry.coordinates[0]];
+  if (geometry.type === 'MultiPolygon' && Array.isArray(geometry.coordinates)) {
+    return geometry.coordinates.map(poly => poly?.[0]).filter(Array.isArray);
+  }
+  return [];
+}
+
+function sampleGeometryMsl(geometry, projection, grid, datumM) {
+  const center = centroidOfGeometry(geometry);
+  if (!center) return null;
+  if (!grid) return null;
+  const [cx, cz] = projection.scene(projection.eastNorth(center));
+  const atCenter = sampleGridMsl(grid, cx, cz, datumM);
+  if (atCenter !== null) return atCenter;
+  let sum = 0;
+  let count = 0;
+  for (const ring of outerRings(geometry)) {
+    const n = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]
+      ? ring.length - 1
+      : ring.length;
+    for (let i = 0; i < n; i++) {
+      const [vx, vz] = projection.scene(projection.eastNorth(ring[i]));
+      const h = sampleGridMsl(grid, vx, vz, datumM);
+      if (h !== null) {
+        sum += h;
+        count++;
+      }
+    }
+  }
+  return count > 0 ? sum / count : null;
+}
+
 export function classifyBuildingInundation(dataset, { origin, grid, datumM = 0, stages = EMBARCADERO_STAGES }) {
   const projection = localProjection(origin);
   const groups = { submerged: [], inundated: [], threatened: [], dry: [] };
@@ -89,8 +123,7 @@ export function classifyBuildingInundation(dataset, { origin, grid, datumM = 0, 
   for (const feature of features) {
     const center = centroidOfGeometry(feature?.geometry);
     if (!center) continue;
-    const [x, z] = projection.scene(projection.eastNorth(center));
-    const groundMslM = grid ? sampleGridMsl(grid, x, z, datumM) : null;
+    const groundMslM = sampleGeometryMsl(feature.geometry, projection, grid, datumM);
     const tier = classifyElevationTier(groundMslM, stages);
     groups[tier].push({
       ...feature,

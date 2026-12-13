@@ -65,6 +65,30 @@ test('classifyElevationTier and classifyBuildingInundation bucket footprints by 
   assert.equal(groups.inundated.length, 1);
   assert.equal(groups.threatened.length, 1);
   assert.equal(groups.dry.length, 1);
+
+  // An edge-straddling footprint whose centroid falls outside the grid still classifies using its in-bounds corner.
+  const edgeCrossing = {
+    type: 'Feature',
+    properties: { hgt_median_m: 14 },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [[
+        [oLon - 0.0020, oLat + 0.0014],
+        [oLon - 0.0005, oLat + 0.0014],
+        [oLon - 0.0005, oLat + 0.0005],
+        [oLon - 0.0020, oLat + 0.0005],
+        [oLon - 0.0020, oLat + 0.0014],
+      ]],
+    },
+  };
+  const edgeResult = classifyBuildingInundation([edgeCrossing], {
+    origin: embarcaderoOrigin,
+    grid,
+    datumM: 0,
+    stages: EMBARCADERO_STAGES,
+  });
+  assert.equal(edgeResult.groups.submerged.length, 1);
+  assert.equal(edgeResult.groups.dry.length, 0);
 });
 
 test('Embarcadero flood sim drives surge, lag, spring buoy, depth color ramps, seawall, gauges, and chase camera', async () => {
