@@ -89,12 +89,16 @@ test('Embarcadero flood sim drives surge, lag, spring buoy, depth color ramps, s
   assert.ok(f200.channels['/ch/surge-lag/value'] < f200.channels['/ch/surge/value']);
   assert.ok(f300.channels['/ch/buoy-heave/value'] > f0.channels['/ch/buoy-heave/value'] + 3.0);
 
-  // Water surface top follows water-msl and transitions through depth color ramps and opacity.
+  // Water surface top follows water-msl on the bay side while lagged inland seepage trails on the city side.
   const water0 = obj(f0, 'water-surge');
+  const water200 = obj(f200, 'water-surge');
   const water300 = obj(f300, 'water-surge');
+  const seepage200 = obj(f200, 'water-seepage');
   assert.ok(Math.abs((water0.parameters.ty + 0.5) - f0.channels['/ch/water-msl/value']) < 1e-6);
   assert.ok(water300.parameters.ty > water0.parameters.ty + 3.0);
   assert.ok(water300.material.diffuse[3] < water0.material.diffuse[3]);
+  assert.ok(water200.parameters.tx > seepage200.parameters.tx);
+  assert.ok(seepage200.parameters.ty < water200.parameters.ty);
 
   // Seawall shifts from safe green at frame 0 to breach crimson at frame 300.
   const seawall0 = obj(f0, 'seawall-north');

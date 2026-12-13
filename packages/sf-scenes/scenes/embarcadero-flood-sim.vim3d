@@ -77,11 +77,13 @@ diffuse 0.02 0.11 0.24 0.96
 ambient 0.01 0.06 0.14 1
 roughness 0.55
 
-# Main animated rising bay & storm-surge surface (cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5).
+# Main animated rising bay & storm-surge surface on the bay side (east of the Embarcadero seawall).
+# Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; rotated -52 deg to align with the seawall.
 add cube
 name water-surge
-position -560 0.45 -530
-scale 104 0.05 106
+position 329 0.45 -1254
+rotate -52 0 1 0
+scale 180 0.05 90
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
@@ -93,16 +95,23 @@ expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
 
-# Lagged shallow turquoise fringe sheet for crisp inland shoreline contrast.
+# Lagged inland seepage & overtopping sheet on the city side (west of the Embarcadero seawall),
+# driven by ch:lag (/ch/surge-lag) so bay surge rises before inland streets and blocks flood.
 add cube
 name water-seepage
-position -560 0.40 -530
-scale 104 0.04 106
-diffuse 0.18 0.78 0.74 0.0
-ambient 0.12 0.58 0.56 1
-roughness 0.48
-expr /obj/water-seepage/ty "ch('/ch/surge-lag') - 0.46"
-expr /obj/water-seepage/diffa "0.30 * smoothstep(2.1, 3.1, ch('/ch/surge-lag'))"
+position -380 0.45 -700
+rotate -52 0 1 0
+scale 180 0.05 90
+diffuse 0.06 0.48 0.58 0.0
+ambient 0.04 0.34 0.42 1
+roughness 0.42
+specular 0.20 0.22 0.24 1
+ior 1.33
+expr /obj/water-seepage/ty "ch('/ch/surge-lag') - 0.5"
+expr /obj/water-seepage/diffr "chramp('/ch/depth-red', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffg "chramp('/ch/depth-green', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffb "chramp('/ch/depth-blue', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffa "0.62 * smoothstep(2.1, 3.1, ch('/ch/surge-lag'))"
 
 define box ID X Y Z SX SY SZ R G B
 add cube
