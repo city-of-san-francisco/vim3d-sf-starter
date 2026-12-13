@@ -14,6 +14,29 @@ pnpm run view dist/embarcadero-flood-sim.vim3d
 
 The scene opens on `overview` looking southwest across San Francisco Bay toward the Ferry Building, Embarcadero promenade, and Financial District skyline. Play the timeline or seek to frames `0`, `100`, `200`, and `300` at 30 fps.
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
+      <sub>Baseline (+0.95 m)</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
+      <sub>Storm Surge (+3.70 m)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
+      <sub>Extreme Surge (+4.60 m)</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
+      <sub>Ferry Plaza at +3.70 m</sub>
+    </td>
+  </tr>
+</table>
+
 | Frame | Time | Surge (MSL) | Scenario | Water | Seawall & Beacons |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 0.0 s | +0.95 m | Baseline MHHW (NOAA 9414290) | Crisp bay blue | Seawall emerald, beacons dark |
