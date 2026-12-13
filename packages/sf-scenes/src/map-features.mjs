@@ -232,7 +232,8 @@ export const buildWater = (dataset, frame, options) => buildPolygonCover(dataset
 
 export function buildRibbons(dataset, { origin, bounds }, options, materials) {
   const box = sceneBounds(bounds);
-  const { material, color, widthM, classWidthsM } = options;
+  const { material, color, widthM, classWidthsM, liftM = 0 } = options;
+  if (!Number.isFinite(liftM) || liftM < 0) throw new Error(`Invalid ribbon lift: ${liftM}`);
   if (material && !Object.hasOwn(materials, material)) throw new Error(`Unknown material: ${material}`);
   const name = layerMeshNamer({ ...options, kind: 'streets' });
   return orderedFeatures(dataset).flatMap(record => {
@@ -243,9 +244,10 @@ export function buildRibbons(dataset, { origin, bounds }, options, materials) {
     const ribbons = toSceneRibbons(geoFeature({ ...record, properties: { ...properties, width } }),
       geoOrigin(origin), { widthProperty: 'width' });
     return ribbons.flatMap(({ geometry }, i) => {
-      const mesh = clipSurfaceMesh(geometry, roadTopM, box);
+      const mesh = clipSurfaceMesh(geometry, roadTopM + liftM, box);
       if (!mesh) return [];
       return [{ ...featureMesh('street', record, mesh, color), material,
+        ...(liftM > 0 ? { terrainOffset: 1 + liftM } : {}),
         name: name({ id, label: properties[dataset.source.name], part: i + 1, count: ribbons.length, segment: 1 }) }];
     });
   });

@@ -58,8 +58,17 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
             properties: { sf16_bldgid: 'hub-bldg', hgt_median_m: '60' },
           }]);
         case '/resource/3psu-pn9h.geojson':
+          return collection([{
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [[-122.406, 37.783], [-122.402, 37.783]] },
+            properties: { cnn: 'st-1', streetname: 'MARKET ST' },
+          }]);
         case '/resource/ygmz-vaxd.geojson':
-          return collection([]);
+          return collection([{
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [[-122.406, 37.783], [-122.402, 37.783]] },
+            properties: { objectid: 'bw-1', streetname: 'MARKET ST' },
+          }]);
         default:
           assert.fail(`Unexpected bay-wheels fetch: ${url.href}`);
       }
@@ -92,6 +101,18 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
   assert.match(text, /node \/geo\/station--empty-dock--empty geo:extrude/);
   assert.match(text, /node \/geo\/station--offline-dock--offline geo:extrude/);
   assert.doesNotMatch(text, /station--outside/);
+
+  // Green bikeway ribbons clear street ribbons along shared centerlines (no z-fighting).
+  const minY = id => {
+    const match = text.match(new RegExp(`node /geo/${id} geo:mesh\\nset positions \\[([^\\]]+)\\]`));
+    assert.ok(match, `Expected ${id} mesh`);
+    const nums = match[1].split(',').map(Number);
+    let lowest = Infinity;
+    for (let i = 1; i < nums.length; i += 3) lowest = Math.min(lowest, nums[i]);
+    return lowest;
+  };
+  assert.ok(minY('street-bw-1--seg-1') > minY('street-market-st--seg-1') + 0.3,
+    'Expected green bikeway ribbon to sit cleanly above street ribbon');
 
   // Spec 2 channel pulse expressions on e-bike / alert beacons and GBFS provenance.
   assert.match(text, /expr \/obj\/station--caltrain--ebike\/emisr/);

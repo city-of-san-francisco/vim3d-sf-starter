@@ -60,7 +60,7 @@
       "props": [
         { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
         { "name": "origin", "value": [-122.404, 37.783] },
-        { "name": "options", "value": { "kind": "streets", "ribbons": true, "color": "#19d47b", "widthM": 5 } }
+        { "name": "options", "value": { "kind": "streets", "ribbons": true, "color": "#19d47b", "widthM": 5, "liftM": 0.35 } }
       ]
     },
     {
