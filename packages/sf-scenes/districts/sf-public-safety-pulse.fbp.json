@@ -1,0 +1,49 @@
+{
+  "name": "sf-public-safety-pulse",
+  "context": "sf-map",
+  "nodes": [
+    { "name": "ground", "type": "geo:ground", "props": [
+      { "name": "groundColor", "value": "#293746" }
+    ] },
+    { "name": "data-footprints", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "building-footprints" },
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+    ] },
+    { "name": "buildings", "type": "geo:buildings", "props": [] },
+    { "name": "data-streets", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "street-centerlines" },
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+    ] },
+    { "name": "streets", "type": "geo:roads", "props": [] },
+    { "name": "data-ems", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "fire-ems-calls" },
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+    ] },
+    { "name": "ems", "type": "geo:safety-markers", "props": [
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+      { "name": "origin", "value": [-122.403, 37.784] }
+    ] },
+    { "name": "data-pd", "type": "source:datasf", "props": [
+      { "name": "dataset", "value": "sfpd-incidents" },
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+    ] },
+    { "name": "pd", "type": "geo:safety-markers", "props": [
+      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+      { "name": "origin", "value": [-122.403, 37.784] }
+    ] },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "streets", "port": "dataset" } },
+    { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-ems", "port": "dataset" }, "dst": { "node": "ems", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "ems", "port": "buildings" } },
+    { "src": { "node": "ems", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-pd", "port": "dataset" }, "dst": { "node": "pd", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "pd", "port": "buildings" } },
+    { "src": { "node": "pd", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}
