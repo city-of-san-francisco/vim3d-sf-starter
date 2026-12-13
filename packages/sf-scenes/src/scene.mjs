@@ -182,7 +182,9 @@ export async function buildScene(name, entry, options = {}) {
     return { title, datasetUrl, publisher, license };
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
-    assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, { elevationM: world.elevationM })
+    assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, {
+      elevationM: world.elevationM, haze: config.ps2Haze,
+    })
       : worldCommands(world, lighting),
   }, materials), liveCommands);
 }

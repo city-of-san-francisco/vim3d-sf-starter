@@ -32,6 +32,7 @@ export function districtTileCommands(graph, target, origin, terrain) {
   const incoming = name => graph.edges.filter(({ dst }) => dst.node === name);
   const groups = new Map();
   const composed = new Set();
+  const datasets = new Set();
   function collect(name, names) {
     if (names.has(name)) return;
     names.add(name);
@@ -47,7 +48,9 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }
       const names = new Set();
       collect(node, names);
-      const data = [...names].map(name => nodes.get(name)).filter(isData);
+      const sourcesForLayer = [...names].map(name => nodes.get(name)).filter(isData);
+      sourcesForLayer.forEach(node => datasets.add(props(node).dataset));
+      const data = sourcesForLayer.filter(node => !sources[props(node).dataset].snapshot);
       if (!data.length) continue;
       if (data.length > 2) throw new Error(`Tile layer ${node} needs more than two DataSF sources`);
       const key = JSON.stringify(data.map(({ name }) => name));
@@ -59,7 +62,6 @@ export function districtTileCommands(graph, target, origin, terrain) {
   }
   visit(target);
   for (const { name, type } of graph.nodes) if (type === 'scene:live') visit(name);
-  const datasets = new Set();
   const commands = [...groups.values()].flatMap(({ id, data, names, roots }) => {
     const tileTarget = 'tile-layers';
     const subgraph = {
@@ -72,7 +74,6 @@ export function districtTileCommands(graph, target, origin, terrain) {
     const primary = props(data[0]), secondary = data[1] && props(data[1]);
     const frontageMargin = secondary && subgraph.edges.some(({ src, dst }) =>
       src.node === data[1].name && dst.port === 'streets' && nodes.get(dst.node).type === 'gen:buildings') ? 35 : undefined;
-    data.forEach(node => datasets.add(props(node).dataset));
     const path = `stream-${id}`;
     return [
       ...sourceCommands(path, primary, origin),

@@ -18,6 +18,7 @@ import { evaluateGeometry } from './native-geometry.mjs';
 import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTreeWells, buildTrees, buildWater } from './map-features.mjs';
 import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
 import { civicMonuments } from './civic-monuments.mjs';
+import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
 import { buildMarketStreetlights } from './market-streetlights.mjs';
 import { buildPlayground } from './playground.mjs';
 import { plazaFurniture, plazaSteps, plazaSurfaces } from './plaza.mjs';
@@ -95,6 +96,7 @@ const layerBuilders = {
     'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover, 'geo:tree-wells': buildTreeWells,
     'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
     'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
+    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
     render({ dataset, streets }, settings) {

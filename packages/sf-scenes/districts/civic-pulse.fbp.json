@@ -1,0 +1,85 @@
+{
+  "name": "civic-pulse",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground", "type": "geo:ground",
+      "props": [
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+        { "name": "origin", "value": [-122.403, 37.784] },
+        { "name": "groundColor", "value": "#606965" }
+      ]
+    },
+    {
+      "name": "data-footprints", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+      ]
+    },
+    {
+      "name": "buildings", "type": "geo:buildings",
+      "props": [
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+        { "name": "origin", "value": [-122.403, 37.784] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "options", "value": { "kind": "buildings", "color": "#9c9b96", "fallbackHeightM": 12 } }
+      ]
+    },
+    {
+      "name": "data-streets", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "street-centerlines" },
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+      ]
+    },
+    {
+      "name": "streets", "type": "geo:roads",
+      "props": [
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+        { "name": "origin", "value": [-122.403, 37.784] },
+        { "name": "options", "value": { "kind": "streets", "ribbons": true, "color": "#3c4246", "widthM": 11 } }
+      ]
+    },
+    {
+      "name": "data-pipeline", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "development-pipeline" },
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+      ]
+    },
+    {
+      "name": "pipeline", "type": "geo:pipeline-columns",
+      "props": [
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+        { "name": "origin", "value": [-122.403, 37.784] }
+      ]
+    },
+    {
+      "name": "data-311", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "311-cases" },
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
+      ]
+    },
+    {
+      "name": "pulse", "type": "geo:311-markers",
+      "props": [
+        { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
+        { "name": "origin", "value": [-122.403, 37.784] }
+      ]
+    },
+    { "name": "district", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "streets", "port": "dataset" } },
+    { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-pipeline", "port": "dataset" }, "dst": { "node": "pipeline", "port": "dataset" } },
+    { "src": { "node": "pipeline", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "data-311", "port": "dataset" }, "dst": { "node": "pulse", "port": "dataset" } },
+    { "src": { "node": "pulse", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+  ]
+}
