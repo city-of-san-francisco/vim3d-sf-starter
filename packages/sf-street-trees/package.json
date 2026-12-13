@@ -1,0 +1,11 @@
+{
+  "name": "@sf-starter/street-trees",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Procedural crown sizing and a species-family palette for the DataSF street tree inventory.",
+  "exports": "./src/index.mjs",
+  "scripts": {
+    "test": "node --test"
+  }
+}
