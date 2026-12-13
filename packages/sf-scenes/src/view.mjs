@@ -12,7 +12,7 @@ import materials from '../materials/catalog.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { exploreScenes } from './explore/scenes.mjs';
 import { parseClock } from './time-of-day.mjs';
-import { file } from './files.mjs';
+import { clearNeonFrames, file } from './files.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
@@ -135,6 +135,7 @@ const server = createServer(async (incoming, outgoing) => {
       return;
     }
     await mkdir(values.shots, { recursive: true });
+    if (values.neon && shot === 'frame-0000.png') await clearNeonFrames(values.shots);
     await writeFile(join(values.shots, shot), Buffer.concat(chunks));
     console.log(`Shot ${join(values.shots, shot)}`);
     outgoing.writeHead(204).end();
