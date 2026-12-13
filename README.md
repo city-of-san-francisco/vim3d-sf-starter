@@ -347,10 +347,10 @@ pnpm dlx @vim3d/blender@0.7.2 packages/sf-scenes/dist/frontier-tower-street-hero
 
 To preview the animated neon pulse and drifting sky with Vim3D's real-time GLSL bloom, run
 `pnpm run view dist/frontier-tower-street-hero.vim3d --neon` after baking. Add
-`--shots /absolute/path/to/frames` to capture its timeline at 24 fps, then encode the numbered PNGs:
+`--shots /absolute/path/to/frames` to capture its timeline at 30 fps, then encode the numbered PNGs:
 
 ```sh
-ffmpeg -framerate 24 -i /absolute/path/to/frames/frame-%04d.png -c:v libx264 -pix_fmt yuv420p frontier-city-of-awe.mp4
+ffmpeg -framerate 30 -i /absolute/path/to/frames/frame-%04d.png -c:v libx264 -pix_fmt yuv420p frontier-city-of-awe.mp4
 ```
 
 ### Alamo Square: PS2-style sunset
