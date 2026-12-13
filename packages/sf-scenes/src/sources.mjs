@@ -16,6 +16,17 @@ export const sources = {
     title: 'Building Footprints', dataset: 'ynuv-fyni', geometry: 'shape',
     id: 'sf16_bldgid', fields: ['hgt_median_m'], height: 'hgt_median_m',
   },
+  'development-pipeline': {
+    title: 'San Francisco Development Pipeline', dataset: '6jgi-cpb4', geometry: 'latlong',
+    id: 'row_id', selectId: ':id AS row_id', fields: ['current_status', 'proposed_units'],
+    filter: 'proposed_units > 0', snapshot: { limit: 80, order: 'proposed_units DESC,row_id' },
+    license: { id: 'CC0_10', name: 'CC0 1.0 Universal', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  },
+  '311-cases': {
+    title: '311 Cases', dataset: 'vw6y-z8j6', geometry: 'point_geom',
+    id: 'service_request_id', fields: ['requested_datetime'],
+    snapshot: { limit: 60, order: 'requested_datetime DESC,service_request_id DESC' },
+  },
   'street-centerlines': {
     title: 'Streets – Active and Retired', dataset: '3psu-pn9h', geometry: 'line',
     id: 'cnn', fields: ['streetname', 'classcode', 'oneway', 'layer'], name: 'streetname',
@@ -108,7 +119,7 @@ export function sourceRequest(key, { where, tiles = false } = {}) {
     datasetUrl: `${host}/d/${dataset}`,
     licenseMetadataUrl: `${host}/api/views/${dataset}.json`,
     requestUrl: requestUrl.href,
-    license,
+    license: source.license ?? license,
   };
 }
 
@@ -132,10 +143,19 @@ export async function loadDataSf(key, bbox, {
     && west < east && south < north)) throw new Error('Expected a nonempty WGS84 bounding box');
   if (!Number.isSafeInteger(maxFeatures) || maxFeatures < 1) throw new Error('Invalid feature budget');
   const request = sourceRequest(key, { where });
-  const { geometry, id, pointColumns } = sources[key];
+  const { geometry, id, pointColumns, snapshot } = sources[key];
   const url = new URL(request.requestUrl);
   const features = [];
-  if (pointColumns) {
+  if (snapshot) {
+    const spatial = `within_box(${geometry},${north},${west},${south},${east})`;
+    const limit = Math.min(maxFeatures, snapshot.limit);
+    url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
+    url.searchParams.set('$order', snapshot.order);
+    url.searchParams.set('$limit', String(limit));
+    const response = await fetchPage(url, { signal });
+    if (!response.ok) throw new Error(`DataSF ${key}: HTTP ${response.status}`);
+    features.push(...sourceFeatures(key, await response.json()).slice(0, limit));
+  } else if (pointColumns) {
     const spatial = `longitude between ${west} and ${east} AND latitude between ${south} and ${north}`;
     url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
     url.searchParams.set('$order', `${id},:id`);

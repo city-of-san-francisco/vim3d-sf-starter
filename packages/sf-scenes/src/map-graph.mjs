@@ -18,6 +18,7 @@ import { evaluateGeometry } from './native-geometry.mjs';
 import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreline, buildTreeWells, buildTrees, buildWater } from './map-features.mjs';
 import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
 import { civicMonuments } from './civic-monuments.mjs';
+import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
 import { buildMarketStreetlights } from './market-streetlights.mjs';
 import { buildPlayground } from './playground.mjs';
 import { plazaFurniture, plazaSteps, plazaSurfaces } from './plaza.mjs';
@@ -101,6 +102,14 @@ const layerBuilders = {
       if (!dataset) throw new Error(`${type} requires a dataset input`);
       return { meshes: build(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options ?? {}, streets),
         sources: [dataset.id, ...(streets ? [streets.id] : [])] };
+    },
+  }])),
+  ...Object.fromEntries(Object.entries({
+    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
+  }).map(([type, build]) => [type, {
+    inputs: [datasetPort, input('buildings', 'map-layer')],
+    render({ dataset, buildings }, settings) {
+      return { meshes: build(dataset, mapFrame(settings), buildings), sources: [dataset.id] };
     },
   }])),
   'gen:buildings': {
