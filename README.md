@@ -70,6 +70,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
+| `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
 | `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission`, `sf-permits-housing-hero`, `sf-permits-housing-waterfront` | Housing permits and the affordable housing pipeline above real footprints and terrain, with five views from the Mission to downtown |
 | `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
 | `corridor-health`, `corridor-health-corridor` | Aerial and low-oblique views of Valencia Street: historical food inspections and registered business activity over real buildings and terrain |
@@ -141,6 +142,24 @@ The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: 
 
 The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
 
+### Bay Wheels Bikeshare Pulse
+
+```sh
+pnpm scene bay-wheels
+pnpm run view dist/bay-wheels.vim3d
+```
+
+The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma`) covers Downtown, SoMa, Mission Bay, and the Embarcadero (`-122.422, 37.768, -122.386, 37.798`). It fetches live Bay Wheels [GBFS 2.3](https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json) `station_information` and `station_status` feeds alongside DataSF buildings, streets, and green bikeways **each time you build**; rebuild to refresh the live snapshot, or use `--offline` for the base ground with no network calls. See the [Bay Wheels guide](.agents/skills/sf-bay-wheels/SKILL.md) for render commands and package structure.
+
+| What you see | Source and meaning |
+| --- | --- |
+| Electric cyan lower column | Available classic bikes (`classicAvailable`) from Bay Wheels GBFS 2.3 `station_status`. |
+| Pulsing magenta upper stack | Available e-bikes (`ebikesAvailable`), driven by Vim3D Spec 2 `expr` emissive pulse channels. |
+| Translucent silver crown | Remaining open docks (`docksAvailable`) stacked above available bikes. |
+| Pulsing violet cap / coral diamond / slate stub | Full dock (0 open docks), empty station (0 bikes), or offline/not-renting station. |
+| Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
+| Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
+
 ### Housing permits and the affordable housing pipeline
 
 ```sh
@@ -156,7 +175,6 @@ The five views share one FBP scene graph: central SF, SoMa, the Mission around V
 | Cool hexagonal column | [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), up to 80 geocoded records with positive MOHCD affordable units. Blue = pre-construction; teal = construction, including rehabilitation; gray-blue = other or unknown. |
 
 Each layer uses a square-root scale based on its own unit measure. Markers sit on the mapped roof beneath the point or on the terrain where no footprint contains it. They are not building designs, physical heights, or a count of delivered housing. The layers can overlap and should not be added together.
-
 ### SF Public Safety Pulse
 
 ```sh
@@ -170,7 +188,6 @@ pnpm run view dist/sf-public-safety-pulse.vim3d
 | Cyan diamond | [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), counted once per incident rather than per offense code |
 
 Taller columns mean more distinct events at the same published intersection, not greater severity. Pulsing distinguishes the layers; it does not indicate an active response. The scene rebuilds from DataSF each time: each feed returns up to 360 of the latest geocoded rows from the previous seven days within the SoMa window (`-122.413, 37.777, -122.393, 37.791`), then rows are deduplicated. Locations are approximate, publication is delayed, and the view is not a complete count or a live dispatch monitor. Buildings, streets, terrain, and both public safety layers are fetched at build time; `--offline` skips those requests.
-
 ### Valencia Street: food inspections and business activity
 
 ```sh
@@ -197,7 +214,6 @@ scales with the square root of an illustrative count:
 Recent openings are also part of the active count; administrative closures are
 not active. Height does not measure revenue, foot traffic, or business performance.
 The archive and the registrations are separate layers, not a matched list of businesses.
-
 ### Bay Bridge Cable-Light Wave
 
 ```sh

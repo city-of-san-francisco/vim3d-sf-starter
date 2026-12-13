@@ -1,0 +1,34 @@
+{
+  "name": "San Francisco — Bay Wheels Bikeshare Pulse",
+  "graph": true,
+  "bbox": [-122.422, 37.768, -122.386, 37.798],
+  "origin": [-122.404, 37.783],
+  "terrain": { "zoom": 14, "spacingM": 16 },
+  "world": { "timezone": "America/Los_Angeles" },
+  "look": "ps2",
+  "ps2Haze": false,
+  "bakeDataOnLoad": true,
+  "groundColor": "#4e5760",
+  "heightScale": 1,
+  "ps2Population": { "maxCharacters": 0 },
+  "cameras": {
+    "district": {
+      "name": "Downtown-Overview",
+      "position": [640, 980, 1280],
+      "target": [80, -30, -160],
+      "fovy": 46
+    },
+    "scene-embarcadero": {
+      "name": "Embarcadero-Corridor",
+      "position": [1480, 480, -1480],
+      "target": [220, -40, -240],
+      "fovy": 46
+    },
+    "scene-soma": {
+      "name": "SoMa-Caltrain-Hub",
+      "position": [1150, 560, 1180],
+      "target": [220, -40, 160],
+      "fovy": 46
+    }
+  }
+}

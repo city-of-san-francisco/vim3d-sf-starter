@@ -8,6 +8,8 @@ importers:
 
   .: {}
 
+  packages/sf-bikeshare: {}
+
   packages/sf-corridor-health: {}
 
   packages/sf-public-safety: {}
@@ -23,6 +25,9 @@ importers:
       '@fbp/spec':
         specifier: 2.2.0
         version: 2.2.0
+      '@sf-starter/bikeshare':
+        specifier: workspace:*
+        version: link:../sf-bikeshare
       '@sf-starter/corridor-health':
         specifier: workspace:*
         version: link:../sf-corridor-health
