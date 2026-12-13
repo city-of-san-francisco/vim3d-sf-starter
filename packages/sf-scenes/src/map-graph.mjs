@@ -20,6 +20,7 @@ import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreli
 import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
 import { civicMonuments } from './civic-monuments.mjs';
 import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
+import { corridorHealthLayers } from './corridor-health/nodes.mjs';
 import { buildMarketStreetlights } from './market-streetlights.mjs';
 import { buildPlayground } from './playground.mjs';
 import { plazaFurniture, plazaSteps, plazaSurfaces } from './plaza.mjs';
@@ -79,6 +80,7 @@ const layerBuilders = {
   ...floodLayers,
   ...vehicleLayers,
   ...zoningLayers,
+  ...corridorHealthLayers,
   ...Object.fromEntries(Object.entries({
     'geo:plaza-surfaces': plazaSurfaces, 'geo:plaza-steps': plazaSteps, 'geo:plaza-furniture': plazaFurniture,
     'geo:plaza-playground': buildPlayground, 'geo:civic-monuments': civicMonuments,
@@ -303,12 +305,14 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
       [input('preview', 'terrain-preview')], ['shoreline'],
       ({ dem, base, live }, { shoreline }) => ({ preview: placeTerrainLayers(dem, base, live, { shoreline, exaggeration }) })),
     ...['source:datasf', 'source:datasf-live'].map(type =>
-      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions'],
-        async (_, { dataset: id, bbox, where, maxPositions }) => {
+      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions', 'offlinePoints'],
+        async (_, { dataset: id, bbox, where, maxPositions, offlinePoints = [] }) => {
           if (tileFeatures) return { dataset: { id, source: sources[id], features: tileFeatures[id] ?? [] } };
+          if (offline) return { dataset: { id, source: sources[id], features: offlinePoints.map(({ point, properties }) =>
+            ({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties })) } };
           const key = JSON.stringify([id, bbox, where, maxPositions]);
           if (!liveDatasets.has(key)) {
-            liveDatasets.set(key, offline ? [] : loadDataSf(id, bbox, { where, maxPositions, fetchPage }));
+            liveDatasets.set(key, loadDataSf(id, bbox, { where, maxPositions, fetchPage }));
           }
           return { dataset: { id, source: sources[id], features: await liveDatasets.get(key) } };
         })),

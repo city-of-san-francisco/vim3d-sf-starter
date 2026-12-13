@@ -64,6 +64,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
+| `corridor-health`, `corridor-health-corridor` | Aerial and low-oblique views of Valencia Street: historical food inspections and registered business activity over real buildings and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
@@ -104,6 +105,33 @@ The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: 
 | Gray buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) (PDDL). Footprints use reported heights where available and 12 m otherwise; streets use active centerlines. Ground elevation comes from [Terrarium](ATTRIBUTION.md). |
 
 The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
+
+### Valencia Street: food inspections and business activity
+
+```sh
+pnpm scene corridor-health corridor-health-corridor
+pnpm render dist/corridor-health.vim3d --frames 0-0 --out dist/corridor-health-aerial
+pnpm render dist/corridor-health-corridor.vim3d --frames 0-0 --out dist/corridor-health-street
+```
+
+The scene spans roughly 16th to 24th Street in the Mission. Each build queries the
+geocoded records with Valencia Street addresses in the district's WGS84 bounds
+(`-122.4234, 37.7524, -122.4192, 37.7656`) and bakes them over DataSF
+footprints, active street centerlines and Terrarium elevation. The two feeds
+are capped at 2,000 inspection rows and 2,500 business locations.
+`--offline` substitutes a small fictional sample on flat ground, without city geometry.
+
+| What you see | How to read it |
+| --- | --- |
+| Slender inspection beacons with hexagonal caps | Latest **scored inspection in the 2016–2019 archive** for each mapped establishment. Green = 90–100, yellow = 80–89, orange = 70–79, red = below 70. Higher score, taller beacon. Pink ring = a high-risk violation on that same inspection. These are **not current grades** or evidence that an establishment still operates. |
+| Wide business vitality stacks | One stack per occupied 95 m north–south band, offset for visibility. Active location counts determine sector shares: pink = food and hospitality, cyan = retail, violet = arts and nightlife, blue = services, gray = other or unclassified. Sector uses the self-reported NAICS code; missing codes are not guessed. |
+
+Registration status is measured against the feed's snapshot date. Stack height
+scales with the square root of an illustrative count:
+`max(0, active + opened in the last 365 days − closed in the last 365 days)`.
+Recent openings are also part of the active count; administrative closures are
+not active. Height does not measure revenue, foot traffic, or business performance.
+The archive and the registrations are separate layers, not a matched list of businesses.
 
 ### Bay Bridge Cable-Light Wave
 

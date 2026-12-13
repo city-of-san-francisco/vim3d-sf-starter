@@ -1,0 +1,31 @@
+{
+  "name": "corridor-health",
+  "context": "sf-map",
+  "nodes": [
+    {"name":"ground","type":"geo:ground","props":[{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"origin","value":[-122.4213,37.759]},{"name":"groundColor","value":"#26364a"}]},
+    {"name":"data-buildings","type":"source:datasf","props":[{"name":"dataset","value":"building-footprints"},{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]}]},
+    {"name":"buildings","type":"geo:buildings","props":[{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"origin","value":[-122.4213,37.759]},{"name":"heightScale","value":1},{"name":"options","value":{"kind":"buildings","color":"#637b99","fallbackHeightM":9}}]},
+    {"name":"data-streets","type":"source:datasf","props":[{"name":"dataset","value":"street-centerlines"},{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]}]},
+    {"name":"streets","type":"geo:roads","props":[{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"origin","value":[-122.4213,37.759]},{"name":"options","value":{"kind":"streets","ribbons":true,"color":"#42526b","widthM":9}}]},
+    {"name":"data-inspections","type":"source:datasf","props":[{"name":"dataset","value":"restaurant-inspections"},{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"where","value":"upper(business_address) like '% VALENCIA %'"},{"name":"offlinePoints","value":[{"point":[-122.4213,37.7549],"properties":{"row_id":"sample-0","business_id":"sample-0","inspection_id":"sample-0","inspection_date":"2019-08-01","inspection_score":97,"risk_category":"Low Risk"}},{"point":[-122.42148,37.7577],"properties":{"row_id":"sample-1","business_id":"sample-1","inspection_id":"sample-1","inspection_date":"2019-08-01","inspection_score":87,"risk_category":"Low Risk"}},{"point":[-122.42166,37.7605],"properties":{"row_id":"sample-2","business_id":"sample-2","inspection_id":"sample-2","inspection_date":"2019-08-01","inspection_score":75,"risk_category":"Low Risk"}},{"point":[-122.42184,37.7633],"properties":{"row_id":"sample-3","business_id":"sample-3","inspection_id":"sample-3","inspection_date":"2019-08-01","inspection_score":63,"risk_category":"High Risk"}}]}]},
+    {"name":"inspections","type":"geo:inspection-beacons","props":[{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"origin","value":[-122.4213,37.759]}]},
+    {"name":"data-businesses","type":"source:datasf","props":[{"name":"dataset","value":"registered-businesses"},{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"where","value":"upper(full_business_address) like '% VALENCIA %'"},{"name":"offlinePoints","value":[{"point":[-122.4213,37.755],"properties":{"uniqueid":"sample-0","location_start_date":"2022-01-01","data_as_of":"2026-01-01","self_reported_naics_code":"722511"}},{"point":[-122.42143,37.756800000000005],"properties":{"uniqueid":"sample-1","location_start_date":"2025-09-01","data_as_of":"2026-01-01","self_reported_naics_code":"445110"}},{"point":[-122.42156,37.7586],"properties":{"uniqueid":"sample-2","location_start_date":"2022-01-01","data_as_of":"2026-01-01","self_reported_naics_code":"711310"}},{"point":[-122.42169,37.760400000000004],"properties":{"uniqueid":"sample-3","location_start_date":"2025-09-01","data_as_of":"2026-01-01","self_reported_naics_code":"541110"}},{"point":[-122.42182,37.7622],"properties":{"uniqueid":"sample-4","location_start_date":"2022-01-01","data_as_of":"2026-01-01","self_reported_naics_code":""}}]}]},
+    {"name":"vitality","type":"geo:business-vitality","props":[{"name":"bbox","value":[-122.4234,37.7524,-122.4192,37.7656]},{"name":"origin","value":[-122.4213,37.759]}]},
+    {"name":"district","type":"scene:compose","props":[]},
+    {"name":"scene-corridor","type":"scene:compose","props":[]}
+  ],
+  "edges": [
+    {"src":{"node":"data-buildings","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
+    {"src":{"node":"data-streets","port":"dataset"},"dst":{"node":"streets","port":"dataset"}},
+    {"src":{"node":"data-inspections","port":"dataset"},"dst":{"node":"inspections","port":"dataset"}},
+    {"src":{"node":"data-businesses","port":"dataset"},"dst":{"node":"vitality","port":"dataset"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"inspections","port":"buildings"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"vitality","port":"buildings"}},
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"streets","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"inspections","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"vitality","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-corridor","port":"base"}}
+  ]
+}
