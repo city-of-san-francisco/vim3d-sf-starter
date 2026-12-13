@@ -1,17 +1,17 @@
 import { buildPointColumns } from '../point-columns.mjs';
 
 const permitColors = new Map([
-  ['filed', '#f4cc79'],
-  ['approved', '#f4cc79'],
-  ['issued', '#ff983b'],
-  ['complete', '#f46141'],
+  ['filed', '#f3bd43'],
+  ['approved', '#f3bd43'],
+  ['issued', '#fc812a'],
+  ['complete', '#fc5149'],
 ]);
 
 const housingColors = new Map([
-  ['Pre-Construction', '#9bedee'],
-  ['Building Rehabilitation (Pre-Construction)', '#9bedee'],
-  ['Construction', '#26d9c3'],
-  ['Building Rehabilitation (Construction)', '#26d9c3'],
+  ['Pre-Construction', '#58caff'],
+  ['Building Rehabilitation (Pre-Construction)', '#58caff'],
+  ['Construction', '#12e6b5'],
+  ['Building Rehabilitation (Construction)', '#12e6b5'],
 ]);
 
 export function buildPermitColumns(dataset, frame, buildings) {
@@ -25,7 +25,8 @@ export function buildPermitColumns(dataset, frame, buildings) {
       if (lots.has(key)) return;
       lots.add(key);
     }
-    return { radius: 9, sides: 4, height: 16 + 4 * Math.sqrt(units), color, emission: 0.32 };
+    return { radius: 12 + 0.45 * Math.sqrt(units), sides: 4, height: 24 + 6 * Math.sqrt(units),
+      color, emission: 0.62, pedestal: { width: 1.45, height: 2.5 } };
   });
 }
 
@@ -33,7 +34,7 @@ export function buildAffordableColumns(dataset, frame, buildings) {
   return buildPointColumns(dataset, frame, buildings, 'housing', ({ mohcd_affordable_units, project_status }) => {
     const units = Number(mohcd_affordable_units);
     if (!Number.isFinite(units) || units <= 0) return;
-    return { radius: 15, sides: 6, height: 22 + 6 * Math.sqrt(units),
-      color: housingColors.get(project_status) ?? '#acb9d3', emission: 0.48 };
+    return { radius: 17 + 0.45 * Math.sqrt(units), sides: 6, height: 28 + 8 * Math.sqrt(units),
+      color: housingColors.get(project_status) ?? '#acb9d3', emission: 0.74, pedestal: { width: 1.4, height: 3 } };
   });
 }

@@ -64,7 +64,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
-| `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission` | Housing permits and the affordable housing pipeline above real footprints and terrain, with overview, SoMa and Mission views |
+| `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission`, `sf-permits-housing-hero`, `sf-permits-housing-waterfront` | Housing permits and the affordable housing pipeline above real footprints and terrain, with five views from the Mission to downtown |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
@@ -109,16 +109,16 @@ The point layers use bounded SODA GeoJSON queries. The demo is not a complete in
 ### Housing permits and the affordable housing pipeline
 
 ```sh
-pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission
+pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission sf-permits-housing-hero sf-permits-housing-waterfront
 pnpm run view dist/sf-permits-housing.vim3d
 ```
 
-The three views share one FBP scene graph and show the same slice of central San Francisco. Build a fresh scene to fetch current DataSF records and elevation; the viewer does not poll. Use `--offline` to compile without fetching data.
+The five views share one FBP scene graph: central SF, SoMa, the Mission around Valencia and 16th, the downtown skyline from SoMa, and the corridor toward Mission Bay. The PS2 gradient backdrop sits behind a coarse elevation apron around the detailed district terrain. Build a fresh scene to fetch current DataSF records and elevation; the viewer does not poll. Use `--offline` to compile without fetching data.
 
 | Marker | Meaning |
 | --- | --- |
 | Warm diamond column | [Building Permits](https://data.sf.gov/d/p4e4-a5a7) filed since 2024 with at least three proposed net new units. Gold = filed or approved; orange = issued; coral = complete. The scene queries up to 160 primary-address rows with the largest proposed net gains first and keeps the first row per known block and lot. Missing existing unit counts are treated as zero. |
-| Cool hexagonal column | [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), up to 80 geocoded records with positive MOHCD affordable units. Pale cyan = pre-construction; teal = construction, including rehabilitation; gray-blue = other or unknown. |
+| Cool hexagonal column | [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), up to 80 geocoded records with positive MOHCD affordable units. Blue = pre-construction; teal = construction, including rehabilitation; gray-blue = other or unknown. |
 
 Each layer uses a square-root scale based on its own unit measure. Markers sit on the mapped roof beneath the point or on the terrain where no footprint contains it. They are not building designs, physical heights, or a count of delivered housing. The layers can overlap and should not be added together.
 

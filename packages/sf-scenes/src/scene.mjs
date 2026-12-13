@@ -11,6 +11,7 @@ import { exploreName } from './explore/scenes.mjs';
 import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
+import { housingVista } from './permits/vista.mjs';
 import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { sourceRequest } from './sources.mjs';
@@ -166,7 +167,8 @@ export async function buildScene(name, entry, options = {}) {
   // Karl the Fog over the district's terrain, or over flat ground when it is built offline.
   const karl = config.karl && { ...config.karl, ...config.sceneKarl?.[target] };
   const fog = karl ? karlLayer({ world, karl, grid: vectorTerrain?.grid, bounds: [w, s, e, n] }) : [];
-  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog]);
+  const vista = config.housingVista ? await housingVista(config, camera, terrain, fetchTile) : [];
+  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog, ...vista]);
   // The golden-hour sky: a picture of the atmosphere at this moment, written beside the scene.
   let lighting = { ...preset?.lighting, ...config.lighting, ...config.sceneLighting?.[target] };
   if (lighting.environment?.mode === 'atmosphere') {

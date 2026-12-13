@@ -20,6 +20,7 @@
   },
   "look": "ps2",
   "ps2Haze": false,
+  "housingVista": true,
   "bakeDataOnLoad": true,
   "groundColor": "#404854",
   "heightScale": 1,
@@ -30,16 +31,17 @@
     "district": {
       "name": "Housing-Overview",
       "position": [
-        1550,
-        2320,
-        2000
+        1650,
+        2150,
+        2350
       ],
       "target": [
-        0,
+        -120,
         15,
-        0
+        -30
       ],
-      "fovy": 52
+      "fovy": 54,
+      "zfar": 30000
     },
     "scene-soma": {
       "name": "SoMa",
@@ -53,21 +55,37 @@
         40,
         -420
       ],
-      "fovy": 56
+      "fovy": 56,
+      "zfar": 30000
     },
     "scene-mission": {
       "name": "Mission",
       "position": [
-        160,
-        600,
-        1470
+        -520,
+        327,
+        1500
       ],
       "target": [
-        -290,
-        30,
-        940
+        -1000,
+        32,
+        1020
       ],
-      "fovy": 56
+      "fovy": 52,
+      "zfar": 30000
+    },
+    "scene-hero": {
+      "name": "Downtown-Hero",
+      "position": [558, 145, -342],
+      "target": [1025, 105, -1085],
+      "fovy": 52,
+      "zfar": 30000
+    },
+    "scene-waterfront": {
+      "name": "Waterfront-Corridor",
+      "position": [135, 470, 1580],
+      "target": [785, 45, 390],
+      "fovy": 54,
+      "zfar": 30000
     }
   }
 }

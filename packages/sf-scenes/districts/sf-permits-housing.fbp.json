@@ -13,7 +13,9 @@
     {"name":"housing","type":"geo:affordable-columns","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]}]},
     {"name":"district","type":"scene:compose","props":[]},
     {"name":"scene-soma","type":"scene:compose","props":[]},
-    {"name":"scene-mission","type":"scene:compose","props":[]}
+    {"name":"scene-mission","type":"scene:compose","props":[]},
+    {"name":"scene-hero","type":"scene:compose","props":[]},
+    {"name":"scene-waterfront","type":"scene:compose","props":[]}
   ],
   "edges": [
     {"src":{"node":"footprints","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
@@ -28,6 +30,8 @@
     {"src":{"node":"permits","port":"layer"},"dst":{"node":"district","port":"layers"}},
     {"src":{"node":"housing","port":"layer"},"dst":{"node":"district","port":"layers"}},
     {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-soma","port":"base"}},
-    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-mission","port":"base"}}
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-mission","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-hero","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-waterfront","port":"base"}}
   ]
 }

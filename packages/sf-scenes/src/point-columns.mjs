@@ -27,12 +27,19 @@ export function buildPointColumns({ features, source }, { projection }, building
       const angle = i * Math.PI * 2 / sides;
       return [x + radius * Math.cos(angle), z - radius * Math.sin(angle)];
     });
-    return [{
+    const mesh = {
       name: eventMeshName(prefix, String(id).replace(/^row-/, '')),
       geometry: { primitive: 'extrude', footprint, height, base },
       center: [x, z], centerY: base + height / 2,
       ...(terrainRoofs.length ? { terrainRoofs } : { terrainSolidAnchor: [x, z] }),
       color, emission: { strength: emission },
+    };
+    if (!style.pedestal) return [mesh];
+    const { width, height: pedestalHeight } = style.pedestal;
+    return [mesh, {
+      ...mesh, name: `${mesh.name}--base`, emission: { strength: 0.8 },
+      geometry: { ...mesh.geometry, height: pedestalHeight,
+        footprint: footprint.map(([px, pz]) => [x + (px - x) * width, z + (pz - z) * width]) },
     }];
   });
 }

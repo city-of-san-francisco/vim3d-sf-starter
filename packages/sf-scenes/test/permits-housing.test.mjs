@@ -50,6 +50,8 @@ test('the housing scene loads bounded snapshots and seats both marker types on r
   checkScene(name, text);
   assert.equal(requests.size, 4);
   assert.match(text, /node \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /node \/geo\/sf-horizon geo:mesh/);
+  assert.match(text, /node \/geo\/sunset geo:mesh/);
   function base(id, height) {
     const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
     assert.ok(match, `Expected ${id} extrude with height ${height}`);
@@ -57,22 +59,24 @@ test('the housing scene loads bounded snapshots and seats both marker types on r
   }
   const roof = base('building-test--facade', 80) + 80;
   assert.notEqual(roof, 80);
-  assert.equal(base('permit--first', 36), roof);
-  assert.equal(base('housing--site', 82), roof);
+  assert.equal(base('permit--first', 54), roof);
+  assert.equal(base('permit--first--base', 2.5), roof);
+  assert.equal(base('housing--site', 108), roof);
   assert.doesNotMatch(text, /permit--(?:repeat|small)|source:tiles/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/p4e4-a5a7/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/aaxw-2cb8/);
 });
 
-test('all three views compile offline without fetching source data or terrain', async () => {
+test('all five views compile offline without fetching source data or terrain', async () => {
   const entries = await sceneEntries();
   const unexpectedFetch = () => assert.fail('An offline scene must not fetch');
-  for (const [scene, camera] of [[name, 'Housing-Overview'], [`${name}-soma`, 'SoMa'], [`${name}-mission`, 'Mission']]) {
+  for (const [scene, camera] of [[name, 'Housing-Overview'], [`${name}-soma`, 'SoMa'], [`${name}-mission`, 'Mission'],
+    [`${name}-hero`, 'Downtown-Hero'], [`${name}-waterfront`, 'Waterfront-Corridor']]) {
     const text = await buildScene(scene, entries.get(scene), {
       offline: true, fetchPage: unexpectedFetch, fetchTile: unexpectedFetch,
     });
     checkScene(scene, text);
     assert.match(text, new RegExp(`^view camera ${camera}$`, 'm'));
-    assert.doesNotMatch(text, /permit--|housing--|source:tiles/);
+    assert.doesNotMatch(text, /permit--|housing--|sf-horizon|source:tiles/);
   }
 });
