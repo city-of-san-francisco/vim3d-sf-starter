@@ -20,11 +20,11 @@ function sunFor(world) {
 }
 
 /** The sky for a scene's moment, computed once per process: `{ sun, image }`. */
-export function atmosphereSky(world, { cloud = 0.46, murk = 0, cameraHeightM = 2, width = 1536 } = {}) {
-  const sun = sunFor(world), key = JSON.stringify([sun.direction, cloud, murk, cameraHeightM, width]);
+export function atmosphereSky(world, { cloud = 0.46, murk = 0, cameraHeightM = 2, width = 1536, cityGlow = false } = {}) {
+  const sun = sunFor(world), key = JSON.stringify([sun.direction, cloud, murk, cameraHeightM, width, cityGlow]);
   if (!skies.has(key)) {
     noise ??= noiseTexture();
-    skies.set(key, { sun, image: skyImage({ sun: sun.direction, width, height: width / 2, cloud, murk, cameraHeightM, noise }) });
+    skies.set(key, { sun, image: skyImage({ sun: sun.direction, width, height: width / 2, cloud, murk, cameraHeightM, noise, cityGlow }) });
   }
   return skies.get(key);
 }
@@ -34,16 +34,15 @@ export function atmosphereSky(world, { cloud = 0.46, murk = 0, cameraHeightM = 2
  * `skies/<scene>.hdr`, and unless the recipe sets its own, haze the colour of the horizon at that moment.
  */
 export function atmosphereLighting(name, world, lighting) {
-  const { mode, intensity = 0.45, rotation, cloud, murk, cameraHeightM, width, ...rest } = lighting.environment;
-  const { image } = atmosphereSky(world, { cloud, murk, cameraHeightM, width });
+  const { mode, intensity = 0.45, rotation, cloud, murk, cameraHeightM, width, cityGlow, ...rest } = lighting.environment;
+  const { image } = atmosphereSky(world, { cloud, murk, cameraHeightM, width, cityGlow });
   const haze = lighting.haze && { color: image.horizon.map(v => +Math.min(1, v).toFixed(3)), ...lighting.haze };
   return { ...lighting, haze, environment: { ...rest, mode: 'hdr', asset: `${skyFolder}/${name}.hdr`, intensity, rotation } };
 }
 
 /** The HDR picture for a scene whose lighting asks for the atmosphere. */
 export function atmosphereHdr(world, environment) {
-  const { cloud, murk, cameraHeightM, width } = environment;
-  const { image } = atmosphereSky(world, { cloud, murk, cameraHeightM, width });
+  const { image } = atmosphereSky(world, environment);
   return encodeHdr(image.width, image.height, image.data);
 }
 

@@ -34,6 +34,17 @@ test('the sun in the picture is where Vim3D puts the sun light', () => {
   assert.ok(Math.abs(best[1] - v * 128) <= 2, `sun row ${best[1]}, expected ${v * 128}`);
 });
 
+test('city glow adds pink near the horizon and leaves daylight unchanged', () => {
+  const options = { sun: sunAt('2026-12-12T17:38:00-08:00').direction, width: 128, height: 64 };
+  const base = skyImage(options);
+  const city = skyImage({ ...options, cityGlow: true });
+  const delta = (y, c) => pixel(city, 64, y)[c] - pixel(base, 64, y)[c];
+  assert.ok(delta(31, 0) > delta(31, 1) * 2);
+  assert.ok(delta(31, 0) > delta(14, 0) * 2);
+  const daylight = { ...options, sun: sunAt('2026-07-25T13:00:00-07:00').direction };
+  assert.deepEqual(skyImage({ ...daylight, cityGlow: true }).data, skyImage(daylight).data);
+});
+
 test('the .hdr writer round-trips through the loader Vim3D uses', () => {
   const width = 64, height = 8, data = new Float32Array(width * height * 3);
   for (let i = 0; i < data.length; i += 3) Object.assign(data, { [i]: (i % 17) * 0.4, [i + 1]: 1.5, [i + 2]: i / data.length });

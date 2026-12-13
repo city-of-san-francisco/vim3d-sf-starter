@@ -155,7 +155,7 @@ const shell = (dy, h, cameraM) => {
  * in scene axes (x east, y up, z south). Returns linear RGB and the colours of the zenith and the
  * horizon, which suit the haze of the same moment.
  */
-export function skyImage({ sun, width = 1536, height = 768, cloud = 0.46, murk = 0, cameraHeightM = 2, noise = noiseTexture() }) {
+export function skyImage({ sun, width = 1536, height = 768, cloud = 0.46, murk = 0, cameraHeightM = 2, noise = noiseTexture(), cityGlow = false }) {
   const norm = Math.hypot(...sun), s = sun.map(v => v / norm);
   const table = scatteringTable(s, { murk, cameraKm: 0.002 + Math.max(0, cameraHeightM) / 1000 });
   const zenith = rowMean(table, LUT_H - 6), horizon = rowMean(table, Math.round(LUT_H * 0.5 + LUT_H * 0.5 * Math.sqrt(0.05)));
@@ -224,6 +224,17 @@ export function skyImage({ sun, width = 1536, height = 768, cloud = 0.46, murk =
         if (a > 1e-4) for (let c = 0; c < 3; c++) {
           const c2 = mix(haze[c], cirrusSun[c] * f2 + above[c] * 0.55 + lamps[c] * 0.3, k2);
           color[c] = mix(color[c], (c2 * a2 * (1 - a1) + c1[c] * a1) / a, a);
+        }
+        if (cityGlow && night > 0) {
+          const glow = Math.exp(-dy * 9) * night;
+          const horizon = Math.exp(-dy * 5) * Math.pow(Math.max(0, -d[2]), 8) * night;
+          const clouds = (a1 * 0.75 + a2 * 1.8) * night;
+          const hash = Math.imul((x ^ 0xa5) + Math.imul(y, 65537), 0x45d9f3b);
+          const seed = (Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0) / 2 ** 32;
+          const star = Math.max(0, (seed - 0.9995) * 270) * (1 - a) * smoothstep(0.10, 0.35, dy) * night;
+          color[0] += 0.08 * glow + 0.30 * horizon + (0.015 + 0.12 * horizon) * clouds + star;
+          color[1] += 0.012 * glow + 0.023 * clouds + star;
+          color[2] += 0.06 * night + 0.08 * glow + 0.14 * horizon + 0.17 * clouds + star * 1.2;
         }
       }
       // Below the horizon, the sea: San Francisco is seen across water, and a scene's own water plane stops short of

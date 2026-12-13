@@ -1,13 +1,17 @@
 {
-  "name": "San Francisco — Frontier Tower Sunshine",
+  "name": "San Francisco — City of Awe",
   "graph": true,
   "bbox": [-122.4122, 37.77995, -122.40735, 37.7842],
   "origin": [-122.40994, 37.78219],
-  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-12T10:30:00-07:00" },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-12-12T17:38:00-08:00", "sun": false },
+  "lighting": {
+    "environment": { "mode": "atmosphere", "intensity": 1.05, "cloud": 0.52, "width": 2048, "cityGlow": true },
+    "viewTransform": "agx"
+  },
   "heightScale": 1,
   "cameras": {
     "district": {
-      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [13, 40, 12.7],
+      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [13, 32, 12.7],
       "travel": { "end": [28, 1.7, 58.8], "seconds": 8 },
       "fovy": 55, "znear": 0.25, "zfar": 700
     },
@@ -17,14 +21,32 @@
       "fovy": 26, "znear": 1, "zfar": 700
     },
     "scene-street-hero": {
-      "name": "Street-Hero", "position": [27, 1.2, 60], "target": [13, 41, 12.7],
+      "name": "Street-Hero", "position": [27, 1.2, 60], "target": [5, 30, 14],
       "travel": { "end": [13, 1.2, 46], "seconds": 7 },
-      "fovy": 75, "znear": 0.25, "zfar": 700
+      "fovy": 55, "znear": 0.25, "zfar": 700
     },
     "scene-rooftop-rise": {
       "name": "Rooftop-Rise", "position": [13, 5, 44], "target": [13, 36, 12.7],
       "travel": { "end": [49, 75, 64], "seconds": 7 },
       "fovy": 64, "znear": 0.25, "zfar": 700
+    },
+    "scene-drive-through": {
+      "name": "Sixth-Drive-Through", "position": [105, 2.6, 132], "target": [13, 36, 12.7],
+      "travel": {
+        "seconds": 18,
+        "waypoints": [
+          { "time": 7, "target": [13, 38, 12.7] },
+          { "time": 10.5, "target": [-43, 5, -18] },
+          { "time": 11.8, "target": [-54, 5, -30] },
+          { "time": 12.4, "position": [-30, 2.6, -4] },
+          { "time": 13, "target": [68, 10, -98] },
+          { "time": 13.5, "position": [-44, 2.6, -11] },
+          { "time": 14.7, "target": [-64, 9, -39] },
+          { "time": 15.5, "position": [-54, 2.6, -16], "target": [-51, 7, -41] },
+          { "time": 18, "position": [-60, 2.6, -20], "target": [2, 30, -7] }
+        ]
+      },
+      "fovy": 60, "znear": 0.25, "zfar": 700
     }
   }
 }

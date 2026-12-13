@@ -1,11 +1,17 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { sep } from 'node:path';
+import { readdir, readFile, unlink } from 'node:fs/promises';
+import { join, sep } from 'node:path';
 
 const root = new URL('../', import.meta.url);
 export const file = path => new URL(path, root);
 export const sceneFilename = (name, style) => `${name}${style === 'ps2' ? '.ps2' : ''}.vim3d`;
 export const readJson = async url => JSON.parse(await readFile(url, 'utf8'));
 export const vim3dPath = (path, separator = sep) => path.split(separator).join('/');
+
+export async function clearNeonFrames(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  await Promise.all(entries.filter(entry => (entry.isFile() || entry.isSymbolicLink())
+    && /^frame-\d{4,}\.png$/.test(entry.name)).map(entry => unlink(join(directory, entry.name))));
+}
 
 export async function districts(args, { includeLive = false } = {}) {
   const names = args.length ? args : (await readdir(file('districts/')))
