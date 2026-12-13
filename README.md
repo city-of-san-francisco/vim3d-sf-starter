@@ -40,6 +40,14 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
       <a href="#sf-public-safety-pulse"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-public-safety-pulse.jpg" alt="A 3D view of SoMa with coral Fire/EMS columns and cyan SFPD diamonds" width="280" /></a><br />
       <sub>SF Public Safety Pulse</sub>
     </td>
+    <td align="center" width="33%">
+      <a href="#downtown-zoning"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
+      <sub>Downtown Zoning</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="#civic-pulse-development-and-311-in-soma"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg" alt="Overview and low-angle views of SoMa showing development projects and 311 cases" width="280" /></a><br />
+      <sub>Civic Pulse</sub>
+    </td>
   </tr>
 </table>
 
@@ -101,7 +109,18 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 
 ### Street tree canopy: Alamo Square and the Lower Haight
 
-[![PS2-style street tree canopy around Alamo Square and the Lower Haight](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg)](https://github.com/city-of-san-francisco/assets/blob/main/renders/street-tree-canopy.jpg)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg" alt="Street tree canopy around Alamo Square and the Lower Haight" width="280" /></a><br />
+      <sub>Neighborhood Overview</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg" alt="Close-up of low-poly tree crowns and terrain at Alamo Square" width="280" /></a><br />
+      <sub>Canopy Close-Up</sub>
+    </td>
+  </tr>
+</table>
 
 ```sh
 pnpm scene street-tree-canopy
@@ -125,6 +144,27 @@ Each build fetches up to 3,000 geocoded trees from the [DataSF Street Tree Inven
 
 Gold lines and labels mark approximate neighborhood boundaries from the [SF Find map](https://data.sf.gov/d/pty2-tcw4), queried through [its underlying geometry dataset](https://data.sf.gov/d/gfpk-269f). Published stills live in the [San Francisco Data Assets repository](https://github.com/city-of-san-francisco/assets/tree/main/renders).
 
+### Downtown Zoning
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
+      <sub>Downtown Zoning</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg" alt="Close-up of height envelopes and color-coded buildings" width="280" /></a><br />
+      <sub>Height Envelope Close-Up</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg" alt="Live zoning layers before and during a camera pan" width="280" /></a><br />
+      <sub>Live Layers While Panning</sub>
+    </td>
+  </tr>
+</table>
+
+See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to build, view, and interpret the DataSF zoning layers.
+
 ### Civic Pulse: development and 311 in SoMa
 
 [![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
@@ -146,6 +186,23 @@ The point layers use bounded SODA GeoJSON queries. The demo is not a complete in
 
 ### Bay Wheels Bikeshare Pulse
 
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg" alt="Bay Wheels bike and dock availability across downtown San Francisco" width="280" /></a><br />
+      <sub>Downtown Overview</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg" alt="Bay Wheels stations and bikeways along the Embarcadero" width="280" /></a><br />
+      <sub>Embarcadero</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg" alt="Bay Wheels stations around SoMa and the Caltrain hub" width="280" /></a><br />
+      <sub>SoMa and Caltrain</sub>
+    </td>
+  </tr>
+</table>
+
 ```sh
 pnpm scene bay-wheels
 pnpm run view dist/bay-wheels.vim3d
@@ -163,6 +220,33 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 | Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
 
 ### Housing permits and the affordable housing pipeline
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-overview.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-overview.png" alt="Housing permit and affordable housing pipeline markers across central San Francisco" width="280" /></a><br />
+      <sub>Central SF Overview</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-soma.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-soma.png" alt="Housing permit and affordable housing pipeline markers in SoMa" width="280" /></a><br />
+      <sub>SoMa</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-mission.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-mission.png" alt="Housing permit and affordable housing pipeline markers in the Mission" width="280" /></a><br />
+      <sub>Mission</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png" alt="Housing markers in the view from SoMa toward downtown" width="280" /></a><br />
+      <sub>Toward Downtown</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png" alt="Housing markers along the corridor toward Mission Bay" width="280" /></a><br />
+      <sub>Mission Bay Corridor</sub>
+    </td>
+  </tr>
+</table>
 
 ```sh
 pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission sf-permits-housing-hero sf-permits-housing-waterfront
@@ -192,6 +276,19 @@ pnpm run view dist/sf-public-safety-pulse.vim3d
 Taller columns mean more distinct events at the same published intersection, not greater severity. Pulsing distinguishes the layers; it does not indicate an active response. The scene rebuilds from DataSF each time: each feed returns up to 360 of the latest geocoded rows from the previous seven days within the SoMa window (`-122.413, 37.777, -122.393, 37.791`), then rows are deduplicated. Locations are approximate, publication is delayed, and the view is not a complete count or a live dispatch monitor. Buildings, streets, terrain, and both public safety layers are fetched at build time; `--offline` skips those requests.
 ### Valencia Street: food inspections and business activity
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg" alt="Aerial view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
+      <sub>Valencia Street Aerial</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg" alt="Low-angle view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
+      <sub>Valencia Street Low Angle</sub>
+    </td>
+  </tr>
+</table>
+
 ```sh
 pnpm scene corridor-health corridor-health-corridor
 pnpm render dist/corridor-health.vim3d --frames 0-0 --out dist/corridor-health-aerial
@@ -216,6 +313,34 @@ scales with the square root of an illustrative count:
 Recent openings are also part of the active count; administrative closures are
 not active. Height does not measure revenue, foot traffic, or business performance.
 The archive and the registrations are separate layers, not a matched list of businesses.
+
+### Embarcadero flood and sea-level rise simulation
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
+      <sub>Baseline (+0.95 m)</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
+      <sub>Storm Surge (+3.70 m)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
+      <sub>Extreme Surge (+4.60 m)</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
+      <sub>Ferry Plaza at +3.70 m</sub>
+    </td>
+  </tr>
+</table>
+
+See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-sim/SKILL.md) for the modeled water levels and how to play the timeline.
+
 ### Bay Bridge Cable-Light Wave
 
 ```sh
