@@ -19,6 +19,9 @@ importers:
       '@fbp/spec':
         specifier: 2.2.0
         version: 2.2.0
+      '@sf-starter/zoning':
+        specifier: workspace:*
+        version: link:../sf-zoning
       '@vim3d/cli':
         specifier: 0.18.2
         version: 0.18.2(three@0.187.0)
@@ -55,6 +58,8 @@ importers:
       three:
         specifier: 0.187.0
         version: 0.187.0
+
+  packages/sf-zoning: {}
 
 packages:
 

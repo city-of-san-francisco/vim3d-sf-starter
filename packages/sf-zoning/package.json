@@ -1,0 +1,13 @@
+{
+  "name": "@sf-starter/zoning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "San Francisco Planning zoning, height and bulk district model: label parsing, LBCS colours, height-limit lookup and roof headroom.",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

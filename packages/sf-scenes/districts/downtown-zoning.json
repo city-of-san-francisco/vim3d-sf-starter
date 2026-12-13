@@ -1,0 +1,104 @@
+{
+  "name": "San Francisco — Downtown zoning and height limits",
+  "graph": true,
+  "bbox": [
+    -122.4235,
+    37.7705,
+    -122.388,
+    37.796
+  ],
+  "origin": [
+    -122.4058,
+    37.7832
+  ],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 10
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-10-15T16:30:00-07:00"
+  },
+  "heightScale": 1,
+  "groundColor": "#5f6468",
+  "cameras": {
+    "district": {
+      "name": "Downtown-Zoning",
+      "position": [
+        1450,
+        950,
+        1950
+      ],
+      "target": [
+        -100,
+        60,
+        -350
+      ]
+    },
+    "scene-limits": {
+      "name": "Height-Limits",
+      "position": [
+        1450,
+        950,
+        1950
+      ],
+      "target": [
+        -100,
+        60,
+        -350
+      ]
+    },
+    "scene-districts": {
+      "name": "Zoning-Districts",
+      "position": [
+        300,
+        2600,
+        900
+      ],
+      "target": [
+        0,
+        0,
+        -150
+      ]
+    },
+    "scene-headroom": {
+      "name": "Roof-Headroom",
+      "position": [
+        1450,
+        950,
+        1950
+      ],
+      "target": [
+        -100,
+        60,
+        -350
+      ]
+    },
+    "scene-transbay": {
+      "name": "Transbay",
+      "position": [
+        1500,
+        420,
+        300
+      ],
+      "target": [
+        783,
+        150,
+        -722
+      ]
+    },
+    "scene-hub": {
+      "name": "The-Hub",
+      "position": [
+        -300,
+        380,
+        1700
+      ],
+      "target": [
+        -1197,
+        60,
+        899
+      ]
+    }
+  }
+}

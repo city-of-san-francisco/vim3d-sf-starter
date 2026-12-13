@@ -71,6 +71,15 @@ function drapeSlab({ footprint, height }, offset, ground) {
   return mergedGeometry([cap, bottom, ...drapeWalls(ring, offset, offset - height, ground)]);
 }
 
+function drapeEnvelope({ rings, topM, bottomM = 0, part }, ground) {
+  if (part === 'cap') return ground.drapeSurface(surfaceMesh(rings, 0), topM);
+  const walls = rings.flatMap((ring, i) => {
+    const outward = (ringArea(ring) < 0) === (i === 0) ? [...ring].reverse() : ring;
+    return drapeWalls(outward, topM, bottomM, ground);
+  });
+  return walls.length ? mergedGeometry(walls) : null;
+}
+
 function drapeLedge({ outer, inner, baseM, topM }, ground) {
   const cap = ground.drapeSurface(surfaceMesh([outer, inner], topM), topM);
   if (!cap) return null;
@@ -150,7 +159,7 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
       if (!mesh) return [];
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainMinElevationM,
         terrainSolidParts, terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing,
-        projectTerrain, absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
+        projectTerrain, terrainEnvelope, absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (floodDepthSpec) {
         return buildDepthBandedFloodMeshes(mesh, { datumM, ground, shoreline, exaggeration });
@@ -172,6 +181,10 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
       if (terrainLedge) {
         const ledge = drapeLedge(terrainLedge, ground);
         return ledge ? { ...mesh, geometry: ledge } : [];
+      }
+      if (terrainEnvelope) {
+        const envelope = drapeEnvelope(terrainEnvelope, ground);
+        return envelope?.indices.length ? { ...mesh, geometry: envelope } : [];
       }
       if (terrainGradeParts) {
         const placed = seatGradeParts(geometry, terrainGradeParts, ground);

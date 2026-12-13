@@ -7,6 +7,12 @@ export const license = {
   url: 'https://opendatacommons.org/licenses/pddl/1-0/',
 };
 
+export const usGovernmentPublicDomain = {
+  id: 'Public Domain U.S. Government',
+  name: 'Public Domain U.S. Government',
+  url: 'https://www.usa.gov/government-works',
+};
+
 export const sources = {
   'shoreline-and-islands': {
     title: 'SF Shoreline and Islands', dataset: 'txuc-3kzm', geometry: 'the_geom',
@@ -86,6 +92,15 @@ export const sources = {
     title: 'FEMA FIRM Flood Hazards (Coastal) - 2021 Update', dataset: 'jyce-e25k', geometry: 'the_geom',
     id: 'source_id', selectId: ':id as source_id', fields: ['fld_zone', 'static_bfe'],
   },
+  'zoning-districts': {
+    title: 'Zoning Map - Zoning Districts', dataset: '3i4a-hu95', geometry: 'the_geom', publisher: 'San Francisco Planning',
+    id: 'source_id', selectId: ':id as source_id', fields: ['zoning_sim', 'gen', 'districtna'], name: 'zoning_sim',
+  },
+  'height-bulk-districts': {
+    title: 'Zoning Map - Height and Bulk Districts', dataset: 'h9wh-cg3m', geometry: 'the_geom', publisher: 'San Francisco Planning',
+    id: 'source_id', selectId: ':id as source_id', fields: ['height', 'gen_hght'], name: 'height',
+    license: usGovernmentPublicDomain,
+  },
 };
 
 export const pageSize = 1000;
@@ -94,6 +109,8 @@ export function sourceRequest(key, { where, tiles = false } = {}) {
   const source = sources[key];
   if (!source) throw new Error(`Unknown source: ${key}`);
   const { title, dataset, geometry, pointColumns, id, selectId, fields, filter } = source;
+  const publisher = source.publisher ? `City and County of San Francisco, ${source.publisher} (DataSF)`
+    : 'City and County of San Francisco (DataSF)';
   const host = 'https://data.sf.gov';
   const tiledPoint = tiles && pointColumns;
   const requestUrl = new URL(`${host}/resource/${dataset}.${pointColumns && !tiles ? 'json' : 'geojson'}`);
@@ -104,11 +121,11 @@ export function sourceRequest(key, { where, tiles = false } = {}) {
   requestUrl.searchParams.set('$order', id);
   return {
     title,
-    publisher: 'City and County of San Francisco (DataSF)',
+    publisher,
     datasetUrl: `${host}/d/${dataset}`,
     licenseMetadataUrl: `${host}/api/views/${dataset}.json`,
     requestUrl: requestUrl.href,
-    license,
+    license: source.license ?? license,
   };
 }
 

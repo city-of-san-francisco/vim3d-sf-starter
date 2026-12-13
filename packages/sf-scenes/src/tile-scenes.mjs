@@ -4,6 +4,8 @@ import registrations, { districtTileType, neighborhoodTileType } from './tile-bu
 
 export const tileBuilders = new TileBuilders(registrations);
 const props = node => Object.fromEntries((node.props ?? []).map(({ name, value }) => [name, value]));
+// Context fetched past a cell's edge for a secondary input: street fronts for buildings, height districts under edge buildings.
+const auxiliaryMargins = { 'gen:buildings': { streets: 35 }, 'geo:height-headroom': { limits: 60 } };
 const isData = ({ type }) => type === 'source:datasf' || type === 'source:datasf-live';
 
 function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) {
@@ -70,8 +72,8 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }))],
     };
     const primary = props(data[0]), secondary = data[1] && props(data[1]);
-    const frontageMargin = secondary && subgraph.edges.some(({ src, dst }) =>
-      src.node === data[1].name && dst.port === 'streets' && nodes.get(dst.node).type === 'gen:buildings') ? 35 : undefined;
+    const frontageMargin = secondary ? Math.max(0, ...subgraph.edges.filter(({ src }) => src.node === data[1].name)
+      .map(({ dst }) => auxiliaryMargins[nodes.get(dst.node).type]?.[dst.port] ?? 0)) || undefined : undefined;
     data.forEach(node => datasets.add(props(node).dataset));
     const path = `stream-${id}`;
     return [
