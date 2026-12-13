@@ -1,0 +1,63 @@
+{
+  "name": "San Francisco — Valencia Street Corridor",
+  "graph": true,
+  "heightScale": 1,
+  "bbox": [
+    -122.4234,
+    37.7524,
+    -122.4192,
+    37.7656
+  ],
+  "origin": [
+    -122.4213,
+    37.759
+  ],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 10
+  },
+  "world": {
+    "timezone": "America/Los_Angeles",
+    "datetime": "2026-09-18T17:05:00-07:00"
+  },
+  "lighting": {
+    "sunIntensity": 2.1,
+    "skyIntensity": 1.1,
+    "viewTransform": "agx",
+    "ao": {
+      "radius": 7,
+      "strength": 0.5
+    }
+  },
+  "bakeDataOnLoad": true,
+  "cameras": {
+    "district": {
+      "name": "Valencia-Aerial",
+      "position": [
+        780,
+        1040,
+        310
+      ],
+      "target": [
+        0,
+        15,
+        0
+      ],
+      "fovy": 42
+    },
+    "scene-corridor": {
+      "name": "Valencia-Corridor",
+      "position": [
+        195,
+        150,
+        615
+      ],
+      "target": [
+        -23,
+        20,
+        -175
+      ],
+      "fovy": 41
+    }
+  }
+}

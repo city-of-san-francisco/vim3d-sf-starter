@@ -18,6 +18,7 @@
     "@fbp/evaluator": "2.2.0",
     "@fbp/spec": "2.2.0",
     "@sf-starter/bikeshare": "workspace:*",
+    "@sf-starter/corridor-health": "workspace:*",
     "@sf-starter/street-trees": "workspace:*",
     "@sf-starter/zoning": "workspace:*",
     "@vim3d/cli": "0.18.2",

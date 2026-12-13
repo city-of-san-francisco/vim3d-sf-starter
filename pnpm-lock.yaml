@@ -10,6 +10,8 @@ importers:
 
   packages/sf-bikeshare: {}
 
+  packages/sf-corridor-health: {}
+
   packages/sf-scenes:
     dependencies:
       '@constructive-io/command-palette':
@@ -24,6 +26,9 @@ importers:
       '@sf-starter/bikeshare':
         specifier: workspace:*
         version: link:../sf-bikeshare
+      '@sf-starter/corridor-health':
+        specifier: workspace:*
+        version: link:../sf-corridor-health
       '@sf-starter/street-trees':
         specifier: workspace:*
         version: link:../sf-street-trees

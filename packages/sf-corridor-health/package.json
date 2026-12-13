@@ -1,0 +1,9 @@
+{
+  "name": "@sf-starter/corridor-health",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DataSF inspection score and registered business corridor metrics.",
+  "exports": { ".": "./src/index.mjs" },
+  "scripts": { "test": "node --test" }
+}
