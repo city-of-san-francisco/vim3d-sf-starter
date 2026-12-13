@@ -26,6 +26,7 @@ test('the housing scene loads bounded snapshots and seats both marker types on r
           assert.equal(query.get('$select'), 'location,record_id,block,lot,status,proposed_units,existing_units');
           assert.match(query.get('$where'), /within_box\(location,37\.791,-122\.424,37\.76,-122\.393\)/);
           assert.match(query.get('$where'), /filed_date >= '2024-01-01T00:00:00'/);
+          assert.match(query.get('$where'), /permit_type IN \('1','2'\)/);
           assert.match(query.get('$where'), /proposed_units - coalesce\(existing_units,0\) >= 3/);
           assert.equal(query.get('$limit'), '160');
           assert.equal(query.get('$order'), '(proposed_units - coalesce(existing_units,0)) DESC,filed_date DESC,record_id');

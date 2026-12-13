@@ -117,7 +117,7 @@ The five views share one FBP scene graph: central SF, SoMa, the Mission around V
 
 | Marker | Meaning |
 | --- | --- |
-| Warm diamond column | [Building Permits](https://data.sf.gov/d/p4e4-a5a7) filed since 2024 with at least three proposed net new units. Gold = filed or approved; orange = issued; coral = complete. The scene queries up to 160 primary-address rows with the largest proposed net gains first and keeps the first row per known block and lot. Missing existing unit counts are treated as zero. |
+| Warm diamond column | [Building Permits](https://data.sf.gov/d/p4e4-a5a7) classified as new construction (including wood frame), filed since 2024, with at least three proposed net new units. Gold = filed or approved; orange = issued; coral = complete. The scene queries up to 160 primary-address rows with the largest proposed net gains first and keeps the first row per known block and lot. Missing existing unit counts are treated as zero for these construction types. Alteration and repair permits are excluded because they can repeat a project's unit count without adding homes. |
 | Cool hexagonal column | [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), up to 80 geocoded records with positive MOHCD affordable units. Blue = pre-construction; teal = construction, including rehabilitation; gray-blue = other or unknown. |
 
 Each layer uses a square-root scale based on its own unit measure. Markers sit on the mapped roof beneath the point or on the terrain where no footprint contains it. They are not building designs, physical heights, or a count of delivered housing. The layers can overlap and should not be added together.

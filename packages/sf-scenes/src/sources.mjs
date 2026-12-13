@@ -36,7 +36,7 @@ export const sources = {
   'housing-permits': {
     title: 'Building Permits filed on or after January 1, 2013', dataset: 'p4e4-a5a7', geometry: 'location',
     id: 'record_id', fields: ['block', 'lot', 'status', 'proposed_units', 'existing_units'],
-    filter: "primary_address_flag = 'Y' AND status IN ('filed','approved','issued','complete') AND proposed_units - coalesce(existing_units,0) >= 3",
+    filter: "permit_type IN ('1','2') AND primary_address_flag = 'Y' AND status IN ('filed','approved','issued','complete') AND proposed_units - coalesce(existing_units,0) >= 3",
     snapshot: { limit: 160, order: '(proposed_units - coalesce(existing_units,0)) DESC,filed_date DESC,record_id' },
   },
   'affordable-housing': {
