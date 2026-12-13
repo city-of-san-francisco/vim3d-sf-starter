@@ -36,6 +36,8 @@ pnpm scene downtown-zoning-transbay --bake-live
 pnpm render dist/downtown-zoning-transbay.vim3d --frames 0-0 --out dist/zoning-transbay-render
 ```
 
+`pnpm build` rebuilds every scene in `packages/sf-scenes/dist/` offline (terrain only), and an open viewer hot-reloads it. Run `pnpm scene <scene>` again after a build before testing in the viewer.
+
 ## How it is built
 
 - The zoning model lives in its own workspace package, [`@sf-starter/zoning`](../../../packages/sf-zoning/src/index.mjs): height and bulk label parsing (`40-X`, `50/85/550-TB`, `65-TI/240 Flex Zone-TI`), the LBCS palette, the viridis ramp, the height-district lookup and the roof headroom classes. It has no renderer dependencies.
