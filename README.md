@@ -90,6 +90,8 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 
 ### Civic Pulse: development and 311 in SoMa
 
+[![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
+
 ```sh
 pnpm scene civic-pulse
 pnpm run view dist/civic-pulse.vim3d
