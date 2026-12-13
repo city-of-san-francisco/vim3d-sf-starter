@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { BAY_WHEELS_SOURCE } from '@sf-starter/bikeshare';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { bayviewRisingTideName, buildBayviewRisingTide } from './bayview-rising-tide.mjs';
+import { buildEmbarcaderoFloodSim, embarcaderoFloodSimName } from './flood/embarcadero-sim.mjs';
 import { populateCharacters } from './characters/population.mjs';
 import { cityDriveBbox, cityDriveName, cityDriveOrigin, cityDriveRoute } from './city-drive-config.mjs';
 import { createDemLoader } from './dem.mjs';
@@ -12,6 +13,7 @@ import { exploreName } from './explore/scenes.mjs';
 import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
+import { housingVista } from './permits/vista.mjs';
 import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { sourceRequest } from './sources.mjs';
@@ -27,6 +29,7 @@ const standaloneScenes = {
 
 export async function sceneEntries() {
   const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}], [bayviewRisingTideName, {}],
+    [embarcaderoFloodSimName, {}],
     ...Object.entries(standaloneScenes).map(([name, scene]) => [name, { standalone: true, ...scene }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
@@ -43,6 +46,7 @@ export async function sceneEntries() {
 export async function buildScene(name, entry, options = {}) {
   if (!entry) throw new Error(`Unknown scene: ${name}`);
   if (name === bayviewRisingTideName) return buildBayviewRisingTide(options);
+  if (name === embarcaderoFloodSimName) return buildEmbarcaderoFloodSim(options);
   if (entry.standalone) {
     const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
     return options.style === 'ps2'
@@ -167,7 +171,8 @@ export async function buildScene(name, entry, options = {}) {
   // Karl the Fog over the district's terrain, or over flat ground when it is built offline.
   const karl = config.karl && { ...config.karl, ...config.sceneKarl?.[target] };
   const fog = karl ? karlLayer({ world, karl, grid: vectorTerrain?.grid, bounds: [w, s, e, n] }) : [];
-  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog]);
+  const vista = config.housingVista ? await housingVista(config, camera, terrain, fetchTile) : [];
+  const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog, ...vista]);
   // The golden-hour sky: a picture of the atmosphere at this moment, written beside the scene.
   let lighting = { ...preset?.lighting, ...config.lighting, ...config.sceneLighting?.[target] };
   if (lighting.environment?.mode === 'atmosphere') {

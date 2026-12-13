@@ -1,0 +1,218 @@
+vim3d 2
+# San Francisco Data | Embarcadero & Ferry Building 3D Flood and Sea-Level Rise Simulation
+# Driven by Vim3D Spec 2 channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat).
+# Elevations are in metres above Mean Sea Level (MSL) on Terrarium DEM terrain.
+# NOAA Station 9414290 MHHW = +0.95 m MSL; illustrative scenario sweep, not a live forecast.
+world origin 37.794479718 -122.394747579 0
+world timezone America/Los_Angeles
+world datetime 2026-08-18T16:45:00-07:00
+world sky on
+world sun on
+world sky lighting off
+world sky intensity 1.05
+world sun intensity 1.45
+view transform agx
+
+# Primary surge clock in metres above MSL over 10 s (300 frames at 30 fps):
+#   0.00 s (f=0)   -> 0.95 m MSL (Baseline MHHW, waterfront dry)
+#   3.33 s (f=100) -> 2.60 m MSL (King Tide + 24" SLR, seawall overtopped)
+#   6.67 s (f=200) -> 3.70 m MSL (66" SLR + 100-Yr Storm, Embarcadero & bay-fill flooded)
+#  10.00 s (f=300) -> 4.60 m MSL (Extreme Surge, deep downtown inundation)
+node /ch/surge-curve ch:ramp
+set stops [{"pos":0,"value":0.95,"interp":"linear"},{"pos":0.333333,"value":2.60,"interp":"linear"},{"pos":0.666667,"value":3.70,"interp":"linear"},{"pos":1,"value":4.60,"interp":"linear"}]
+add channel
+name surge
+expr /ch/surge/value "chramp('/ch/surge-curve', fit($T, 0, 10, 0, 1))"
+range /ch/surge/value 0.95 4.80
+
+# Storm-swell oscillation that amplifies as surge climbs above seawall crest (2.5 m MSL).
+add channel
+name wave
+expr /ch/wave/value "(0.05 + 0.14 * smoothstep(2.0, 4.2, ch('/ch/surge'))) * sin($T * $TAU * 0.45) + 0.03 * noise($T * 1.4, 7)"
+
+# Live bay water surface elevation (MSL).
+add channel
+name water-msl
+expr /ch/water-msl/value "ch('/ch/surge') + ch('/ch/wave')"
+
+# Normalized surge progress [0..1] for depth color ramps and telemetry.
+add channel
+name surge-norm
+expr /ch/surge-norm/value "fit(ch('/ch/surge'), 0.95, 4.60, 0, 1)"
+
+# Lagged inland seepage response (ch:lag) and spring-damped harbor buoy heave (ch:spring).
+node /ch/surge-lag ch:lag
+set lagUp 0.65
+set lagDown 0.9
+connect /ch/surge/value /ch/surge-lag/value
+
+node /ch/buoy-heave ch:spring
+set stiffness 28
+set damping 4.5
+set mass 1.0
+connect /ch/water-msl/value /ch/buoy-heave/value
+
+# Water depth color ramps: crisp SF Bay blue -> luminous shallow turquoise -> deep storm indigo.
+node /ch/depth-red ch:ramp
+set stops [{"pos":0,"value":0.03,"interp":"smooth"},{"pos":0.42,"value":0.03,"interp":"smooth"},{"pos":0.75,"value":0.02,"interp":"smooth"},{"pos":1,"value":0.015,"interp":"smooth"}]
+node /ch/depth-green ch:ramp
+set stops [{"pos":0,"value":0.24,"interp":"smooth"},{"pos":0.42,"value":0.54,"interp":"smooth"},{"pos":0.75,"value":0.30,"interp":"smooth"},{"pos":1,"value":0.16,"interp":"smooth"}]
+node /ch/depth-blue ch:ramp
+set stops [{"pos":0,"value":0.48,"interp":"smooth"},{"pos":0.42,"value":0.62,"interp":"smooth"},{"pos":0.75,"value":0.56,"interp":"smooth"},{"pos":1,"value":0.42,"interp":"smooth"}]
+
+# Seawall breach status color ramp: safe emerald -> caution amber -> breach crimson.
+node /ch/seawall-red ch:ramp
+set stops [{"pos":0,"value":0.10,"interp":"smooth"},{"pos":0.42,"value":0.95,"interp":"smooth"},{"pos":0.72,"value":0.92,"interp":"smooth"},{"pos":1,"value":0.88,"interp":"smooth"}]
+node /ch/seawall-green ch:ramp
+set stops [{"pos":0,"value":0.68,"interp":"smooth"},{"pos":0.42,"value":0.62,"interp":"smooth"},{"pos":0.72,"value":0.16,"interp":"smooth"},{"pos":1,"value":0.08,"interp":"smooth"}]
+node /ch/seawall-blue ch:ramp
+set stops [{"pos":0,"value":0.42,"interp":"smooth"},{"pos":0.42,"value":0.08,"interp":"smooth"},{"pos":0.72,"value":0.10,"interp":"smooth"},{"pos":1,"value":0.10,"interp":"smooth"}]
+
+# Deep-bay sub-surface base keeps deep channel rich navy when upper surge sheet turns translucent.
+add cube
+name water-deep
+position -560 -0.25 -530
+scale 104 0.05 106
+diffuse 0.02 0.11 0.24 0.96
+ambient 0.01 0.06 0.14 1
+roughness 0.55
+
+# Main animated rising bay & storm-surge surface on the bay side (east of the Embarcadero seawall).
+# Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; rotated -52 deg to align with the seawall.
+add cube
+name water-surge
+position 25 0.45 -611
+rotate -52 0 1 0
+scale 78 0.05 26
+diffuse 0.04 0.22 0.44 0.88
+ambient 0.02 0.14 0.28 1
+roughness 0.38
+specular 0.24 0.26 0.28 1
+ior 1.33
+expr /obj/water-surge/ty "ch('/ch/water-msl') - 0.5"
+expr /obj/water-surge/diffr "chramp('/ch/depth-red', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
+
+# Lagged inland seepage & overtopping sheet on the city side (west of the Embarcadero seawall),
+# bounded strictly inside the modeled terrain grid and driven by ch:lag (/ch/surge-lag).
+add cube
+name water-seepage
+position -180 0.45 -451
+rotate -52 0 1 0
+scale 78 0.05 36
+diffuse 0.06 0.48 0.58 0.0
+ambient 0.04 0.34 0.42 1
+roughness 0.42
+specular 0.20 0.22 0.24 1
+ior 1.33
+expr /obj/water-seepage/ty "ch('/ch/surge-lag') - 0.5"
+expr /obj/water-seepage/diffr "chramp('/ch/depth-red', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffg "chramp('/ch/depth-green', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffb "chramp('/ch/depth-blue', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffa "0.62 * smoothstep(2.1, 3.1, ch('/ch/surge-lag'))"
+
+define box ID X Y Z SX SY SZ R G B
+add cube
+name $ID
+position $X $Y $Z
+scale $SX $SY $SZ
+diffuse $R $G $B 1
+ambient $R $G $B 1
+end
+
+# Embarcadero Seawall status ribbon segments (Pier 3 -> Ferry Plaza -> Pier 14).
+define seawall ID X Y Z RY LEN CREST
+add cube
+name $ID
+position $X $Y $Z
+rotate $RY 0 1 0
+scale $LEN 0.16 0.42
+diffuse 0.10 0.68 0.42 1
+ambient 0.06 0.35 0.22 1
+expr /obj/$ID/diffr "chramp('/ch/seawall-red', ch('/ch/surge-norm'))"
+expr /obj/$ID/diffg "chramp('/ch/seawall-green', ch('/ch/surge-norm'))"
+expr /obj/$ID/diffb "chramp('/ch/seawall-blue', ch('/ch/surge-norm'))"
+expr /obj/$ID/emisr "1.4 * smoothstep($CREST, $CREST + 0.4, ch('/ch/surge'))"
+expr /obj/$ID/emisg "0.28 * smoothstep($CREST, $CREST + 0.4, ch('/ch/surge')) * (1 - smoothstep($CREST + 0.9, $CREST + 1.3, ch('/ch/surge')))"
+end
+
+seawall seawall-north -118 2.9 -372 -52 20 2.47
+seawall seawall-south 152 2.9 -20 -53 22 2.83
+
+# Tide-gauge towers along Embarcadero (Pier 1, Ferry Plaza, Pier 14) with ref-tracked waterline collars.
+define gauge ID X Z THRESH1 THRESH2
+box $ID-post $X 0 $Z 0.24 1.35 0.24 0.14 0.18 0.20
+box $ID-band2 $X 2.6 $Z 0.30 0.06 0.30 0.95 0.68 0.14
+box $ID-band3 $X 3.7 $Z 0.30 0.06 0.30 0.92 0.20 0.14
+box $ID-waterline $X 0.95 $Z 0.68 0.08 0.68 0.72 0.98 0.95
+ref water-surge ty $ID-waterline ty 1 1 0.5
+add sphere 2.6
+name $ID-beacon
+position $X 14.5 $Z
+diffuse 0.22 0.05 0.03 1
+expr /obj/$ID-beacon/emisr "2.4 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge'))"
+expr /obj/$ID-beacon/emisg "0.65 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge')) * (1 - smoothstep($THRESH2, $THRESH2 + 0.35, ch('/ch/surge')))"
+add light
+name $ID-warning
+position $X 18.5 $Z
+light point
+light range 65
+diffuse 1 0.32 0.08 1
+expr /obj/$ID-warning/intensity "1800 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge'))"
+end
+
+gauge pier1 -2 -268 2.45 3.55
+gauge ferry 72 -62 2.55 3.65
+gauge pier14 318 62 2.80 3.75
+
+# Spring-damped harbor tide buoy bobbing in the Bay off the Ferry Building.
+add null
+name ferry-buoy
+position 255 0.95 -215
+expr /obj/ferry-buoy/ty "ch('/ch/buoy-heave')"
+expr /obj/ferry-buoy/rx "6 * (0.3 + 0.7 * ch('/ch/surge-norm')) * sin($T * $TAU * 0.55)"
+expr /obj/ferry-buoy/rz "5 * (0.3 + 0.7 * ch('/ch/surge-norm')) * cos($T * $TAU * 0.42)"
+
+box buoy-hull -2.5 -1.2 -2.5 0.50 0.28 0.50 0.88 0.24 0.14
+box buoy-mast -0.5 1.6 -0.5 0.10 0.55 0.10 0.92 0.92 0.90
+add sphere 1.4
+name buoy-lamp
+position 0 7.6 0
+diffuse 0.22 0.18 0.05 1
+expr /obj/buoy-lamp/emisr "1.8 * (0.2 + 0.8 * pow(0.5 + 0.5 * sin($T * $TAU * 0.8), 4))"
+expr /obj/buoy-lamp/emisg "1.4 * (0.2 + 0.8 * pow(0.5 + 0.5 * sin($T * $TAU * 0.8), 4))"
+parent /obj/buoy-hull /obj/ferry-buoy
+parent /obj/buoy-mast /obj/ferry-buoy
+parent /obj/buoy-lamp /obj/ferry-buoy
+
+# Showcase cameras: aerial overview, Ferry Plaza close-up, and animated seawall chase.
+s Cam0
+name overview
+position 395 165 -340
+camera lookat -15 24 5
+fovy 40
+znear 0.8
+zfar 3200
+
+add camera
+name ferry-plaza
+position 235 66 -260
+camera lookat 32 14 -32
+fovy 46
+znear 0.5
+zfar 2400
+
+add camera
+name seawall-chase
+position 260 54 -250
+fovy 44
+znear 0.5
+zfar 2400
+expr /obj/seawall-chase/tx "260 - 110 * ch('/ch/surge-norm')"
+expr /obj/seawall-chase/tz "-250 + 230 * ch('/ch/surge-norm')"
+ref ferry-waterline ty seawall-chase ty 1 1 48
+lookat seawall-chase ferry-waterline
+
+view camera overview

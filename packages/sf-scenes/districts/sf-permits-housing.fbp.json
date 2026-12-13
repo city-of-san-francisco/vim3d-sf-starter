@@ -1,0 +1,37 @@
+{
+  "name": "sf-permits-housing",
+  "context": "sf-map",
+  "nodes": [
+    {"name":"ground","type":"geo:ground","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]},{"name":"groundColor","value":"#404854"}]},
+    {"name":"footprints","type":"source:datasf","props":[{"name":"dataset","value":"building-footprints"},{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]}]},
+    {"name":"buildings","type":"geo:buildings","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]},{"name":"heightScale","value":1},{"name":"options","value":{"kind":"buildings","color":"#929eaf","fallbackHeightM":12}}]},
+    {"name":"centerlines","type":"source:datasf","props":[{"name":"dataset","value":"street-centerlines"},{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]}]},
+    {"name":"streets","type":"geo:roads","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]},{"name":"options","value":{"kind":"streets","ribbons":true,"color":"#303744","widthM":11}}]},
+    {"name":"permit-rows","type":"source:datasf","props":[{"name":"dataset","value":"housing-permits"},{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"where","value":"filed_date >= '2024-01-01T00:00:00'"}]},
+    {"name":"permits","type":"geo:permit-columns","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]}]},
+    {"name":"housing-rows","type":"source:datasf","props":[{"name":"dataset","value":"affordable-housing"},{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]}]},
+    {"name":"housing","type":"geo:affordable-columns","props":[{"name":"bbox","value":[-122.424,37.76,-122.393,37.791]},{"name":"origin","value":[-122.4085,37.7755]}]},
+    {"name":"district","type":"scene:compose","props":[]},
+    {"name":"scene-soma","type":"scene:compose","props":[]},
+    {"name":"scene-mission","type":"scene:compose","props":[]},
+    {"name":"scene-hero","type":"scene:compose","props":[]},
+    {"name":"scene-waterfront","type":"scene:compose","props":[]}
+  ],
+  "edges": [
+    {"src":{"node":"footprints","port":"dataset"},"dst":{"node":"buildings","port":"dataset"}},
+    {"src":{"node":"centerlines","port":"dataset"},"dst":{"node":"streets","port":"dataset"}},
+    {"src":{"node":"permit-rows","port":"dataset"},"dst":{"node":"permits","port":"dataset"}},
+    {"src":{"node":"housing-rows","port":"dataset"},"dst":{"node":"housing","port":"dataset"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"permits","port":"buildings"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"housing","port":"buildings"}},
+    {"src":{"node":"ground","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"buildings","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"streets","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"permits","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"housing","port":"layer"},"dst":{"node":"district","port":"layers"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-soma","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-mission","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-hero","port":"base"}},
+    {"src":{"node":"district","port":"layers"},"dst":{"node":"scene-waterfront","port":"base"}}
+  ]
+}

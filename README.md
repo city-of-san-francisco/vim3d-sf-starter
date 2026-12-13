@@ -71,6 +71,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
 | `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
+| `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission`, `sf-permits-housing-hero`, `sf-permits-housing-waterfront` | Housing permits and the affordable housing pipeline above real footprints and terrain, with five views from the Mission to downtown |
 | `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
 | `corridor-health`, `corridor-health-corridor` | Aerial and low-oblique views of Valencia Street: historical food inspections and registered business activity over real buildings and terrain |
 | `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
@@ -159,6 +160,21 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 | Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
 | Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
 
+### Housing permits and the affordable housing pipeline
+
+```sh
+pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission sf-permits-housing-hero sf-permits-housing-waterfront
+pnpm run view dist/sf-permits-housing.vim3d
+```
+
+The five views share one FBP scene graph: central SF, SoMa, the Mission around Valencia and 16th, the downtown skyline from SoMa, and the corridor toward Mission Bay. The PS2 gradient backdrop sits behind a coarse elevation apron around the detailed district terrain. Build a fresh scene to fetch current DataSF records and elevation; the viewer does not poll. Use `--offline` to compile without fetching data.
+
+| Marker | Meaning |
+| --- | --- |
+| Warm diamond column | [Building Permits](https://data.sf.gov/d/p4e4-a5a7) classified as new construction (including wood frame), filed since 2024, with at least three proposed net new units. Gold = filed or approved; orange = issued; coral = complete. The scene queries up to 160 primary-address rows with the largest proposed net gains first and keeps the first row per known block and lot. Missing existing unit counts are treated as zero for these construction types. Alteration and repair permits are excluded because they can repeat a project's unit count without adding homes. |
+| Cool hexagonal column | [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), up to 80 geocoded records with positive MOHCD affordable units. Blue = pre-construction; teal = construction, including rehabilitation; gray-blue = other or unknown. |
+
+Each layer uses a square-root scale based on its own unit measure. Markers sit on the mapped roof beneath the point or on the terrain where no footprint contains it. They are not building designs, physical heights, or a count of delivered housing. The layers can overlap and should not be added together.
 ### SF Public Safety Pulse
 
 ```sh

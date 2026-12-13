@@ -23,8 +23,8 @@ export function ps2Matte(mesh) {
 }
 
 export function sunsetSky(point, yawDeg, { depth = 280, width = 1000,
+  bottom = -55, band = 26,
   colors = ['#f8bc7f', '#f09c6a', '#e77c66', '#ce6071', '#a64c73', '#774271'] } = {}) {
-  const bottom = -55, band = 26;
   const positions = [];
   const rgb = [];
   const indices = [];
