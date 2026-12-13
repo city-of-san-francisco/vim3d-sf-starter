@@ -53,7 +53,7 @@ pnpm scene twin-peaks
 pnpm render dist/twin-peaks.vim3d --frames 0-0 --out dist/twin-peaks-render
 ```
 
-Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for live DataSF layers: `source:tiles` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Building a live scene does not fetch DataSF data. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
+Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for streamed DataSF layers: `source:tiles` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Recipes that bake DataSF layers instead fetch during `pnpm scene`. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
 
 | Scene or group | What it demonstrates |
 | --- | --- |
@@ -63,6 +63,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `twin-peaks`, `golden-gate-park` | Terrain and optional edits; park/roads/trees/water/footprints overlays in the park |
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
+| `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
@@ -86,6 +87,23 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `vehicle-lineup-robotaxis` | Waymo I-Pace, Zoox-style shuttle, and Cruise-style electric hatchback with three faceted sensor rigs |
 | `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
 | `vehicle-lineup-delorean-front`, `vehicle-lineup-delorean-side`, `vehicle-lineup-delorean-rear` | DMC-12 design views with stainless-steel tones, gullwing door seams, turbine wheels, and rear louvers |
+
+### Civic Pulse: development and 311 in SoMa
+
+```sh
+pnpm scene civic-pulse
+pnpm run view dist/civic-pulse.vim3d
+```
+
+The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: `-122.413, 37.777, -122.393, 37.791`). It fetches a fresh snapshot **each time you build**; the viewer does not poll. Rebuild to refresh the data, or use `--offline` for just the base ground without network requests.
+
+| What you see | Source and meaning |
+| --- | --- |
+| Tall colored hexagonal columns | [DataSF Development Pipeline](https://data.sf.gov/d/6jgi-cpb4) (CC0, quarterly). Up to 80 geocoded projects with positive proposed housing units, largest first. Violet = filed, pink = approved, orange = building permit issued, yellow = construction, pale gray = other or unknown. Column height scales with the square root of proposed units; it does **not** represent a building's physical height or zoning limit. |
+| Short cyan diamonds | [DataSF 311 Cases](https://data.sf.gov/d/vw6y-z8j6) (PDDL). Up to 60 of the latest geocoded service requests by report time in this window, regardless of whether they are open or closed. The dataset is published daily; markers do not show requests as they happen. |
+| Gray buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) (PDDL). Footprints use reported heights where available and 12 m otherwise; streets use active centerlines. Ground elevation comes from [Terrarium](ATTRIBUTION.md). |
+
+The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
 
 ### Bay Bridge Cable-Light Wave
 

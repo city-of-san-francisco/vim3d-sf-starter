@@ -159,7 +159,7 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
       if (!mesh) return [];
       const { center, geometry, name, foundation, terrainAnchor, terrainSolidAnchor, terrainMinElevationM,
         terrainSolidParts, terrainGradeParts, terrainVertexGrade, terrainLedge, terrainTopM, terrainDrawing,
-        projectTerrain, terrainEnvelope, absoluteElevationM, geometryElevationM, floodDepthSpec } = mesh;
+        projectTerrain, terrainEnvelope, absoluteElevationM, geometryElevationM, floodDepthSpec, terrainRoofs } = mesh;
       if (name === groundMeshName) return { ...mesh, geometry: terrainGeometry(ground) };
       if (floodDepthSpec) {
         return buildDepthBandedFloodMeshes(mesh, { datumM, ground, shoreline, exaggeration });
@@ -170,6 +170,14 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
       }
       if (terrainDrawing) return projectRibbon(mesh, terrainDrawing, ground);
       if (terrainAnchor) return shift(mesh, terrainPlazaShift(ground, terrainAnchor));
+      if (terrainRoofs) {
+        const roof = Math.max(...terrainRoofs.map(({ foundation, top }) => {
+          const height = foundations.has(foundation) ? foundations.get(foundation)
+            : seatFoundation(ground, foundation).height;
+          return height === null ? top : height + (top - foundation.base);
+        }));
+        return { ...mesh, geometry: { ...geometry, base: roof } };
+      }
       if (terrainSolidAnchor) {
         const sampled = ground.sampleHeight(...terrainSolidAnchor) ?? 0;
         if (terrainMinElevationM !== undefined) {

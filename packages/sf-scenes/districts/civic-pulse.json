@@ -1,0 +1,17 @@
+{
+  "name": "San Francisco — Civic Pulse",
+  "graph": true,
+  "bbox": [-122.413, 37.777, -122.393, 37.791],
+  "origin": [-122.403, 37.784],
+  "terrain": { "zoom": 15, "spacingM": 12 },
+  "world": { "timezone": "America/Los_Angeles" },
+  "look": "ps2",
+  "ps2Haze": false,
+  "bakeDataOnLoad": true,
+  "groundColor": "#606965",
+  "heightScale": 1,
+  "ps2Population": { "maxCharacters": 0 },
+  "cameras": {
+    "district": { "name": "SoMa-Overview", "position": [430, 1260, 1080], "target": [0, 0, 0], "fovy": 47 }
+  }
+}
