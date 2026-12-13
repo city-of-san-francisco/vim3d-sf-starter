@@ -18,9 +18,11 @@ view transform agx
 #   3.33 s (f=100) -> 2.60 m MSL (King Tide + 24" SLR, seawall overtopped)
 #   6.67 s (f=200) -> 3.70 m MSL (66" SLR + 100-Yr Storm, Embarcadero & bay-fill flooded)
 #  10.00 s (f=300) -> 4.60 m MSL (Extreme Surge, deep downtown inundation)
+node /ch/surge-curve ch:ramp
+set stops [{"pos":0,"value":0.95,"interp":"linear"},{"pos":0.333333,"value":2.60,"interp":"linear"},{"pos":0.666667,"value":3.70,"interp":"linear"},{"pos":1,"value":4.60,"interp":"linear"}]
 add channel
 name surge
-expr /ch/surge/value "fit($T, 0, 10, 0.95, 4.60)"
+expr /ch/surge/value "chramp('/ch/surge-curve', fit($T, 0, 10, 0, 1))"
 range /ch/surge/value 0.95 4.80
 
 # Storm-swell oscillation that amplifies as surge climbs above seawall crest (2.5 m MSL).

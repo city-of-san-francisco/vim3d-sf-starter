@@ -79,11 +79,11 @@ test('Embarcadero flood sim drives surge, lag, spring buoy, depth color ramps, s
 
   const obj = (snap, id) => snap.objects.find(({ path }) => path === `/obj/${id}`);
 
-  // Primary surge elevation progresses cleanly from Baseline MHHW (0.95 m) to Extreme Surge (4.60 m).
+  // Primary surge elevation hits authored scenario milestones at frames 0, 100, 200, and 300.
   assert.ok(Math.abs(f0.channels['/ch/surge/value'] - 0.95) < 1e-6);
-  assert.ok(f100.channels['/ch/surge/value'] > 2.1 && f100.channels['/ch/surge/value'] < 2.25);
-  assert.ok(f200.channels['/ch/surge/value'] > 3.3 && f200.channels['/ch/surge/value'] < 3.45);
-  assert.ok(Math.abs(f300.channels['/ch/surge/value'] - 4.6) < 1e-6);
+  assert.ok(Math.abs(f100.channels['/ch/surge/value'] - 2.60) < 0.01);
+  assert.ok(Math.abs(f200.channels['/ch/surge/value'] - 3.70) < 0.01);
+  assert.ok(Math.abs(f300.channels['/ch/surge/value'] - 4.60) < 1e-6);
 
   // Lagged seepage trails the rising surge during ascent, and spring buoy follows live water-msl.
   assert.ok(f200.channels['/ch/surge-lag/value'] < f200.channels['/ch/surge/value']);
@@ -102,7 +102,11 @@ test('Embarcadero flood sim drives surge, lag, spring buoy, depth color ramps, s
   assert.ok(seawall0.material.diffuse[1] > seawall0.material.diffuse[0]);
   assert.ok(seawall300.material.diffuse[0] > seawall300.material.diffuse[1]);
 
-  // Tide-gauge warning lights stay dark at baseline and fire at peak surge; waterline collars follow water-surge.
+  // Tide-gauge warning lights stay dark at baseline, trigger in staged crest order (pier1/ferry by f=100, pier14 by f=200), and peak at f=300.
+  assert.ok(obj(f100, 'pier1-warning').light.intensity > 0);
+  assert.ok(obj(f100, 'ferry-warning').light.intensity > 0);
+  assert.equal(obj(f100, 'pier14-warning').light.intensity, 0);
+  assert.ok(obj(f200, 'pier14-warning').light.intensity > 0);
   for (const station of ['pier1', 'ferry', 'pier14']) {
     assert.equal(obj(f0, `${station}-warning`).light.intensity, 0);
     assert.equal(obj(f300, `${station}-warning`).light.intensity, 1800);
