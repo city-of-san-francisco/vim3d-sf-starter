@@ -81,9 +81,9 @@ roughness 0.55
 # Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; rotated -52 deg to align with the seawall.
 add cube
 name water-surge
-position 329 0.45 -1254
+position 25 0.45 -611
 rotate -52 0 1 0
-scale 180 0.05 90
+scale 78 0.05 26
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
@@ -96,12 +96,12 @@ expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
 
 # Lagged inland seepage & overtopping sheet on the city side (west of the Embarcadero seawall),
-# driven by ch:lag (/ch/surge-lag) so bay surge rises before inland streets and blocks flood.
+# bounded strictly inside the modeled terrain grid and driven by ch:lag (/ch/surge-lag).
 add cube
 name water-seepage
-position -380 0.45 -700
+position -180 0.45 -451
 rotate -52 0 1 0
-scale 180 0.05 90
+scale 78 0.05 36
 diffuse 0.06 0.48 0.58 0.0
 ambient 0.04 0.34 0.42 1
 roughness 0.42
