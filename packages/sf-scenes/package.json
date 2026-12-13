@@ -17,6 +17,7 @@
     "@constructive-io/command-palette": "^0.7.7",
     "@fbp/evaluator": "2.2.0",
     "@fbp/spec": "2.2.0",
+    "@sf-starter/corridor-health": "workspace:*",
     "@sf-starter/street-trees": "workspace:*",
     "@sf-starter/zoning": "workspace:*",
     "@vim3d/cli": "0.18.2",
