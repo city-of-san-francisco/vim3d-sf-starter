@@ -48,10 +48,9 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }
       const names = new Set();
       collect(node, names);
-      const sourcesForLayer = [...names].map(name => nodes.get(name)).filter(isData);
-      sourcesForLayer.forEach(node => datasets.add(props(node).dataset));
-      const data = sourcesForLayer.filter(node => !sources[props(node).dataset].snapshot);
-      if (!data.length) continue;
+      const data = [...names].map(name => nodes.get(name)).filter(isData);
+      data.forEach(node => datasets.add(props(node).dataset));
+      if (!data.length || data.some(node => sources[props(node).dataset].snapshot)) continue;
       if (data.length > 2) throw new Error(`Tile layer ${node} needs more than two DataSF sources`);
       const key = JSON.stringify(data.map(({ name }) => name));
       const group = groups.get(key) ?? { id: node, data, names: new Set(), roots: [] };

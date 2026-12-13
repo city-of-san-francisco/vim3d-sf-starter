@@ -96,13 +96,20 @@ const layerBuilders = {
     'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover, 'geo:tree-wells': buildTreeWells,
     'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
     'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
-    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
     render({ dataset, streets }, settings) {
       if (!dataset) throw new Error(`${type} requires a dataset input`);
       return { meshes: build(dataset, { ...mapFrame(settings), origin: settings.origin }, settings.options ?? {}, streets),
         sources: [dataset.id, ...(streets ? [streets.id] : [])] };
+    },
+  }])),
+  ...Object.fromEntries(Object.entries({
+    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
+  }).map(([type, build]) => [type, {
+    inputs: [datasetPort, input('buildings', 'map-layer')],
+    render({ dataset, buildings }, settings) {
+      return { meshes: build(dataset, mapFrame(settings), buildings), sources: [dataset.id] };
     },
   }])),
   'gen:buildings': {

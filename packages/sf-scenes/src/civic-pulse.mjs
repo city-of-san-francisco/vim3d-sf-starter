@@ -1,4 +1,6 @@
+import { scanline } from './geometry.mjs';
 import { eventMeshName } from './mesh-names.mjs';
+import { geometryBounds } from './meshes.mjs';
 
 const pipelineColors = new Map([
   ['PL Filed', '#b977f4'],
@@ -9,7 +11,12 @@ const pipelineColors = new Map([
   ['Construction', '#f2df45'],
 ]);
 
-function markers({ features, source }, { projection }, prefix, dimensions) {
+function markers({ features, source }, { projection }, buildings, prefix, dimensions) {
+  const roofs = buildings.meshes.flatMap(({ geometry, foundation }) => {
+    if (!foundation) return [];
+    const { min, max } = geometryBounds(geometry);
+    return [{ min, max, foundation, top: max[1] }];
+  });
   return features.flatMap(({ geometry, properties }) => {
     const coords = geometry?.coordinates;
     const id = properties?.[source.id];
@@ -19,21 +26,28 @@ function markers({ features, source }, { projection }, prefix, dimensions) {
     if (!style) return [];
     const { radius, sides, height, color, emission } = style;
     const [x, z] = projection.scene(projection.eastNorth(coords));
+    const terrainRoofs = roofs.flatMap(({ min, max, foundation, top }) => (
+      x >= min[0] && x <= max[0] && z >= min[2] && z <= max[2]
+        && scanline(foundation.rings, z).some(([west, east]) => x >= west && x <= east)
+        ? [{ foundation, top }] : []
+    ));
+    const base = terrainRoofs.length ? Math.max(...terrainRoofs.map(({ top }) => top)) : 0;
     const footprint = Array.from({ length: sides }, (_, i) => {
       const angle = i * Math.PI * 2 / sides;
       return [x + radius * Math.cos(angle), z - radius * Math.sin(angle)];
     });
     return [{
       name: eventMeshName(prefix, String(id).replace(/^row-/, '')),
-      geometry: { primitive: 'extrude', footprint, height, base: 0 },
-      center: [x, z], centerY: height / 2, terrainSolidAnchor: [x, z],
+      geometry: { primitive: 'extrude', footprint, height, base },
+      center: [x, z], centerY: base + height / 2,
+      ...(terrainRoofs.length ? { terrainRoofs } : { terrainSolidAnchor: [x, z] }),
       color, emission: { strength: emission },
     }];
   });
 }
 
-export function buildPipelineColumns(dataset, frame) {
-  return markers(dataset, frame, 'pipeline', ({ proposed_units, current_status }) => {
+export function buildPipelineColumns(dataset, frame, buildings) {
+  return markers(dataset, frame, buildings, 'pipeline', ({ proposed_units, current_status }) => {
     const units = Number(proposed_units);
     if (!Number.isFinite(units) || units <= 0) return;
     return { radius: 10, sides: 6, height: 24 + 4 * Math.sqrt(units),
@@ -41,8 +55,8 @@ export function buildPipelineColumns(dataset, frame) {
   });
 }
 
-export function build311Markers(dataset, frame) {
-  return markers(dataset, frame, '311', () => ({
+export function build311Markers(dataset, frame, buildings) {
+  return markers(dataset, frame, buildings, '311', () => ({
     radius: 5, sides: 4, height: 20, color: '#20ddff', emission: 0.55,
   }));
 }

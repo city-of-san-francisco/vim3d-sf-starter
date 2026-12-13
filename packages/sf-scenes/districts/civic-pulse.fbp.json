@@ -78,8 +78,10 @@
     { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "streets", "port": "dataset" } },
     { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "data-pipeline", "port": "dataset" }, "dst": { "node": "pipeline", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "pipeline", "port": "buildings" } },
     { "src": { "node": "pipeline", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "data-311", "port": "dataset" }, "dst": { "node": "pulse", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "pulse", "port": "buildings" } },
     { "src": { "node": "pulse", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
   ]
 }

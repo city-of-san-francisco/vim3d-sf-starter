@@ -34,20 +34,20 @@ test('civic snapshots use one scoped GeoJSON query per feed with a stable sort a
 test('civic-pulse builds terrain, real-footprint extrudes and two distinguishable civic layers', async () => {
   const name = 'civic-pulse';
   const entry = (await sceneEntries()).get(name);
-  const coords = [[-122.401, 37.784], [-122.4, 37.784], [-122.4, 37.785],
-    [-122.401, 37.785], [-122.401, 37.784]];
+  const coords = [[-122.4025, 37.7835], [-122.4015, 37.7835], [-122.4015, 37.7845],
+    [-122.4025, 37.7845], [-122.4025, 37.7835]];
   const text = await buildScene(name, entry, {
-    fetchTile: async () => new Response(terrariumTile(() => 31)),
+    fetchTile: async () => new Response(terrariumTile(col => 31 + col / 4)),
     fetchPage: async url => {
       switch (url.pathname) {
         case '/resource/6jgi-cpb4.geojson':
-          return collection([project('first', '100', 'Construction'), project('second', '25', 'PL Filed'),
+          return collection([project('first', '100', 'Construction'), project('second', '25', 'PL Filed', [-122.400, 37.784]),
             project('invalid', null, 'PL Filed'), project('unlocated', 50, 'PL Filed', null)]);
         case '/resource/vw6y-z8j6.geojson':
           return collection([point([-122.402, 37.784], { service_request_id: '701' })]);
         case '/resource/ynuv-fyni.geojson':
           return collection([{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] },
-            properties: { sf16_bldgid: 'synthetic', hgt_median_m: '19' } }]);
+            properties: { sf16_bldgid: 'synthetic', hgt_median_m: '80' } }]);
         case '/resource/3psu-pn9h.geojson':
           return collection([]);
         default:
@@ -57,10 +57,16 @@ test('civic-pulse builds terrain, real-footprint extrudes and two distinguishabl
   });
   checkScene(name, text);
   assert.match(text, /node \/geo\/district-ground geo:heightfield/);
-  assert.match(text, /node \/geo\/building-synthetic--facade geo:extrude/);
-  assert.match(text, /node \/geo\/pipeline--first geo:extrude[\s\S]*?set height 64\b/);
-  assert.match(text, /node \/geo\/pipeline--second geo:extrude[\s\S]*?set height 44\b/);
-  assert.match(text, /node \/geo\/311--701 geo:extrude[\s\S]*?set height 20\b/);
+  function extrude(id, height) {
+    const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
+    assert.ok(match, `Expected ${id} extrude with height ${height}`);
+    return Number(match[1]);
+  }
+  const roof = extrude('building-synthetic--facade', 80) + 80;
+  assert.notEqual(roof, 80, 'Fixture should seat the building on a slope');
+  assert.equal(extrude('pipeline--first', 64), roof);
+  assert.equal(extrude('311--701', 20), roof);
+  assert.ok(extrude('pipeline--second', 44) < roof);
   assert.match(text, /https:\/\/data.sf.gov\/d\/6jgi-cpb4/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/vw6y-z8j6/);
   assert.doesNotMatch(text, /pipeline--(?:invalid|unlocated)|source:tiles|world haze/);
