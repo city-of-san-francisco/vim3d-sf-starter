@@ -63,6 +63,13 @@ const liveStreamGraph = {
       excludeLandmarks: ['ferry-building'],
       options: { color: '#cfd5dc', fallbackHeightM: 12 },
     }),
+    node('landmark-ferry-building', 'landmark:ferry-building', {
+      origin: embarcaderoOrigin,
+      bbox: embarcaderoBbox,
+      heightScale: 1,
+      lod: 3,
+      options: { kind: 'buildings', fallbackHeightM: 15.2 },
+    }),
     node('street-centerlines', 'source:datasf-live', { dataset: 'street-centerlines', bbox: embarcaderoBbox }),
     node('streets', 'geo:roads', {
       origin: embarcaderoOrigin,
@@ -80,6 +87,8 @@ const liveStreamGraph = {
   edges: [
     edge('footprints', 'dataset', 'buildings', 'dataset'),
     edge('buildings', 'layer', 'district', 'layers'),
+    edge('footprints', 'dataset', 'landmark-ferry-building', 'dataset'),
+    edge('landmark-ferry-building', 'layer', 'district', 'layers'),
     edge('street-centerlines', 'dataset', 'streets', 'dataset'),
     edge('streets', 'layer', 'district', 'layers'),
     edge('street-trees', 'dataset', 'trees', 'dataset'),
