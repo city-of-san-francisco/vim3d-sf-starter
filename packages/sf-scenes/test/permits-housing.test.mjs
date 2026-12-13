@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vim3DCommandPalette, Vim3DThreeScene } from '@vim3d/threejs';
+import { Vim3DCommandPalette, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
 import { Vector3 } from 'three';
 import { HousingViewControls } from '../src/permits/viewer.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -85,7 +85,7 @@ test('all five views compile offline without fetching source data or terrain', a
   }
 });
 
-test('the first Downtown Hero wheel step moves toward the district, not through it', async () => {
+test('Downtown Hero navigation ignores the backdrop without hiding it', async () => {
   const hero = `${name}-hero`;
   const entry = (await sceneEntries()).get(hero);
   const { position, target } = entry.config.cameras[entry.target];
@@ -99,14 +99,32 @@ test('the first Downtown Hero wheel step moves toward the district, not through 
   assert.ok(adapter.getObject('/obj/sunset').visible);
   assert.ok(adapter.getObject('/obj/sf-horizon').visible);
   const camera = adapter.getCamera('/obj/Downtown-Hero');
-  const element = Object.assign(new EventTarget(), { style: {}, clientHeight: 540 });
+  const element = Object.assign(new EventTarget(), {
+    style: {}, clientHeight: 540, focus() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 540 }),
+  });
   let renderHook;
-  const controls = new HousingViewControls({
+  const player = {
     adapter, getRenderCamera: () => camera, setViewCamera() {},
     addRenderHook: hook => { renderHook = hook; return () => { renderHook = undefined; }; },
     redraw: () => renderHook?.beforeRender(),
-  }, element, { keyTarget: element });
+  };
+  const stockControls = new Vim3DViewControls(player, element, { keyTarget: element });
   try {
+    assert.equal(stockControls.pick(480, 80), '/obj/sunset');
+    assert.equal(stockControls.pick(480, 265), '/obj/sf-horizon');
+  } finally {
+    stockControls.dispose();
+  }
+  const controls = new HousingViewControls(player, element, { keyTarget: element });
+  try {
+    assert.equal(controls.pick(480, 265), undefined);
+    let menu;
+    controls.on('menu', request => { menu = controls.menuItems(request.path); });
+    for (const type of ['pointerdown', 'pointerup']) {
+      element.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { button: 2, clientX: 480, clientY: 80 }));
+    }
+    assert.equal(menu?.[0].label, 'Frame scene');
     element.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100, deltaMode: 0 }));
     const view = controls.getView();
     const stop = new Vector3(...target);

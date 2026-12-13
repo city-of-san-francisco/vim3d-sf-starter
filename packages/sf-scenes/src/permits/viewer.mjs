@@ -12,11 +12,19 @@ export class HousingViewControls extends Vim3DViewControls {
   }
 
   bounds() {
+    return this.withoutBackdrop(() => super.bounds());
+  }
+
+  pick(clientX, clientY) {
+    return this.withoutBackdrop(() => super.pick(clientX, clientY));
+  }
+
+  withoutBackdrop(inspect) {
     const vista = ['/obj/sunset', '/obj/sf-horizon'].map(path => this.adapter.getObject(path))
       .filter(object => object?.visible);
     for (const object of vista) object.visible = false;
     try {
-      return super.bounds();
+      return inspect();
     } finally {
       for (const object of vista) object.visible = true;
     }
