@@ -1,0 +1,29 @@
+{
+  "name": "San Francisco — Street Tree Canopy",
+  "bbox": [-122.437, 37.773, -122.426, 37.781],
+  "origin": [-122.4315, 37.777],
+  "terrain": { "zoom": 15, "spacingM": 8 },
+  "world": { "timezone": "America/Los_Angeles" },
+  "look": "ps2",
+  "ps2Haze": false,
+  "bakeDataOnLoad": true,
+  "groundColor": "#555e5c",
+  "heightScale": 1,
+  "ps2Population": { "maxCharacters": 0 },
+  "layers": [
+    { "kind": "parks", "source": "rec-park-properties", "color": "#5f6951" },
+    { "kind": "streets", "source": "street-centerlines", "ribbons": true, "color": "#38454b", "widthM": 12 },
+    { "kind": "buildings", "source": "building-footprints", "color": "#9c9994", "fallbackHeightM": 8 },
+    { "kind": "canopy-inventory", "source": "canopy-inventory", "maxFeatures": 3000 },
+    { "kind": "neighborhoods", "source": "sf-find-neighborhoods", "maxFeatures": 16 }
+  ],
+  "cameras": {
+    "district": {
+      "name": "Canopy-Overview", "position": [130, 725, 540], "target": [0, 0, 0], "fovy": 52,
+      "additionalCameras": [
+        { "name": "Canopy-Close", "position": [-230, 85, 225], "target": [-160, 22, 50],
+          "fovy": 47, "znear": 0.5, "zfar": 3000 }
+      ]
+    }
+  }
+}

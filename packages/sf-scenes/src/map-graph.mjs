@@ -27,6 +27,7 @@ import { plazaFurniture, plazaSteps, plazaSurfaces } from './plaza.mjs';
 import { groundCoverFeatures } from './ground-cover.mjs';
 import { plantingFeatures } from './planting-rows.mjs';
 import { loadDataSf, sources } from './sources.mjs';
+import { buildInventoryTrees, buildNeighborhoodGuides } from './street-tree-canopy.mjs';
 import { sutroTowerMeshes } from './sutro-tower.mjs';
 import { placeTerrainLayers } from './terrain-preview.mjs';
 import { streetSegments } from './victorian.mjs';
@@ -52,6 +53,7 @@ function makeMeshes(settings, layers, materials, options, variants) {
 }
 
 const layerTypes = { streets: 'geo:roads', parks: 'geo:parks', buildings: 'geo:buildings' };
+const configuredLayers = { ...layerTypes, 'canopy-inventory': 'geo:inventory-trees', neighborhoods: 'geo:neighborhood-guides' };
 const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [type, {
   inputs: [datasetPort, ...(type === 'geo:buildings' ? [{ ...input('highlights', 'geojson', true), multi: true }] : [])],
   render({ dataset, highlights }, settings, materials) {
@@ -99,6 +101,7 @@ const layerBuilders = {
     'geo:shoreline': buildShoreline, 'geo:ground-cover': buildGroundCover, 'geo:tree-wells': buildTreeWells,
     'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
     'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
+    'geo:inventory-trees': buildInventoryTrees, 'geo:neighborhood-guides': buildNeighborhoodGuides,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
     render({ dataset, streets }, settings) {
@@ -208,7 +211,9 @@ export function configGraph(name, config) {
   function dataset(options) {
     const dataset = options.source;
     const id = `data-${dataset}`;
-    if (!datasets.has(dataset)) add(id, 'source:datasf', { district: name, dataset, bbox: config.bbox });
+    if (!datasets.has(dataset)) add(id, 'source:datasf', {
+      district: name, dataset, bbox: config.bbox, maxFeatures: options.maxFeatures,
+    });
     datasets.add(dataset);
     return id;
   }
@@ -217,7 +222,7 @@ export function configGraph(name, config) {
   wire('ground', 'layer', 'district', 'layers');
   for (const [index, options] of config.layers.entries()) {
     if (options.kind === 'landmarks') continue;
-    const type = layerTypes[options.kind];
+    const type = configuredLayers[options.kind];
     if (!type) throw new Error(`Unknown layer: ${options.kind}`);
     const building = options.kind === 'buildings';
     const id = config.layers.filter(layer => layer.kind === options.kind).length === 1
@@ -310,12 +315,12 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
       [input('preview', 'terrain-preview')], ['shoreline'],
       ({ dem, base, live }, { shoreline }) => ({ preview: placeTerrainLayers(dem, base, live, { shoreline, exaggeration }) })),
     ...['source:datasf', 'source:datasf-live'].map(type =>
-      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions'],
-        async (_, { dataset: id, bbox, where, maxPositions }) => {
+      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions', 'maxFeatures'],
+        async (_, { dataset: id, bbox, where, maxPositions, maxFeatures }) => {
           if (tileFeatures) return { dataset: { id, source: sources[id], features: tileFeatures[id] ?? [] } };
-          const key = JSON.stringify([id, bbox, where, maxPositions]);
+          const key = JSON.stringify([id, bbox, where, maxPositions, maxFeatures]);
           if (!liveDatasets.has(key)) {
-            liveDatasets.set(key, offline ? [] : loadDataSf(id, bbox, { where, maxPositions, fetchPage }));
+            liveDatasets.set(key, offline ? [] : loadDataSf(id, bbox, { where, maxPositions, maxFeatures, fetchPage }));
           }
           return { dataset: { id, source: sources[id], features: await liveDatasets.get(key) } };
         })),

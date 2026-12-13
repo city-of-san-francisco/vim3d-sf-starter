@@ -24,6 +24,9 @@ importers:
       '@sf-starter/public-safety':
         specifier: workspace:*
         version: link:../sf-public-safety
+      '@sf-starter/street-trees':
+        specifier: workspace:*
+        version: link:../sf-street-trees
       '@sf-starter/zoning':
         specifier: workspace:*
         version: link:../sf-zoning
@@ -63,6 +66,8 @@ importers:
       three:
         specifier: 0.187.0
         version: 0.187.0
+
+  packages/sf-street-trees: {}
 
   packages/sf-zoning: {}
 

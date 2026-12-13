@@ -84,6 +84,13 @@ export const sources = {
     title: 'San Francisco Street Tree Inventory', dataset: 'tkzw-k3nq', pointColumns: ['longitude', 'latitude'],
     id: 'treeid', fields: ['species', 'dbhrange'],
   },
+  'canopy-inventory': {
+    title: 'San Francisco Street Tree Inventory', dataset: 'tkzw-k3nq', pointColumns: ['longitude', 'latitude'],
+    id: 'treeid', fields: ['species', 'mapdbh', 'plotsize'],
+    filter: "planttype = 'Tree' AND (species IS NULL OR (upper(species) NOT LIKE 'STUMP%'"
+      + " AND upper(species) NOT LIKE 'PLANTING SITE%' AND upper(species) NOT LIKE 'POTENTIAL SITE%'"
+      + " AND upper(species) NOT LIKE 'VACANT%'))",
+  },
   'urban-tree-canopy': {
     title: 'Urban Tree Canopy', dataset: 'ni2e-vpbg', geometry: 'the_geom',
     id: 'canopy_id', selectId: ':id as canopy_id', fields: ['t_sqft'],
@@ -99,6 +106,11 @@ export const sources = {
   'analysis-neighborhoods': {
     title: 'Analysis Neighborhoods', dataset: 'j2bu-swwd', geometry: 'the_geom',
     id: 'source_id', selectId: ':id as source_id', fields: ['nhood'],
+  },
+  'sf-find-neighborhoods': {
+    title: 'SF Find Neighborhoods', dataset: 'gfpk-269f', geometry: 'the_geom', publisher: 'San Francisco Planning',
+    id: 'source_id', selectId: ':id as source_id', fields: ['name'], name: 'name',
+    license: usGovernmentPublicDomain,
   },
   'flood-risk-100yr': {
     title: '100-Year Storm Flood Risk Zone (July 2022)', dataset: 'jzu3-4yxp', geometry: 'the_geom',
