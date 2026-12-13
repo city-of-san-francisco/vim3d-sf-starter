@@ -1,9 +1,9 @@
 const families = [
-  ['myrtle', '#44ba9b', 'round', /^(Lophostemon|Tristaniopsis|Metrosideros|Callistemon|Melaleuca|Corymbia|Eucalyptus|Leptospermum)\b/i],
+  ['myrtle', '#44ba9b', 'round', /^(Lophostemon|Tristaniopsis|Metrosideros|Callistemon|Melaleuca|Corymbia|Eucalyptus|Leptospermum|Agonis)\b/i],
   ['fig', '#7dca5d', 'round', /^Ficus\b/i],
   ['pittosporum', '#b1d450', 'round', /^Pittosporum\b/i],
   ['plane', '#ecb650', 'spread', /^Platanus\b/i],
-  ['rose', '#ec8c79', 'spread', /^(Prunus|Pyrus|Malus|Eriobotrya|Crataegus|Sorbus|Photinia|Heteromeles)\b/i],
+  ['rose', '#ec8c79', 'spread', /^(Prunus|Pyrus|Malus|Eriobotrya|Crataegus|Sorbus|Photinia|Heteromeles|Lyonothamnus|Rhaphiolepis)\b/i],
   ['palm', '#79cdd8', 'palm', /^(Phoenix|Washingtonia|Trachycarpus|Syagrus|Archontophoenix|Butia|Chamaerops|Livistona|Brahea|Sabal)\b/i],
   ['conifer', '#559695', 'spire', /^(Pinus|Cupressus|Hesperocyparis|Sequoia|Cedrus|Juniperus|Podocarpus|Araucaria|Picea|Abies|Thuja)\b/i],
 ];

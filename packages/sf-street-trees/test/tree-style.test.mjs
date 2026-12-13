@@ -5,6 +5,9 @@ import { treeStyle } from '../src/index.mjs';
 test('DataSF botanical names select family colors and different crown profiles', () => {
   const style = species => treeStyle({ treeid: 42, species });
   assert.equal(style('Tristaniopsis laurina :: Swamp Myrtle').color, style('Lophostemon confertus :: Brisbane Box').color);
+  assert.equal(style('Agonis flexuosa :: Peppermint Willow').group, 'myrtle');
+  assert.equal(style('Lyonothamnus floribundus subsp. asplenifolius :: Santa Cruz Ironwood').group, 'rose');
+  assert.equal(style('Rhaphiolepis indica :: India Hawthorn').group, 'rose');
   assert.notEqual(style('Ficus retusa :: Fig').color, style('Platanus x hispanica :: London Plane').color);
   assert.equal(style('Phoenix canariensis :: Canary Island Date Palm').shape, 'palm');
   assert.equal(style('Pinus radiata :: Monterey Pine').shape, 'spire');
