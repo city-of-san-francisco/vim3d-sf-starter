@@ -65,6 +65,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
 | `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
+| `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
@@ -88,6 +89,32 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `vehicle-lineup-robotaxis` | Waymo I-Pace, Zoox-style shuttle, and Cruise-style electric hatchback with three faceted sensor rigs |
 | `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
 | `vehicle-lineup-delorean-front`, `vehicle-lineup-delorean-side`, `vehicle-lineup-delorean-rear` | DMC-12 design views with stainless-steel tones, gullwing door seams, turbine wheels, and rear louvers |
+
+### Street tree canopy: Alamo Square and the Lower Haight
+
+[![PS2-style street tree canopy around Alamo Square and the Lower Haight](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg)](https://github.com/city-of-san-francisco/assets/blob/main/renders/street-tree-canopy.jpg)
+
+```sh
+pnpm scene street-tree-canopy
+pnpm run view dist/street-tree-canopy.vim3d
+pnpm render dist/street-tree-canopy.vim3d --frames 0-0 --out dist/street-tree-canopy-render
+pnpm render dist/street-tree-canopy.vim3d --camera Canopy-Close --frames 0-0 --out dist/street-tree-canopy-close
+```
+
+Each build fetches up to 3,000 geocoded trees from the [DataSF Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq) in a fixed window (`-122.437, 37.773, -122.426, 37.781`, WGS84 west/south/east/north). Crown size is a procedural estimate based on diameter at breast height, falling back to planting-plot width or a default. This is an inventory visualization, not a survey of canopy coverage or tree height. `--offline` builds the base ground without network requests.
+
+| Crown color | Species group and example |
+| --- | --- |
+| Teal | Myrtle family (Brisbane box, swamp myrtle) |
+| Bright green | Fig family (banyan fig) |
+| Yellow-green | Pittosporum family (Victorian box) |
+| Gold | Plane family (London plane) |
+| Coral | Rose family (ornamental cherry, evergreen pear) |
+| Sky blue | Palms (Canary Island date palm) |
+| Blue-green | Conifers (Monterey pine) |
+| Olive / warm gray | Other identified species / unidentified trees |
+
+Gold lines and labels mark approximate neighborhood boundaries from the [SF Find map](https://data.sf.gov/d/pty2-tcw4), queried through [its underlying geometry dataset](https://data.sf.gov/d/gfpk-269f). Published stills live in the [San Francisco Data Assets repository](https://github.com/city-of-san-francisco/assets/tree/main/renders).
 
 ### Civic Pulse: development and 311 in SoMa
 
@@ -354,6 +381,7 @@ Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKIL
 - [District configs and FBP recipes](packages/sf-scenes/districts/) describe the data bounds, graph and views.
 - [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style and the two landmark camera and lighting setups.
 - [`@sf-starter/zoning`](packages/sf-zoning/) parses SF Planning zoning and height and bulk districts and classifies roof headroom, with no renderer dependencies.
+- [`@sf-starter/street-trees`](packages/sf-street-trees/) classifies street tree inventory records and estimates seeded crown dimensions without renderer dependencies.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
 - [Agent skills](.agents/skills/) include the three installed Vim3D skills plus bespoke [SF geodata](.agents/skills/sf-geodata/SKILL.md), [SF scenes](.agents/skills/sf-scenes/SKILL.md), [SF zoning envelopes](.agents/skills/sf-zoning-envelope/SKILL.md) and [Vim3D channel expressions](.agents/skills/vim3d-channel-expressions/SKILL.md).
 - [Hunters Point Shipyard research](research/hunters-point-shipyard/) collects plans, room layouts, crane and Navy building facts, and textures for realistic Shipyard scenes.
