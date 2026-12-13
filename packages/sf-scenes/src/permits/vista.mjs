@@ -11,7 +11,7 @@ function backdrop(camera) {
     depth: 13500, width: 56000, bottom: -4700, band: 1700,
     colors: ['#eb886e', '#f6a77e', '#be6984', '#865476', '#504064', '#292945'],
   });
-  return { ...sky, color: '#11111a', emission: { color: '#ffffff', strength: 0.35 } };
+  return sky;
 }
 
 export function horizonMesh(coarse, local) {
