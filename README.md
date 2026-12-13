@@ -67,6 +67,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
 | `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
+| `frontier-tower-drive-through` | An 18-second night drive up Sixth, across Market, and onto Taylor with a look back at Frontier Tower |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
@@ -328,7 +329,7 @@ pnpm scene frontier-tower
 pnpm run view dist/frontier-tower.vim3d
 ```
 
-Use any of the three variant names in the same commands to play a seven-second alternate view.
+Use an alternate scene name in the same commands to play the helicopter, street hero, rooftop rise, or 18-second drive-through.
 
 For stills with the same DataSF geometry included, bake the bounded layers at scene load time before rendering:
 
@@ -346,7 +347,7 @@ pnpm dlx @vim3d/blender@0.7.2 packages/sf-scenes/dist/frontier-tower-street-hero
 ```
 
 To preview the animated neon pulse and drifting sky with Vim3D's real-time GLSL bloom, run
-`pnpm run view dist/frontier-tower-street-hero.vim3d --neon` after baking. Add
+`pnpm run view dist/frontier-tower-street-hero.vim3d --neon` after baking (or use `frontier-tower-drive-through` for the longer shot). Add
 `--shots /absolute/path/to/frames` to capture its timeline at 30 fps, then encode the numbered PNGs:
 
 ```sh

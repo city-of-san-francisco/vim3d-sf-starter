@@ -197,6 +197,33 @@ test('Frontier Tower angles share live layers and travel at a constant rate', as
   }
 });
 
+test('Frontier Tower drive-through crosses Market at driver height and pans across three views', async () => {
+  const name = 'frontier-tower-drive-through';
+  const entry = (await sceneEntries()).get(name);
+  const scene = streamScene(name, await buildScene(name, entry));
+  assert.deepEqual(tileBuilders.bindings(scene).map(({ config }) => config.idField).sort(), ['cnn', 'sf16_bldgid']);
+  const sample = seconds => {
+    const frame = evaluateFrame(scene, Math.round(seconds * scene.fps));
+    assert.equal(frame.diagnostics, undefined);
+    return frame.value.cameras.find(({ path }) => path === '/obj/Sixth-Drive-Through').camera;
+  };
+  const approach = sample(7), market = sample(10.5), crossing = sample(12.4), taylor = sample(15.5), lookBack = sample(18);
+  const aimsAt = ({ position, direction }, target) => {
+    const aim = target.map((coordinate, axis) => coordinate - position[axis]);
+    assert.ok(direction.reduce((dot, value, axis) => dot + value * aim[axis], 0) / Math.hypot(...aim) > 0.99999);
+  };
+  assert.ok(approach.position[2] > 50 && approach.position[2] < 60);
+  aimsAt(approach, [13, 38, 12.7]);
+  aimsAt(market, [68, 10, -98]);
+  assert.deepEqual(crossing.position.map(Math.round), [-30, 3, -4]);
+  assert.ok(taylor.position[0] < -50 && taylor.position[2] < -15);
+  aimsAt(taylor, [-51, 7, -41]);
+  aimsAt(lookBack, [2, 30, -7]);
+  assert.ok(lookBack.direction[2] > 0, 'the camera looks back south after crossing Market');
+  for (let seconds = 0; seconds <= 18; seconds++) assert.equal(sample(seconds).position[1], 2.6);
+  assert.deepEqual(sample(20).position, lookBack.position);
+});
+
 test('Sutro Tower and the daytime bridge compile with live context and no show nodes', async () => {
   const entries = await sceneEntries();
   const fetchTile = async () => new Response(terrariumTile(() => 31));

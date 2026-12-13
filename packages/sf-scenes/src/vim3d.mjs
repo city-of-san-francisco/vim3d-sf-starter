@@ -5,6 +5,23 @@ import { groundMeshName } from './mesh-names.mjs';
 const round = value => Number(value.toFixed(7));
 const tuple = values => values.map(round).join(' ');
 const hexRgb = color => [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
+const translation = ['tx', 'ty', 'tz'];
+
+function driveWaypoints(drive, object, key, initial, waypoints) {
+  const stops = [{ time: 0, [key]: initial }, ...waypoints.filter(stop => stop[key])];
+  for (const [i, axis] of translation.entries()) {
+    const terms = stops.slice(1).flatMap((stop, j) => {
+      const previous = stops[j];
+      const delta = round(stop[key][i] - previous[key][i]);
+      if (!delta) return [];
+      const start = round(previous.time), end = round(stop.time);
+      const progress = key === 'target' ? `smoothstep(${start}, ${end}, $T)`
+        : `clamp(($T - ${start}) / ${round(end - start)}, 0, 1)`;
+      return [`(${delta}) * ${progress}`];
+    });
+    if (terms.length) drive(object, axis, [round(initial[i]), ...terms].join(' + '));
+  }
+}
 
 export function serializeScene(config, meshes, camera, provenance, geo, materials = {}) {
   const assetRoot = geo.assetRoot ?? '..';
@@ -36,19 +53,22 @@ export function serializeScene(config, meshes, camera, provenance, geo, material
   lines.push(`view camera ${cameras[0].name}`, '');
   for (const { name, position, target, travel } of cameras) {
     if (!travel) continue;
-    const { end, orbitDegrees, seconds, moveTarget } = travel;
+    const { end, orbitDegrees, seconds, moveTarget, waypoints } = travel;
     const aim = `${name}-aim`;
     lines.push('add null', `name ${aim}`, `position ${tuple(target)}`);
     const progress = `clamp($T / ${round(seconds)}, 0, 1)`;
     const drive = (object, axis, expression) => lines.push(`expr /obj/${object}/${axis} "${expression}"`);
-    if (orbitDegrees !== undefined) {
+    if (waypoints) {
+      driveWaypoints(drive, name, 'position', position, waypoints);
+      driveWaypoints(drive, aim, 'target', target, waypoints);
+    } else if (orbitDegrees !== undefined) {
       const dx = position[0] - target[0], dz = position[2] - target[2];
       const radius = round(Math.hypot(dx, dz));
       const angle = `${round(Math.atan2(dz, dx))} + (${round(orbitDegrees)}) * $PI / 180 * ${progress}`;
       drive(name, 'tx', `${round(target[0])} + ${radius} * cos(${angle})`);
       drive(name, 'tz', `${round(target[2])} + ${radius} * sin(${angle})`);
     } else {
-      for (const [i, axis] of ['tx', 'ty', 'tz'].entries()) {
+      for (const [i, axis] of translation.entries()) {
         if (position[i] === end[i]) continue;
         const offset = `(${round(end[i] - position[i])}) * ${progress}`;
         drive(name, axis, `${round(position[i])} + ${offset}`);

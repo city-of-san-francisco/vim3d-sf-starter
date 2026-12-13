@@ -42,7 +42,8 @@
     { "name": "district", "type": "scene:compose" },
     { "name": "scene-helicopter", "type": "scene:compose" },
     { "name": "scene-street-hero", "type": "scene:compose" },
-    { "name": "scene-rooftop-rise", "type": "scene:compose" }
+    { "name": "scene-rooftop-rise", "type": "scene:compose" },
+    { "name": "scene-drive-through", "type": "scene:compose" }
   ],
   "edges": [
     { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
@@ -54,6 +55,7 @@
     { "src": { "node": "landmark-frontier-tower", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-helicopter", "port": "base" } },
     { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-street-hero", "port": "base" } },
-    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-rooftop-rise", "port": "base" } }
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-rooftop-rise", "port": "base" } },
+    { "src": { "node": "district", "port": "layers" }, "dst": { "node": "scene-drive-through", "port": "base" } }
   ]
 }

@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build, context } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
+import frontierTower from '../districts/frontier-tower.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { exploreScenes } from './explore/scenes.mjs';
 import { parseClock } from './time-of-day.mjs';
@@ -47,7 +48,9 @@ if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
 }
 
 if (values.game && values.explore) throw new Error('Choose --game or --explore');
-if (values.neon && (values.game || values.explore || !/^frontier-tower(?:-helicopter|-street-hero|-rooftop-rise)?$/.test(name))) {
+const neonCamera = name === 'frontier-tower' ? frontierTower.cameras.district
+  : name.startsWith('frontier-tower-') ? frontierTower.cameras[`scene-${name.slice('frontier-tower-'.length)}`] : undefined;
+if (values.neon && (values.game || values.explore || !neonCamera)) {
   throw new Error('--neon requires a baked Frontier Tower scene without --game or --explore');
 }
 if (values.shots !== undefined && !values.explore && !values.neon) throw new Error('--shots requires --explore or --neon');
@@ -61,7 +64,7 @@ if (values.neon) {
     entryPoints: [fileURLToPath(file('src/frontier-neon-preview.mjs'))], bundle: true, format: 'esm', write: false,
   });
   const capture = values.shots !== undefined;
-  const seconds = name === 'frontier-tower' ? 8 : 7;
+  const seconds = neonCamera.travel.seconds;
   gameAssets.set('/', ['text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>Frontier Tower — City of Awe</title>
     <body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#070b16;color:white">
     <canvas data-seconds="${seconds}" data-capture="${capture}" style="display:block;max-width:100vw;max-height:100vh"></canvas>
