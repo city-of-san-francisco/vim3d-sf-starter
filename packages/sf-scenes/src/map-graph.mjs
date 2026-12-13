@@ -109,13 +109,18 @@ const layerBuilders = {
   }])),
   ...Object.fromEntries(Object.entries({
     'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
-    'geo:safety-markers': buildSafetyMarkers,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, input('buildings', 'map-layer')],
     render({ dataset, buildings }, settings) {
       return { meshes: build(dataset, mapFrame(settings), buildings), sources: [dataset.id] };
     },
   }])),
+  'geo:safety-markers': {
+    inputs: [input('fire', 'geojson'), input('police', 'geojson'), input('buildings', 'map-layer')],
+    render({ fire, police, buildings }, settings) {
+      return { meshes: buildSafetyMarkers(fire, police, mapFrame(settings), buildings), sources: [fire.id, police.id] };
+    },
+  },
   'gen:buildings': {
     inputs: [datasetPort, input('streets', 'geojson', true)],
     render({ dataset, streets }, settings, materials) {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compileScene, evaluateFrame } from '@vim3d/core';
+import { mapFrame } from '../src/map-graph.mjs';
+import { buildSafetyMarkers } from '../src/public-safety-pulse.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { loadDataSf } from '../src/sources.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
@@ -33,6 +35,24 @@ test('public safety snapshots make one spatially and temporally bounded request 
     assert.equal(requests, 1);
     assert.equal(features.length, 360);
   }
+});
+
+test('markers at a shared intersection have disjoint footprints without moving unpaired markers', () => {
+  const origin = [-122.403, 37.784];
+  const other = [-122.4, 37.784];
+  const frame = mapFrame({ origin, bbox });
+  const fire = { id: 'fire-ems-calls', source: { id: 'call_number' }, features: [
+    point(origin, { call_number: '1' }), point(origin, { call_number: '2' }),
+    point(other, { call_number: '3' }),
+  ] };
+  const police = { id: 'sfpd-incidents', source: { id: 'incident_id' }, features: [
+    point(origin, { incident_id: '1' }),
+  ] };
+  const [tall, unpaired, short] = buildSafetyMarkers(fire, police, frame, { meshes: [] });
+  assert.ok(tall.geometry.height > short.geometry.height);
+  assert.ok(Math.max(...tall.geometry.footprint.map(([x]) => x)) < Math.min(...short.geometry.footprint.map(([x]) => x)));
+  assert.equal((tall.center[0] + short.center[0]) / 2, 0);
+  assert.deepEqual(unpaired.center, frame.projection.scene(frame.projection.eastNorth(other)));
 });
 
 test('SoMa pulse renders deduplicated, animated layers on real-footprint geometry and terrain', async () => {

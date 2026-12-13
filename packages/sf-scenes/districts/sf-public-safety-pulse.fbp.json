@@ -19,15 +19,11 @@
       { "name": "dataset", "value": "fire-ems-calls" },
       { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
     ] },
-    { "name": "ems", "type": "geo:safety-markers", "props": [
-      { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
-      { "name": "origin", "value": [-122.403, 37.784] }
-    ] },
     { "name": "data-pd", "type": "source:datasf", "props": [
       { "name": "dataset", "value": "sfpd-incidents" },
       { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] }
     ] },
-    { "name": "pd", "type": "geo:safety-markers", "props": [
+    { "name": "pulse", "type": "geo:safety-markers", "props": [
       { "name": "bbox", "value": [-122.413, 37.777, -122.393, 37.791] },
       { "name": "origin", "value": [-122.403, 37.784] }
     ] },
@@ -39,11 +35,9 @@
     { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
     { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "streets", "port": "dataset" } },
     { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
-    { "src": { "node": "data-ems", "port": "dataset" }, "dst": { "node": "ems", "port": "dataset" } },
-    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "ems", "port": "buildings" } },
-    { "src": { "node": "ems", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
-    { "src": { "node": "data-pd", "port": "dataset" }, "dst": { "node": "pd", "port": "dataset" } },
-    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "pd", "port": "buildings" } },
-    { "src": { "node": "pd", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
+    { "src": { "node": "data-ems", "port": "dataset" }, "dst": { "node": "pulse", "port": "fire" } },
+    { "src": { "node": "data-pd", "port": "dataset" }, "dst": { "node": "pulse", "port": "police" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "pulse", "port": "buildings" } },
+    { "src": { "node": "pulse", "port": "layer" }, "dst": { "node": "district", "port": "layers" } }
   ]
 }
