@@ -71,6 +71,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
 | `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
+| `corridor-health`, `corridor-health-corridor` | Aerial and low-oblique views of Valencia Street: historical food inspections and registered business activity over real buildings and terrain |
 | `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
@@ -152,6 +153,33 @@ pnpm run view dist/sf-public-safety-pulse.vim3d
 | Cyan diamond | [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), counted once per incident rather than per offense code |
 
 Taller columns mean more distinct events at the same published intersection, not greater severity. Pulsing distinguishes the layers; it does not indicate an active response. The scene rebuilds from DataSF each time: each feed returns up to 360 of the latest geocoded rows from the previous seven days within the SoMa window (`-122.413, 37.777, -122.393, 37.791`), then rows are deduplicated. Locations are approximate, publication is delayed, and the view is not a complete count or a live dispatch monitor. Buildings, streets, terrain, and both public safety layers are fetched at build time; `--offline` skips those requests.
+
+### Valencia Street: food inspections and business activity
+
+```sh
+pnpm scene corridor-health corridor-health-corridor
+pnpm render dist/corridor-health.vim3d --frames 0-0 --out dist/corridor-health-aerial
+pnpm render dist/corridor-health-corridor.vim3d --frames 0-0 --out dist/corridor-health-street
+```
+
+The scene spans roughly 16th to 24th Street in the Mission. Each build queries the
+geocoded records with Valencia Street addresses in the district's WGS84 bounds
+(`-122.4234, 37.7524, -122.4192, 37.7656`) and bakes them over DataSF
+footprints, active street centerlines and Terrarium elevation. The two feeds
+are capped at 2,000 inspection rows and 2,500 business locations.
+`--offline` substitutes a small fictional sample on flat ground, without city geometry.
+
+| What you see | How to read it |
+| --- | --- |
+| Slender inspection beacons with hexagonal caps | Latest **scored inspection in the 2016–2019 archive** for each mapped establishment. Green = 90–100, yellow = 80–89, orange = 70–79, red = below 70. Higher score, taller beacon. Pink ring = a high-risk violation on that same inspection. These are **not current grades** or evidence that an establishment still operates. |
+| Wide business vitality stacks | One stack per occupied 95 m north–south band, offset for visibility. Active location counts determine sector shares: pink = food and hospitality, cyan = retail, violet = arts and nightlife, blue = services, gray = other or unclassified. Sector uses the self-reported NAICS code; missing codes are not guessed. |
+
+Registration status is measured against the feed's snapshot date. Stack height
+scales with the square root of an illustrative count:
+`max(0, active + opened in the last 365 days − closed in the last 365 days)`.
+Recent openings are also part of the active count; administrative closures are
+not active. Height does not measure revenue, foot traffic, or business performance.
+The archive and the registrations are separate layers, not a matched list of businesses.
 
 ### Bay Bridge Cable-Light Wave
 

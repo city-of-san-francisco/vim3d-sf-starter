@@ -50,6 +50,20 @@ export const sources = {
     dataset: 'wg3w-h783', geometry: 'point', id: 'incident_id', fields: [],
     snapshot: safetySnapshot('incident_datetime', 'incident_id'),
   },
+  'restaurant-inspections': {
+    title: 'Health Inspection Scores (2016–2019)', dataset: 'pyih-qa8i', geometry: 'business_location',
+    publisher: 'San Francisco Department of Public Health',
+    id: 'row_id', selectId: ':id AS row_id',
+    fields: ['business_id', 'inspection_id', 'inspection_date', 'inspection_score', 'risk_category'],
+    filter: 'inspection_score is not null', snapshot: { limit: 2000, order: 'inspection_date DESC,row_id' },
+  },
+  'registered-businesses': {
+    title: 'Registered Business Locations - San Francisco', dataset: 'g8m3-pdis', geometry: 'location',
+    publisher: 'Office of the Treasurer & Tax Collector',
+    id: 'uniqueid',
+    fields: ['location_start_date', 'location_end_date', 'administratively_closed', 'self_reported_naics_code', 'data_as_of'],
+    snapshot: { limit: 2500, order: 'uniqueid' },
+  },
   'street-centerlines': {
     title: 'Streets – Active and Retired', dataset: '3psu-pn9h', geometry: 'line',
     id: 'cnn', fields: ['streetname', 'classcode', 'oneway', 'layer'], name: 'streetname',
