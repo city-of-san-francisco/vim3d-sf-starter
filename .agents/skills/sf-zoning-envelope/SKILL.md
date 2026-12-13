@@ -5,6 +5,10 @@ description: Build, view and extend the downtown San Francisco zoning and height
 
 # Explore SF zoning and height envelopes
 
+![Downtown San Francisco with zoning district colors and translucent height envelopes](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg)
+
+[Close-up of the height envelopes](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg) · [Live zoning layers before and during a camera pan](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg)
+
 From the repository root:
 
 ```sh
