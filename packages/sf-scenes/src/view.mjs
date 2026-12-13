@@ -59,6 +59,18 @@ if (values.place !== undefined && !exploreScenes.some(({ id }) => id === values.
   throw new Error(`Unknown explore place: ${values.place}`);
 }
 const gameAssets = new Map();
+if (/^sf-permits-housing(?:$|-)/.test(name) && !values.game && !values.explore) {
+  const { outputFiles: [bundle] } = await build({
+    entryPoints: [fileURLToPath(file('src/permits/viewer.mjs'))], bundle: true, format: 'esm', write: false,
+  });
+  gameAssets.set('/', ['text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>San Francisco Housing Atlas</title>
+    <body style="margin:0;overflow:hidden"><canvas style="display:block;width:100vw;height:100vh"></canvas>
+    <script type="module">
+      import { start } from '/housing-atlas.js';
+      start(document.querySelector('canvas')).catch(error => { document.body.textContent = error.message; });
+    </script>`]);
+  gameAssets.set('/housing-atlas.js', ['text/javascript; charset=utf-8', bundle.contents]);
+}
 if (values.neon) {
   const { outputFiles: [bundle] } = await build({
     entryPoints: [fileURLToPath(file('src/frontier-neon-preview.mjs'))], bundle: true, format: 'esm', write: false,

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
+import { Vector3 } from 'three';
+import { excludeVistaFromNavigation } from '../src/permits/viewer.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
@@ -79,5 +82,39 @@ test('all five views compile offline without fetching source data or terrain', a
     checkScene(scene, text);
     assert.match(text, new RegExp(`^view camera ${camera}$`, 'm'));
     assert.doesNotMatch(text, /permit--|housing--|sf-horizon|source:tiles/);
+  }
+});
+
+test('the first Downtown Hero wheel step moves toward the district, not through it', async () => {
+  const hero = `${name}-hero`;
+  const entry = (await sceneEntries()).get(hero);
+  const { position, target } = entry.config.cameras[entry.target];
+  const tile = terrariumTile(() => 12);
+  const text = await buildScene(hero, entry, {
+    fetchTile: async () => new Response(tile),
+    fetchPage: async ({ pathname }) => pathname.endsWith('.json') ? Response.json([]) : collection([]),
+  });
+  const adapter = new Vim3DThreeScene();
+  adapter.applyFrameSnapshot(checkScene(hero, text));
+  excludeVistaFromNavigation(adapter);
+  assert.ok(adapter.getObject('/obj/sunset').visible);
+  assert.ok(adapter.getObject('/obj/sf-horizon').visible);
+  const camera = adapter.getCamera('/obj/Downtown-Hero');
+  const element = Object.assign(new EventTarget(), { style: {}, clientHeight: 540 });
+  const controls = new Vim3DViewControls({
+    adapter, getRenderCamera: () => camera, addRenderHook: () => () => {}, setViewCamera() {}, redraw() {},
+  }, element, { keyTarget: element });
+  try {
+    element.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100, deltaMode: 0 }));
+    const view = controls.getView();
+    const stop = new Vector3(...target);
+    stop.y += camera.position.y - position[1];
+    const forward = stop.clone().sub(camera.position).normalize();
+    const moved = new Vector3(...view.position).sub(camera.position).dot(forward);
+    assert.ok(moved > 0 && moved < camera.position.distanceTo(stop), `dolly distance: ${moved}`);
+    assert.ok(new Vector3(...view.target).distanceTo(stop) < 350, `orbit target: ${view.target}`);
+  } finally {
+    controls.dispose();
+    adapter.dispose();
   }
 });
