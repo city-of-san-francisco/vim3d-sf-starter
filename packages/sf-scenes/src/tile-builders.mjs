@@ -23,7 +23,7 @@ function meshGroup(meshes, ground) {
   const group = new Group();
   const textures = new Map();
   for (const mesh of meshes) {
-    const { name, color, material, roofMaterial, tint, emission, ambient, roughness, metalness, geometryOffsetY } = mesh;
+    const { name, color, material, roofMaterial, tint, emission, ambient, roughness, metalness, geometryOffsetY, opacity } = mesh;
     const surface = key => {
       const style = materials[key];
       if (style && typeof document !== 'undefined' && !textures.has(key)) {
@@ -37,7 +37,8 @@ function meshGroup(meshes, ground) {
         map: textures.get(key) ?? null, ...(roughness !== undefined && { roughness }),
         ...(metalness !== undefined && { metalness }),
         ...(emission && { emissive: emission.color ?? color, emissiveIntensity: emission.strength ?? 1 }),
-        ...(ambient && { emissive: typeof ambient === 'string' ? ambient : color }) });
+        ...(ambient && { emissive: typeof ambient === 'string' ? ambient : color }),
+        ...(opacity < 1 && { transparent: true, opacity, depthWrite: false }) });
     };
     const object = new Group();
     if (mesh.geometry) {

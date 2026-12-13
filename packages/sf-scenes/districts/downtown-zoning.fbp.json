@@ -1,0 +1,616 @@
+{
+  "name": "downtown-zoning",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "groundColor",
+          "value": "#5f6468"
+        }
+      ]
+    },
+    {
+      "name": "data-zoning",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "dataset",
+          "value": "zoning-districts"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zoning",
+      "type": "geo:zoning-districts",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "liftM": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-height-limits",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "dataset",
+          "value": "height-bulk-districts"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        }
+      ]
+    },
+    {
+      "name": "height-limits",
+      "type": "geo:height-envelopes",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "wallOpacity": 0.12,
+            "capOpacity": 0.45
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-buildings",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "dataset",
+          "value": "building-footprints"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        }
+      ]
+    },
+    {
+      "name": "headroom",
+      "type": "geo:height-headroom",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "heightScale",
+          "value": 1
+        },
+        {
+          "name": "options",
+          "value": {
+            "fallbackHeightM": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "gen:buildings",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "style",
+          "value": "simple"
+        },
+        {
+          "name": "heightScale",
+          "value": 1
+        },
+        {
+          "name": "options",
+          "value": {
+            "color": "#d8d2c8",
+            "fallbackHeightM": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "data-roads",
+      "type": "source:datasf-live",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "dataset",
+          "value": "street-centerlines"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        }
+      ]
+    },
+    {
+      "name": "roads",
+      "type": "geo:roads",
+      "props": [
+        {
+          "name": "district",
+          "value": "downtown-zoning"
+        },
+        {
+          "name": "bbox",
+          "value": [
+            -122.4235,
+            37.7705,
+            -122.388,
+            37.796
+          ]
+        },
+        {
+          "name": "origin",
+          "value": [
+            -122.4058,
+            37.7832
+          ]
+        },
+        {
+          "name": "options",
+          "value": {
+            "ribbons": true,
+            "widthM": 9,
+            "classWidthsM": {
+              "2": 15,
+              "3": 13,
+              "4": 11
+            },
+            "color": "#3d4247",
+            "material": "asphalt"
+          }
+        }
+      ]
+    },
+    {
+      "name": "live-map",
+      "type": "scene:live"
+    },
+    {
+      "name": "district",
+      "type": "scene:compose",
+      "props": []
+    },
+    {
+      "name": "scene-limits",
+      "type": "scene:compose",
+      "props": []
+    },
+    {
+      "name": "scene-districts",
+      "type": "scene:compose",
+      "props": []
+    },
+    {
+      "name": "scene-headroom",
+      "type": "scene:compose",
+      "props": []
+    },
+    {
+      "name": "scene-transbay",
+      "type": "scene:compose",
+      "props": []
+    },
+    {
+      "name": "scene-hub",
+      "type": "scene:compose",
+      "props": []
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "node": "data-zoning",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "zoning",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "data-height-limits",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "height-limits",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "data-buildings",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "headroom",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "data-height-limits",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "headroom",
+        "port": "limits"
+      }
+    },
+    {
+      "src": {
+        "node": "data-buildings",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "buildings",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "data-roads",
+        "port": "dataset"
+      },
+      "dst": {
+        "node": "roads",
+        "port": "dataset"
+      }
+    },
+    {
+      "src": {
+        "node": "roads",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "live-map",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "zoning",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "height-limits",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "headroom",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "district",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-limits",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "height-limits",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-limits",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-limits",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-districts",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "zoning",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-districts",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "buildings",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-districts",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-headroom",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "headroom",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-headroom",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-transbay",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "zoning",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-transbay",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "height-limits",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-transbay",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "headroom",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-transbay",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "ground",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-hub",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "zoning",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-hub",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "height-limits",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-hub",
+        "port": "layers"
+      }
+    },
+    {
+      "src": {
+        "node": "headroom",
+        "port": "layer"
+      },
+      "dst": {
+        "node": "scene-hub",
+        "port": "layers"
+      }
+    }
+  ]
+}

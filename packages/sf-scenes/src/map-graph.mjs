@@ -6,6 +6,7 @@ import { alamoLayers } from './alamo-ps2.mjs';
 import { characterLayers } from './characters/nodes.mjs';
 import { floodLayers } from './flood/nodes.mjs';
 import { vehicleLayers } from './vehicles/nodes.mjs';
+import { zoningLayers } from './zoning/nodes.mjs';
 import { bridgeApproaches } from './bridge-approaches.mjs';
 import { bridgeModel } from './bridges.mjs';
 import { buildingDefinition, buildingHost, buildingType } from './building.mjs';
@@ -77,6 +78,7 @@ const layerBuilders = {
   ...characterLayers,
   ...floodLayers,
   ...vehicleLayers,
+  ...zoningLayers,
   ...Object.fromEntries(Object.entries({
     'geo:plaza-surfaces': plazaSurfaces, 'geo:plaza-steps': plazaSteps, 'geo:plaza-furniture': plazaFurniture,
     'geo:plaza-playground': buildPlayground, 'geo:civic-monuments': civicMonuments,
