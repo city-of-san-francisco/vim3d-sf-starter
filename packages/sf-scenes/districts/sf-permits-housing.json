@@ -1,0 +1,73 @@
+{
+  "name": "San Francisco — Housing permits and affordable housing",
+  "graph": true,
+  "bbox": [
+    -122.424,
+    37.76,
+    -122.393,
+    37.791
+  ],
+  "origin": [
+    -122.4085,
+    37.7755
+  ],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 10
+  },
+  "world": {
+    "timezone": "America/Los_Angeles"
+  },
+  "look": "ps2",
+  "ps2Haze": false,
+  "bakeDataOnLoad": true,
+  "groundColor": "#404854",
+  "heightScale": 1,
+  "ps2Population": {
+    "maxCharacters": 0
+  },
+  "cameras": {
+    "district": {
+      "name": "Housing-Overview",
+      "position": [
+        1550,
+        2320,
+        2000
+      ],
+      "target": [
+        0,
+        15,
+        0
+      ],
+      "fovy": 52
+    },
+    "scene-soma": {
+      "name": "SoMa",
+      "position": [
+        1030,
+        490,
+        350
+      ],
+      "target": [
+        490,
+        40,
+        -420
+      ],
+      "fovy": 56
+    },
+    "scene-mission": {
+      "name": "Mission",
+      "position": [
+        160,
+        600,
+        1470
+      ],
+      "target": [
+        -290,
+        30,
+        940
+      ],
+      "fovy": 56
+    }
+  }
+}
