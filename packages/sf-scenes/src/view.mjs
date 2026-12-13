@@ -18,11 +18,11 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
   traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
-  time: { type: 'string' }, shots: { type: 'string' }, place: { type: 'string' }, fog: { type: 'boolean' },
+  time: { type: 'string' }, shots: { type: 'string' }, place: { type: 'string' }, fog: { type: 'boolean' }, neon: { type: 'boolean' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] [--shots DIR]] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] | --neon] [--shots DIR] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
@@ -47,12 +47,27 @@ if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
 }
 
 if (values.game && values.explore) throw new Error('Choose --game or --explore');
-if (values.shots !== undefined && !values.explore) throw new Error('--shots requires --explore');
+if (values.neon && (values.game || values.explore || !/^frontier-tower(?:-helicopter|-street-hero|-rooftop-rise)?$/.test(name))) {
+  throw new Error('--neon requires a baked Frontier Tower scene without --game or --explore');
+}
+if (values.shots !== undefined && !values.explore && !values.neon) throw new Error('--shots requires --explore or --neon');
 if (values.place !== undefined && !values.explore) throw new Error('--place requires --explore');
 if (values.place !== undefined && !exploreScenes.some(({ id }) => id === values.place)) {
   throw new Error(`Unknown explore place: ${values.place}`);
 }
 const gameAssets = new Map();
+if (values.neon) {
+  const { outputFiles: [bundle] } = await build({
+    entryPoints: [fileURLToPath(file('src/frontier-neon-preview.mjs'))], bundle: true, format: 'esm', write: false,
+  });
+  const capture = values.shots !== undefined;
+  const seconds = name === 'frontier-tower' ? 8 : 7;
+  gameAssets.set('/', ['text/html; charset=utf-8', `<!doctype html><meta charset="utf-8"><title>Frontier Tower — City of Awe</title>
+    <body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#070b16;color:white">
+    <canvas data-seconds="${seconds}" data-capture="${capture}" style="display:block;max-width:100vw;max-height:100vh"></canvas>
+    <script type="module" src="/frontier-neon.js"></script>`]);
+  gameAssets.set('/frontier-neon.js', ['text/javascript; charset=utf-8', bundle.contents]);
+}
 if (values.explore) {
   // Built again on every load, so a reload shows the latest code.
   const explore = await context({
@@ -104,7 +119,7 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.writeHead(403).end();
     return;
   }
-  // With --shots the explorer posts each still here as a PNG, then says it is done, and the viewer stops.
+  // With --shots the capture page posts each PNG and then stops the viewer.
   if (values.shots !== undefined && incoming.method === 'POST' && incoming.url.startsWith('/shot/')) {
     const shot = incoming.url.slice('/shot/'.length);
     const chunks = [];

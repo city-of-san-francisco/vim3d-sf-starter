@@ -12,12 +12,14 @@ import { attachTileBuilders } from '@vim3d/tiles/three.js';
 import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
+import { frontierTowerModel } from '../src/frontier-tower.mjs';
 import { localProjection } from '../src/geometry.mjs';
 import { groundCoverFeatures } from '../src/ground-cover.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
 import { loadDataSf } from '../src/sources.mjs';
 import { withoutLiveTiles } from '../src/scene-tiles.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
+import { serializeScene } from '../src/vim3d.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const bbox = [-122.434, 37.777, -122.433, 37.778];
@@ -95,11 +97,11 @@ test('Potrero Hill and Coit Tower select landmarks from live footprints by posit
   }
 });
 
-test('Frontier Tower puts the sun on the live façade facing oncoming Sixth Street traffic', async () => {
+test('Frontier Tower puts the neon City of Awe badge high on the live façade facing Sixth Street traffic', async () => {
   const name = 'frontier-tower';
   const entry = (await sceneEntries()).get(name);
   const text = await buildScene(name, entry);
-  assert.doesNotMatch(text, /name frontier-tower--sun/);
+  assert.doesNotMatch(text, /name frontier-tower--badge/);
   const scene = streamScene(name, text);
   const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
   const projection = localProjection(entry.config.origin);
@@ -113,21 +115,36 @@ test('Frontier Tower puts the sun on the live façade facing oncoming Sixth Stre
   assert.ok(group.getObjectByName('frontier-tower--shell'));
   assert.ok(group.getObjectByName('building-neighbor--facade'));
   assert.equal(group.getObjectByName('building-tower--facade'), undefined);
-  const sun = group.getObjectByName('frontier-tower--sun')?.children.find(child => child.isMesh);
-  assert.ok(sun);
-  const position = sun.geometry.getAttribute('position');
   const [x, z] = ring[5], [nextX, nextZ] = ring[6];
   const dx = nextX - x, dz = nextZ - z, length = Math.hypot(dx, dz);
   const [nx, nz] = [dz / length, -dx / length];
   const camera = entry.config.cameras.district;
   const [travelX, , travelZ] = camera.travel.end.map((value, i) => value - camera.position[i]);
   assert.ok((nx * travelX + nz * travelZ) / Math.hypot(travelX, travelZ) < -0.99);
-  for (let i = 0; i < position.count; i++) {
-    const distance = nx * (position.getX(i) - x) + nz * (position.getZ(i) - z);
-    assert.ok(distance > 0 && distance < 0.1, 'sun vertices should sit just outside the wall facing the approach');
+  for (const part of ['ring', 'rays', 'lettering']) {
+    const mesh = group.getObjectByName(`frontier-tower--badge-${part}`)?.children.find(child => child.isMesh);
+    assert.ok(mesh);
+    assert.ok(mesh.material.emissiveIntensity > 1);
+    const position = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i++) {
+      const px = position.getX(i) - x, pz = position.getZ(i) - z;
+      const distance = nx * px + nz * pz;
+      const across = (px * dx + pz * dz) / length ** 2;
+      assert.ok(distance > 0 && distance < 0.12, 'badge sits just outside the wall facing the approach');
+      assert.ok(across > 0.08 && across < 0.92, 'badge has horizontal clearance from both ends');
+      assert.ok(position.getY(i) / 57 > 0.75 && position.getY(i) / 57 < 0.94, 'badge sits just below the roof');
+    }
   }
-  for (const side of [2, 4, 6]) assert.equal(group.getObjectByName(`frontier-tower--windows-${side}`), undefined);
-  for (const side of [1, 3, 5]) assert.ok(group.getObjectByName(`frontier-tower--windows-${side}`));
+  for (const window of ['windows', 'lit-windows']) {
+    for (const side of [2, 4, 6]) assert.equal(group.getObjectByName(`frontier-tower--${window}-${side}`), undefined);
+    for (const side of [1, 3, 5]) assert.ok(group.getObjectByName(`frontier-tower--${window}-${side}`));
+  }
+  const { parts } = frontierTowerModel({ rings: [ring.slice(0, -1)], base: 0, height: 57 });
+  const badge = parts.filter(({ suffix }) => suffix.startsWith('badge-')).map(part => ({ ...part, name: part.suffix }));
+  const baked = streamScene(name, serializeScene(entry.config, badge, camera, [], { commands: ['vim3d 2'] }));
+  const glow = frame => evaluateFrame(baked, frame).value.objects.find(({ path }) => path === '/obj/badge-ring').material.emission;
+  const bright = glow(0), dim = glow(Math.round(baked.fps / (2 * badge[0].emission.pulseHz)));
+  assert.ok(dim[0] < bright[0] * 0.66 && dim[0] > bright[0] * 0.62);
 });
 
 test('Frontier Tower camera moves at constant eye height and looks at the mural', async () => {

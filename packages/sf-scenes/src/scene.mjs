@@ -168,7 +168,7 @@ export async function buildScene(name, entry, options = {}) {
   const fog = karl ? karlLayer({ world, karl, grid: vectorTerrain?.grid, bounds: [w, s, e, n] }) : [];
   const meshes = uniqueMeshNames([...(ps2 && !customSunset ? baseMeshes.map(ps2Matte) : baseMeshes), ...crowd, ...fog]);
   // The golden-hour sky: a picture of the atmosphere at this moment, written beside the scene.
-  let lighting = { ...preset?.lighting, ...config.sceneLighting?.[target] };
+  let lighting = { ...preset?.lighting, ...config.lighting, ...config.sceneLighting?.[target] };
   if (lighting.environment?.mode === 'atmosphere') {
     const sky = lighting.environment;
     lighting = atmosphereLighting(name, world, lighting);

@@ -27,7 +27,9 @@
       { "name": "origin", "value": [-122.40994, 37.78219] },
       { "name": "heightScale", "value": 1 },
       { "name": "excludeLandmarks", "value": ["frontier-tower"] },
-      { "name": "options", "value": { "kind": "buildings", "color": "#b7b5b2", "fallbackHeightM": 12,
+      { "name": "options", "value": { "kind": "buildings", "color": "#777087", "fallbackHeightM": 12,
+        "twilightWindows": { "minHeightM": 9, "floorHeightM": 3.2, "windowHeightM": 1.6,
+          "warmColor": "#ffc691", "coolColor": "#dad5f5", "warmStrength": 0.9, "coolStrength": 0.55 },
         "style": { "facades": ["stone-facade", "brick-facade"], "flatRoof": "flat-roof", "tileRoof": "tile-roof", "tileRoofMaxHeightM": 16 } } }
     ] },
     { "name": "landmark-frontier-tower", "type": "landmark:frontier-tower", "props": [

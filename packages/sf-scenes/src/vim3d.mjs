@@ -158,7 +158,13 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
       }
     } else if (emission) {
       const lightRgb = emission.color ? hexRgb(emission.color) : rgb;
-      lines.push(`emission ${tuple(lightRgb.map(value => value * emission.strength))} 1`);
+      const radiance = lightRgb.map(value => value * emission.strength);
+      lines.push(`emission ${tuple(radiance)} 1`);
+      if (emission.pulseHz) {
+        for (const [i, channel] of ['emisr', 'emisg', 'emisb'].entries()) {
+          lines.push(`expr /obj/${name}/${channel} "${round(radiance[i])} * (0.82 + 0.18 * cos($TAU * $T * ${round(emission.pulseHz)}))"`);
+        }
+      }
     }
     if (mesh.surfaceSpecular) lines.push(`specular ${tuple(mesh.surfaceSpecular)} 1`, `shininess ${round(mesh.shininess)}`);
     for (const field of ['roughness', 'metalness', 'transmission', 'ior']) {

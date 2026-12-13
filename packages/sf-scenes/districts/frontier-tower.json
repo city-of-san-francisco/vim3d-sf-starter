@@ -1,13 +1,17 @@
 {
-  "name": "San Francisco — Frontier Tower Sunshine",
+  "name": "San Francisco — City of Awe",
   "graph": true,
   "bbox": [-122.4122, 37.77995, -122.40735, 37.7842],
   "origin": [-122.40994, 37.78219],
-  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-09-12T10:30:00-07:00" },
+  "world": { "timezone": "America/Los_Angeles", "datetime": "2026-12-12T17:38:00-08:00", "sun": false },
+  "lighting": {
+    "environment": { "mode": "atmosphere", "intensity": 1.05, "cloud": 0.52, "width": 2048, "cityGlow": true },
+    "viewTransform": "agx"
+  },
   "heightScale": 1,
   "cameras": {
     "district": {
-      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [13, 40, 12.7],
+      "name": "Sixth-Street", "position": [110, 1.7, 140.8], "target": [13, 32, 12.7],
       "travel": { "end": [28, 1.7, 58.8], "seconds": 8 },
       "fovy": 55, "znear": 0.25, "zfar": 700
     },
@@ -17,9 +21,9 @@
       "fovy": 26, "znear": 1, "zfar": 700
     },
     "scene-street-hero": {
-      "name": "Street-Hero", "position": [27, 1.2, 60], "target": [13, 41, 12.7],
+      "name": "Street-Hero", "position": [27, 1.2, 60], "target": [5, 30, 14],
       "travel": { "end": [13, 1.2, 46], "seconds": 7 },
-      "fovy": 75, "znear": 0.25, "zfar": 700
+      "fovy": 55, "znear": 0.25, "zfar": 700
     },
     "scene-rooftop-rise": {
       "name": "Rooftop-Rise", "position": [13, 5, 44], "target": [13, 36, 12.7],

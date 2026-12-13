@@ -65,7 +65,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
-| `frontier-tower` | An eight-second, driver-height approach up Sixth Street to a conceptual sunshine mural on Frontier Tower |
+| `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
 | `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
 | `caltrain-pennsylvania` | Caltrain tracks, I-280 overpass, and the Pennsylvania Railroad Garden |
 | `nob-hill-grace-cathedral` | Grace Cathedral and its rose window, Huntington Park, and the Fairmont |
@@ -321,7 +321,7 @@ Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKIL
 
 Run `pnpm build`, `pnpm check`, and `pnpm test` for the network-free build, scene compilation/evaluation and tests.
 
-To preview the Frontier Tower mural with live building and street layers, open the scene. Playback starts automatically; press Space to pause or reload to replay the drive:
+To preview Frontier Tower's City of Awe neon with live building and street layers, open the scene. Playback starts automatically; press Space to pause or reload to replay the drive:
 
 ```sh
 pnpm scene frontier-tower
@@ -335,6 +335,22 @@ For stills with the same DataSF geometry included, bake the bounded layers at sc
 ```sh
 pnpm scene frontier-tower --bake-live
 pnpm render dist/frontier-tower.vim3d --fps 24 --frames 0-192:48 --out dist/frontier-stills
+```
+
+For the street-level hero with bloom, bake its DataSF geometry and generated blue-hour HDR sky, then render it in Blender Cycles (set `BLENDER` if Blender 4.2+ isn't on your PATH):
+
+```sh
+pnpm scene frontier-tower-street-hero --bake-live
+pnpm dlx @vim3d/blender@0.7.2 packages/sf-scenes/dist/frontier-tower-street-hero.vim3d \
+  -o frontier-city-of-awe.png --frame 0 --width 1920 --height 1080 --samples 96 --bloom 0.38
+```
+
+To preview the animated neon pulse and drifting sky with Vim3D's real-time GLSL bloom, run
+`pnpm run view dist/frontier-tower-street-hero.vim3d --neon` after baking. Add
+`--shots /absolute/path/to/frames` to capture its timeline at 24 fps, then encode the numbered PNGs:
+
+```sh
+ffmpeg -framerate 24 -i /absolute/path/to/frames/frame-%04d.png -c:v libx264 -pix_fmt yuv420p frontier-city-of-awe.mp4
 ```
 
 ### Alamo Square: PS2-style sunset
