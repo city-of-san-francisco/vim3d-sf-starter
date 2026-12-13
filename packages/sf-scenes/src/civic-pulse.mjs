@@ -11,7 +11,7 @@ const pipelineColors = new Map([
   ['Construction', '#f2df45'],
 ]);
 
-function markers({ features, source }, { projection }, buildings, prefix, dimensions) {
+export function buildPointMarkers({ features, source }, { projection }, buildings, prefix, dimensions) {
   const roofs = buildings.meshes.flatMap(({ geometry, foundation }) => {
     if (!foundation) return [];
     const { min, max } = geometryBounds(geometry);
@@ -25,7 +25,8 @@ function markers({ features, source }, { projection }, buildings, prefix, dimens
     const style = dimensions(properties);
     if (!style) return [];
     const { radius, sides, height, color, emission } = style;
-    const [x, z] = projection.scene(projection.eastNorth(coords));
+    const [east, z] = projection.scene(projection.eastNorth(coords));
+    const x = east + (style.offsetX ?? 0);
     const terrainRoofs = roofs.flatMap(({ min, max, foundation, top }) => (
       x >= min[0] && x <= max[0] && z >= min[2] && z <= max[2]
         && scanline(foundation.rings, z).some(([west, east]) => x >= west && x <= east)
@@ -41,13 +42,13 @@ function markers({ features, source }, { projection }, buildings, prefix, dimens
       geometry: { primitive: 'extrude', footprint, height, base },
       center: [x, z], centerY: base + height / 2,
       ...(terrainRoofs.length ? { terrainRoofs } : { terrainSolidAnchor: [x, z] }),
-      color, emission: { strength: emission },
+      color, emission: typeof emission === 'number' ? { strength: emission } : emission,
     }];
   });
 }
 
 export function buildPipelineColumns(dataset, frame, buildings) {
-  return markers(dataset, frame, buildings, 'pipeline', ({ proposed_units, current_status }) => {
+  return buildPointMarkers(dataset, frame, buildings, 'pipeline', ({ proposed_units, current_status }) => {
     const units = Number(proposed_units);
     if (!Number.isFinite(units) || units <= 0) return;
     return { radius: 10, sides: 6, height: 24 + 4 * Math.sqrt(units),
@@ -56,7 +57,7 @@ export function buildPipelineColumns(dataset, frame, buildings) {
 }
 
 export function build311Markers(dataset, frame, buildings) {
-  return markers(dataset, frame, buildings, '311', () => ({
+  return buildPointMarkers(dataset, frame, buildings, '311', () => ({
     radius: 5, sides: 4, height: 20, color: '#20ddff', emission: 0.55,
   }));
 }
