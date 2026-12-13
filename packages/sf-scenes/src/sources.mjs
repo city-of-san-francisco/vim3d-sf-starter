@@ -1,3 +1,4 @@
+import { snapshotCutoff, snapshotRowLimit } from '@sf-starter/public-safety';
 import { resampleGeoJSON } from '@vim3d/geojson';
 import { socrataGeoJSON } from '@vim3d/tiles';
 
@@ -12,6 +13,12 @@ export const usGovernmentPublicDomain = {
   name: 'Public Domain U.S. Government',
   url: 'https://www.usa.gov/government-works',
 };
+
+const safetySnapshot = (timestamp, id) => ({
+  limit: snapshotRowLimit,
+  order: `${timestamp} DESC,${id} DESC,:id DESC`,
+  where: now => `${timestamp} >= '${snapshotCutoff(now)}'`,
+});
 
 export const sources = {
   'shoreline-and-islands': {
@@ -32,6 +39,16 @@ export const sources = {
     title: '311 Cases', dataset: 'vw6y-z8j6', geometry: 'point_geom',
     id: 'service_request_id', fields: ['requested_datetime'],
     snapshot: { limit: 60, order: 'requested_datetime DESC,service_request_id DESC' },
+  },
+  'fire-ems-calls': {
+    title: 'Fire Department and Emergency Medical Services Dispatched Calls for Service',
+    dataset: 'nuek-vuh3', geometry: 'case_location', id: 'call_number', fields: [],
+    snapshot: safetySnapshot('received_dttm', 'call_number'),
+  },
+  'sfpd-incidents': {
+    title: 'Police Department Incident Reports: 2018 to Present',
+    dataset: 'wg3w-h783', geometry: 'point', id: 'incident_id', fields: [],
+    snapshot: safetySnapshot('incident_datetime', 'incident_id'),
   },
   'restaurant-inspections': {
     title: 'Health Inspection Scores (2016–2019)', dataset: 'pyih-qa8i', geometry: 'business_location',
@@ -179,7 +196,7 @@ export function sourceFeatures(key, page) {
 
 export async function loadDataSf(key, bbox, {
   where, maxPositions, maxFeatures = 20000, fetchPage = globalThis.fetch,
-  signal = AbortSignal.timeout(20000), pageSize: size = pageSize,
+  signal = AbortSignal.timeout(20000), pageSize: size = pageSize, now,
 } = {}) {
   const [west, south, east, north] = bbox;
   if (!bbox.every(Number.isFinite) || !(west >= -180 && east <= 180 && south >= -90 && north <= 90
@@ -192,7 +209,7 @@ export async function loadDataSf(key, bbox, {
   if (snapshot) {
     const spatial = `within_box(${geometry},${north},${west},${south},${east})`;
     const limit = Math.min(maxFeatures, snapshot.limit);
-    url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
+    url.searchParams.set('$where', [url.searchParams.get('$where'), spatial, snapshot.where?.(now)].filter(Boolean).join(' AND '));
     url.searchParams.set('$order', snapshot.order);
     url.searchParams.set('$limit', String(limit));
     const response = await fetchPage(url, { signal });

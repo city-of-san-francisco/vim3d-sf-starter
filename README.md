@@ -35,6 +35,12 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
       <sub>Golden Gate Park</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="#sf-public-safety-pulse"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-public-safety-pulse.jpg" alt="A 3D view of SoMa with coral Fire/EMS columns and cyan SFPD diamonds" width="280" /></a><br />
+      <sub>SF Public Safety Pulse</sub>
+    </td>
+  </tr>
 </table>
 
 ## Getting started
@@ -65,6 +71,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
 | `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
+| `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
 | `corridor-health`, `corridor-health-corridor` | Aerial and low-oblique views of Valencia Street: historical food inspections and registered business activity over real buildings and terrain |
 | `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
@@ -152,6 +159,19 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 | Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
 | Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
 
+### SF Public Safety Pulse
+
+```sh
+pnpm scene sf-public-safety-pulse
+pnpm run view dist/sf-public-safety-pulse.vim3d
+```
+
+| Marker | DataSF layer |
+| --- | --- |
+| Coral hexagon | [Fire/EMS Calls](https://data.sf.gov/d/nuek-vuh3), counted once per call rather than per responding unit |
+| Cyan diamond | [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), counted once per incident rather than per offense code |
+
+Taller columns mean more distinct events at the same published intersection, not greater severity. Pulsing distinguishes the layers; it does not indicate an active response. The scene rebuilds from DataSF each time: each feed returns up to 360 of the latest geocoded rows from the previous seven days within the SoMa window (`-122.413, 37.777, -122.393, 37.791`), then rows are deduplicated. Locations are approximate, publication is delayed, and the view is not a complete count or a live dispatch monitor. Buildings, streets, terrain, and both public safety layers are fetched at build time; `--offline` skips those requests.
 ### Valencia Street: food inspections and business activity
 
 ```sh
@@ -407,6 +427,7 @@ Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKIL
 
 - [District configs and FBP recipes](packages/sf-scenes/districts/) describe the data bounds, graph and views.
 - [Scene inputs](packages/sf-scenes/scenes/) hold the citywide neighborhoods camera and style and the two landmark camera and lighting setups.
+- [`@sf-starter/public-safety`](packages/sf-public-safety/) defines the public safety snapshot window and counts distinct events by intersection without renderer dependencies.
 - [`@sf-starter/zoning`](packages/sf-zoning/) parses SF Planning zoning and height and bulk districts and classifies roof headroom, with no renderer dependencies.
 - [`@sf-starter/street-trees`](packages/sf-street-trees/) classifies street tree inventory records and estimates seeded crown dimensions without renderer dependencies.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.

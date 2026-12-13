@@ -1,5 +1,7 @@
 # Attribution
 
+- **SF Public Safety Pulse:** City and County of San Francisco (DataSF) [Fire/EMS Calls](https://data.sf.gov/d/nuek-vuh3) and [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), both [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/). The demo uses bounded snapshots at build time and draws counts at published approximate intersections.
+
 - **San Francisco Planning (DataSF):** [SF Find Neighborhoods map](https://data.sf.gov/d/pty2-tcw4) and its [boundary dataset](https://data.sf.gov/d/gfpk-269f), published as Public Domain U.S. Government.
 
 - **SF Route Lab:** the offline map bundles a bounded, reduced-precision projection of DataSF [street centerlines](https://data.sf.gov/d/3psu-pn9h) and [building footprints](https://data.sf.gov/d/ynuv-fyni), both [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/), and a resampled [Mapzen/Tilezen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) elevation grid (USGS 3DEP). Live driving routes are calculated by [OSRM](https://project-osrm.org/) using [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright); those routes are not bundled.

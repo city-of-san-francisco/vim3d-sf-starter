@@ -12,6 +12,8 @@ importers:
 
   packages/sf-corridor-health: {}
 
+  packages/sf-public-safety: {}
+
   packages/sf-scenes:
     dependencies:
       '@constructive-io/command-palette':
@@ -29,6 +31,9 @@ importers:
       '@sf-starter/corridor-health':
         specifier: workspace:*
         version: link:../sf-corridor-health
+      '@sf-starter/public-safety':
+        specifier: workspace:*
+        version: link:../sf-public-safety
       '@sf-starter/street-trees':
         specifier: workspace:*
         version: link:../sf-street-trees
