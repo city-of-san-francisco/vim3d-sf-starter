@@ -207,15 +207,18 @@ test('Frontier Tower drive-through crosses Market at driver height and pans acro
     assert.equal(frame.diagnostics, undefined);
     return frame.value.cameras.find(({ path }) => path === '/obj/Sixth-Drive-Through').camera;
   };
-  const approach = sample(7), market = sample(10.5), crossing = sample(12.4), taylor = sample(15.5), lookBack = sample(18);
+  const approach = sample(7), passing = sample(10.5), crossing = sample(12.4), market = sample(13);
+  const taylor = sample(15.5), lookBack = sample(18);
   const aimsAt = ({ position, direction }, target) => {
     const aim = target.map((coordinate, axis) => coordinate - position[axis]);
     assert.ok(direction.reduce((dot, value, axis) => dot + value * aim[axis], 0) / Math.hypot(...aim) > 0.99999);
   };
   assert.ok(approach.position[2] > 50 && approach.position[2] < 60);
   aimsAt(approach, [13, 38, 12.7]);
-  aimsAt(market, [68, 10, -98]);
+  assert.ok(passing.direction[0] < 0 && passing.direction[2] < 0, 'look up Sixth instead of into the tower');
   assert.deepEqual(crossing.position.map(Math.round), [-30, 3, -4]);
+  assert.ok(market.position[0] < crossing.position[0], 'pan down Market after the crossing');
+  aimsAt(market, [68, 10, -98]);
   assert.ok(taylor.position[0] < -50 && taylor.position[2] < -15);
   aimsAt(taylor, [-51, 7, -41]);
   aimsAt(lookBack, [2, 30, -7]);

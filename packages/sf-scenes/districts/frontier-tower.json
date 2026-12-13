@@ -36,9 +36,12 @@
         "seconds": 18,
         "waypoints": [
           { "time": 7, "target": [13, 38, 12.7] },
-          { "time": 10.5, "target": [68, 10, -98] },
+          { "time": 10.5, "target": [-43, 5, -18] },
+          { "time": 11.8, "target": [-54, 5, -30] },
           { "time": 12.4, "position": [-30, 2.6, -4] },
-          { "time": 13.5, "position": [-44, 2.6, -11], "target": [-64, 9, -39] },
+          { "time": 13, "target": [68, 10, -98] },
+          { "time": 13.5, "position": [-44, 2.6, -11] },
+          { "time": 14.7, "target": [-64, 9, -39] },
           { "time": 15.5, "position": [-54, 2.6, -16], "target": [-51, 7, -41] },
           { "time": 18, "position": [-60, 2.6, -20], "target": [2, 30, -7] }
         ]
