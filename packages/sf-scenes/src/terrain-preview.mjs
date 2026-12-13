@@ -176,7 +176,7 @@ export function placeTerrainLayers(dem, base = [], live = [], { shoreline = fals
             : seatFoundation(ground, foundation).height;
           return height === null ? top : height + (top - foundation.base);
         }));
-        return { ...mesh, geometry: { ...geometry, base: roof } };
+        return { ...mesh, geometry: { ...geometry, base: roof + (mesh.terrainRoofOffset ?? 0) } };
       }
       if (terrainSolidAnchor) {
         const sampled = ground.sampleHeight(...terrainSolidAnchor) ?? 0;

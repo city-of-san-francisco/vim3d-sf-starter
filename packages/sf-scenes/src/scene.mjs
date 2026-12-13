@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { BAY_WHEELS_SOURCE } from '@sf-starter/bikeshare';
 import { compileScene, evaluateFrame } from '@vim3d/core';
 import { bayviewRisingTideName, buildBayviewRisingTide } from './bayview-rising-tide.mjs';
 import { populateCharacters } from './characters/population.mjs';
@@ -181,6 +182,10 @@ export async function buildScene(name, entry, options = {}) {
     const { title, datasetUrl, publisher, license } = sourceRequest(id);
     return { title, datasetUrl, publisher, license };
   });
+  if (!offline && graph.nodes.some(node => node.type === 'source:gbfs')) {
+    const { title, datasetUrl, publisher, license } = BAY_WHEELS_SOURCE;
+    sources.push({ title, datasetUrl, publisher, license });
+  }
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, {
       elevationM: world.elevationM, haze: config.ps2Haze,

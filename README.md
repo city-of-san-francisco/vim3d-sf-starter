@@ -64,6 +64,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
+| `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
@@ -104,6 +105,24 @@ The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: 
 | Gray buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) (PDDL). Footprints use reported heights where available and 12 m otherwise; streets use active centerlines. Ground elevation comes from [Terrarium](ATTRIBUTION.md). |
 
 The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
+
+### Bay Wheels Bikeshare Pulse
+
+```sh
+pnpm scene bay-wheels
+pnpm run view dist/bay-wheels.vim3d
+```
+
+The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma`) covers Downtown, SoMa, Mission Bay, and the Embarcadero (`-122.422, 37.768, -122.386, 37.798`). It fetches live Bay Wheels [GBFS 2.3](https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json) `station_information` and `station_status` feeds alongside DataSF buildings, streets, and green bikeways **each time you build**; rebuild to refresh the live snapshot, or use `--offline` for the base ground with no network calls. See the [Bay Wheels guide](.agents/skills/sf-bay-wheels/SKILL.md) for render commands and package structure.
+
+| What you see | Source and meaning |
+| --- | --- |
+| Electric cyan lower column | Available classic bikes (`classicAvailable`) from Bay Wheels GBFS 2.3 `station_status`. |
+| Pulsing magenta upper stack | Available e-bikes (`ebikesAvailable`), driven by Vim3D Spec 2 `expr` emissive pulse channels. |
+| Translucent silver crown | Remaining open docks (`docksAvailable`) stacked above available bikes. |
+| Pulsing violet cap / coral diamond / slate stub | Full dock (0 open docks), empty station (0 bikes), or offline/not-renting station. |
+| Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
+| Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
 
 ### Bay Bridge Cable-Light Wave
 

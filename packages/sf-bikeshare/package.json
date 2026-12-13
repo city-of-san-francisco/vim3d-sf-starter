@@ -1,0 +1,13 @@
+{
+  "name": "@sf-starter/bikeshare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "San Francisco Bay Wheels GBFS 2.3 live bikeshare station loader, fleet breakdown, availability classification, and GeoJSON adapter.",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

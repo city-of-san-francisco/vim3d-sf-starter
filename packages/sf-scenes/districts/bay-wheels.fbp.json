@@ -1,0 +1,110 @@
+{
+  "name": "bay-wheels",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground",
+      "type": "geo:ground",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
+        { "name": "origin", "value": [-122.404, 37.783] },
+        { "name": "groundColor", "value": "#4e5760" }
+      ]
+    },
+    {
+      "name": "data-footprints",
+      "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] }
+      ]
+    },
+    {
+      "name": "buildings",
+      "type": "geo:buildings",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
+        { "name": "origin", "value": [-122.404, 37.783] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "options", "value": { "kind": "buildings", "color": "#8e939a", "fallbackHeightM": 12 } }
+      ]
+    },
+    {
+      "name": "data-streets",
+      "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "street-centerlines" },
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] }
+      ]
+    },
+    {
+      "name": "streets",
+      "type": "geo:roads",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
+        { "name": "origin", "value": [-122.404, 37.783] },
+        { "name": "options", "value": { "kind": "streets", "ribbons": true, "color": "#30363d", "widthM": 11 } }
+      ]
+    },
+    {
+      "name": "data-bikeways",
+      "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "green-bikeways" },
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] }
+      ]
+    },
+    {
+      "name": "bikeways",
+      "type": "geo:roads",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
+        { "name": "origin", "value": [-122.404, 37.783] },
+        { "name": "options", "value": { "kind": "streets", "ribbons": true, "color": "#19d47b", "widthM": 5 } }
+      ]
+    },
+    {
+      "name": "data-bay-wheels",
+      "type": "source:gbfs",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] }
+      ]
+    },
+    {
+      "name": "stations",
+      "type": "geo:bikeshare-stations",
+      "props": [
+        { "name": "bbox", "value": [-122.422, 37.768, -122.386, 37.798] },
+        { "name": "origin", "value": [-122.404, 37.783] }
+      ]
+    },
+    { "name": "district", "type": "scene:compose", "props": [] },
+    { "name": "scene-embarcadero", "type": "scene:compose", "props": [] },
+    { "name": "scene-soma", "type": "scene:compose", "props": [] }
+  ],
+  "edges": [
+    { "src": { "node": "data-footprints", "port": "dataset" }, "dst": { "node": "buildings", "port": "dataset" } },
+    { "src": { "node": "data-streets", "port": "dataset" }, "dst": { "node": "streets", "port": "dataset" } },
+    { "src": { "node": "data-bikeways", "port": "dataset" }, "dst": { "node": "bikeways", "port": "dataset" } },
+    { "src": { "node": "data-bay-wheels", "port": "dataset" }, "dst": { "node": "stations", "port": "dataset" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "stations", "port": "buildings" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "bikeways", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+    { "src": { "node": "stations", "port": "layer" }, "dst": { "node": "district", "port": "layers" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-embarcadero", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-embarcadero", "port": "layers" } },
+    { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "scene-embarcadero", "port": "layers" } },
+    { "src": { "node": "bikeways", "port": "layer" }, "dst": { "node": "scene-embarcadero", "port": "layers" } },
+    { "src": { "node": "stations", "port": "layer" }, "dst": { "node": "scene-embarcadero", "port": "layers" } },
+
+    { "src": { "node": "ground", "port": "layer" }, "dst": { "node": "scene-soma", "port": "layers" } },
+    { "src": { "node": "buildings", "port": "layer" }, "dst": { "node": "scene-soma", "port": "layers" } },
+    { "src": { "node": "streets", "port": "layer" }, "dst": { "node": "scene-soma", "port": "layers" } },
+    { "src": { "node": "bikeways", "port": "layer" }, "dst": { "node": "scene-soma", "port": "layers" } },
+    { "src": { "node": "stations", "port": "layer" }, "dst": { "node": "scene-soma", "port": "layers" } }
+  ]
+}

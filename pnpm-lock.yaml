@@ -8,6 +8,8 @@ importers:
 
   .: {}
 
+  packages/sf-bikeshare: {}
+
   packages/sf-scenes:
     dependencies:
       '@constructive-io/command-palette':
@@ -19,6 +21,9 @@ importers:
       '@fbp/spec':
         specifier: 2.2.0
         version: 2.2.0
+      '@sf-starter/bikeshare':
+        specifier: workspace:*
+        version: link:../sf-bikeshare
       '@sf-starter/zoning':
         specifier: workspace:*
         version: link:../sf-zoning

@@ -1,8 +1,10 @@
 import { evaluate } from '@fbp/evaluator';
 import { GRAPH_INPUT, GRAPH_OUTPUT, GRAPH_PROP, SUBNET, definitionType, hashOf, parseType, subnetToDefinition } from '@fbp/spec';
+import { BAY_WHEELS_SOURCE, loadGbfsStations } from '@sf-starter/bikeshare';
 import { applyTerrainEdits } from '@vim3d/core';
 import { architectureLayers } from './arch/nodes.mjs';
 import { alamoLayers } from './alamo-ps2.mjs';
+import { bikeshareLayers } from './bikeshare/nodes.mjs';
 import { characterLayers } from './characters/nodes.mjs';
 import { floodLayers } from './flood/nodes.mjs';
 import { vehicleLayers } from './vehicles/nodes.mjs';
@@ -75,6 +77,7 @@ const regularLayers = Object.fromEntries(Object.values(layerTypes).map(type => [
 const layerBuilders = {
   ...architectureLayers,
   ...alamoLayers,
+  ...bikeshareLayers,
   ...characterLayers,
   ...floodLayers,
   ...vehicleLayers,
@@ -312,6 +315,16 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
           }
           return { dataset: { id, source: sources[id], features: await liveDatasets.get(key) } };
         })),
+    host('source:gbfs', [], [datasetPort], ['baseUrl', 'bbox', 'maxStations'],
+      async (_, { baseUrl, bbox, maxStations }) => {
+        const key = JSON.stringify(['gbfs', baseUrl, bbox, maxStations]);
+        if (!liveDatasets.has(key)) {
+          liveDatasets.set(key, offline
+            ? { id: BAY_WHEELS_SOURCE.id, source: { ...BAY_WHEELS_SOURCE, id: 'stationId' }, features: [] }
+            : loadGbfsStations({ baseUrl, bbox, maxStations, fetchPage }));
+        }
+        return { dataset: await liveDatasets.get(key) };
+      }),
     host('source:planting-rows', [], [datasetPort], ['dataset', 'species', 'reference', 'rows'],
       (_, { dataset: id, species, reference, rows }) => {
         const features = plantingFeatures(id, species, rows);
