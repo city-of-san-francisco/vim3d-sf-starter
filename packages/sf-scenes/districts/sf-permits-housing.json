@@ -1,0 +1,91 @@
+{
+  "name": "San Francisco — Housing permits and affordable housing",
+  "graph": true,
+  "bbox": [
+    -122.424,
+    37.76,
+    -122.393,
+    37.791
+  ],
+  "origin": [
+    -122.4085,
+    37.7755
+  ],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 10
+  },
+  "world": {
+    "timezone": "America/Los_Angeles"
+  },
+  "look": "ps2",
+  "ps2Haze": false,
+  "housingVista": true,
+  "bakeDataOnLoad": true,
+  "groundColor": "#404854",
+  "heightScale": 1,
+  "ps2Population": {
+    "maxCharacters": 0
+  },
+  "cameras": {
+    "district": {
+      "name": "Housing-Overview",
+      "position": [
+        1650,
+        2150,
+        2350
+      ],
+      "target": [
+        -120,
+        15,
+        -30
+      ],
+      "fovy": 54,
+      "zfar": 30000
+    },
+    "scene-soma": {
+      "name": "SoMa",
+      "position": [
+        1030,
+        490,
+        350
+      ],
+      "target": [
+        490,
+        40,
+        -420
+      ],
+      "fovy": 56,
+      "zfar": 30000
+    },
+    "scene-mission": {
+      "name": "Mission",
+      "position": [
+        -520,
+        327,
+        1500
+      ],
+      "target": [
+        -1000,
+        32,
+        1020
+      ],
+      "fovy": 52,
+      "zfar": 30000
+    },
+    "scene-hero": {
+      "name": "Downtown-Hero",
+      "position": [558, 145, -342],
+      "target": [1025, 105, -1085],
+      "fovy": 52,
+      "zfar": 30000
+    },
+    "scene-waterfront": {
+      "name": "Waterfront-Corridor",
+      "position": [135, 470, 1580],
+      "target": [785, 45, 390],
+      "fovy": 54,
+      "zfar": 30000
+    }
+  }
+}

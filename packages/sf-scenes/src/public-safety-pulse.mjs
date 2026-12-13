@@ -1,5 +1,5 @@
 import { countByIntersection } from '@sf-starter/public-safety';
-import { buildPointMarkers } from './civic-pulse.mjs';
+import { buildPointColumns } from './point-columns.mjs';
 
 const styles = {
   'fire-ems-calls': { prefix: 'ems', radius: 10, sides: 6, color: '#ff5a2c', pulseHz: 0.8 },
@@ -18,7 +18,7 @@ export function buildSafetyMarkers(fire, police, frame, buildings) {
       geometry: { type: 'Point', coordinates },
       properties: { id: index + 1, count, offsetX: paired.has(coordinates.join(',')) ? offset : 0 },
     }));
-    return buildPointMarkers({ features, source: { id: 'id' } }, frame, buildings, prefix, ({ count, offsetX }) => ({
+    return buildPointColumns({ features, source: { id: 'id' } }, frame, buildings, prefix, ({ count, offsetX }) => ({
       radius, sides, color, height: 22 + 20 * Math.sqrt(count), emission: { strength: 0.85, pulseHz }, offsetX,
     }));
   });

@@ -20,6 +20,7 @@ import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreli
 import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
 import { civicMonuments } from './civic-monuments.mjs';
 import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
+import { buildPermitColumns, buildAffordableColumns } from './permits/nodes.mjs';
 import { buildSafetyMarkers } from './public-safety-pulse.mjs';
 import { corridorHealthLayers } from './corridor-health/nodes.mjs';
 import { buildMarketStreetlights } from './market-streetlights.mjs';
@@ -114,6 +115,7 @@ const layerBuilders = {
   }])),
   ...Object.fromEntries(Object.entries({
     'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
+    'geo:permit-columns': buildPermitColumns, 'geo:affordable-columns': buildAffordableColumns,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, input('buildings', 'map-layer')],
     render({ dataset, buildings }, settings) {

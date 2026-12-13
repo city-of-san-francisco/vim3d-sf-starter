@@ -40,6 +40,18 @@ export const sources = {
     id: 'service_request_id', fields: ['requested_datetime'],
     snapshot: { limit: 60, order: 'requested_datetime DESC,service_request_id DESC' },
   },
+  'housing-permits': {
+    title: 'Building Permits filed on or after January 1, 2013', dataset: 'p4e4-a5a7', geometry: 'location',
+    id: 'record_id', fields: ['block', 'lot', 'status', 'proposed_units', 'existing_units'],
+    filter: "permit_type IN ('1','2') AND primary_address_flag = 'Y' AND status IN ('filed','approved','issued','complete') AND proposed_units - coalesce(existing_units,0) >= 3",
+    snapshot: { limit: 160, order: '(proposed_units - coalesce(existing_units,0)) DESC,filed_date DESC,record_id' },
+  },
+  'affordable-housing': {
+    title: "Mayor's Office of Housing and Community Development Affordable Housing Pipeline", dataset: 'aaxw-2cb8',
+    pointColumns: ['longitude', 'latitude'], id: 'source_id', selectId: ':id AS source_id',
+    fields: ['project_status', 'mohcd_affordable_units'], filter: 'mohcd_affordable_units > 0',
+    snapshot: { limit: 80, order: 'mohcd_affordable_units DESC,source_id' },
+  },
   'fire-ems-calls': {
     title: 'Fire Department and Emergency Medical Services Dispatched Calls for Service',
     dataset: 'nuek-vuh3', geometry: 'case_location', id: 'call_number', fields: [],
@@ -206,8 +218,9 @@ export async function loadDataSf(key, bbox, {
   const { geometry, id, pointColumns, snapshot } = sources[key];
   const url = new URL(request.requestUrl);
   const features = [];
+  const pointBounds = `longitude between ${west} and ${east} AND latitude between ${south} and ${north}`;
   if (snapshot) {
-    const spatial = `within_box(${geometry},${north},${west},${south},${east})`;
+    const spatial = pointColumns ? pointBounds : `within_box(${geometry},${north},${west},${south},${east})`;
     const limit = Math.min(maxFeatures, snapshot.limit);
     url.searchParams.set('$where', [url.searchParams.get('$where'), spatial, snapshot.where?.(now)].filter(Boolean).join(' AND '));
     url.searchParams.set('$order', snapshot.order);
@@ -216,8 +229,7 @@ export async function loadDataSf(key, bbox, {
     if (!response.ok) throw new Error(`DataSF ${key}: HTTP ${response.status}`);
     features.push(...sourceFeatures(key, await response.json()).slice(0, limit));
   } else if (pointColumns) {
-    const spatial = `longitude between ${west} and ${east} AND latitude between ${south} and ${north}`;
-    url.searchParams.set('$where', [url.searchParams.get('$where'), spatial].filter(Boolean).join(' AND '));
+    url.searchParams.set('$where', [url.searchParams.get('$where'), pointBounds].filter(Boolean).join(' AND '));
     url.searchParams.set('$order', `${id},:id`);
     while (features.length < maxFeatures) {
       const limit = Math.min(size, maxFeatures - features.length);
