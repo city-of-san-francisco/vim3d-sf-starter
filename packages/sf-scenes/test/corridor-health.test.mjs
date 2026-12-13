@@ -16,6 +16,31 @@ const business = {
   uniqueid: 'bakery', data_as_of: '2026-01-01', location_start_date: '2025-10-01', self_reported_naics_code: '722511',
 };
 
+test('both corridor feeds include bare Valencia addresses without matching longer street names', async () => {
+  const entry = (await sceneEntries()).get(name);
+  const feeds = new Map([
+    ['/resource/pyih-qa8i.geojson', 'business_address'],
+    ['/resource/g8m3-pdis.geojson', 'full_business_address'],
+  ]);
+  const seen = [];
+  await buildScene(name, entry, { flat: true, fetchPage: async url => {
+    const field = feeds.get(url.pathname);
+    if (!field) return collection([]);
+    seen.push(field);
+    const where = url.searchParams.get('$where');
+    const predicate = where.match(new RegExp(`\\((upper\\(${field}\\).+?)\\) AND within_box`))?.[1];
+    assert.ok(predicate, 'The street alternatives must be grouped inside the bbox filter');
+    const patterns = [...predicate.matchAll(new RegExp(`upper\\(${field}\\) like '([^']+)'`, 'g'))]
+      .map(([, pattern]) => new RegExp(`^${pattern.replaceAll('%', '.*')}$`, 'i'));
+    const matches = address => patterns.some(pattern => pattern.test(address));
+    assert.ok(matches('647 Valencia'));
+    assert.ok(matches('1128 Valencia St'));
+    assert.ok(!matches('647 Valencian Way'));
+    return collection([]);
+  } });
+  assert.deepEqual(seen.sort(), [...feeds.values()].sort());
+});
+
 test('corridor snapshots use the correct point columns, bounded query and checked response', async () => {
   const { config: { bbox } } = (await sceneEntries()).get(name);
   for (const [key, id, geo, limit] of [
