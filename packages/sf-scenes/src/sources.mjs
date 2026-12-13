@@ -69,7 +69,10 @@ export const sources = {
   },
   'canopy-inventory': {
     title: 'San Francisco Street Tree Inventory', dataset: 'tkzw-k3nq', pointColumns: ['longitude', 'latitude'],
-    id: 'treeid', fields: ['species', 'mapdbh', 'plotsize'], filter: "planttype = 'Tree'",
+    id: 'treeid', fields: ['species', 'mapdbh', 'plotsize'],
+    filter: "planttype = 'Tree' AND (species IS NULL OR (upper(species) NOT LIKE 'STUMP%'"
+      + " AND upper(species) NOT LIKE 'PLANTING SITE%' AND upper(species) NOT LIKE 'POTENTIAL SITE%'"
+      + " AND upper(species) NOT LIKE 'VACANT%'))",
   },
   'urban-tree-canopy': {
     title: 'Urban Tree Canopy', dataset: 'ni2e-vpbg', geometry: 'the_geom',

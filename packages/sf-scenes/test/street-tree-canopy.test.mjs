@@ -12,14 +12,17 @@ const polygon = (coordinates, properties) => ({ type: 'Feature', geometry: {
 }, properties });
 const bounds = [-122.437, 37.773, -122.426, 37.781];
 
-test('street inventory requests only bounded scalar points and honors its feature cap', async () => {
+test('street inventory requests bounded scalar points, excludes stumps and empty sites, and honors its cap', async () => {
   let requests = 0;
   const result = await loadDataSf('canopy-inventory', bounds, { maxFeatures: 2, fetchPage: async url => {
     requests++;
     assert.equal(url.pathname, '/resource/tkzw-k3nq.json');
     assert.equal(url.searchParams.get('$select'), 'longitude,latitude,treeid,species,mapdbh,plotsize');
     assert.equal(url.searchParams.get('$where'),
-      "(planttype = 'Tree') AND longitude between -122.437 and -122.426 AND latitude between 37.773 and 37.781");
+      "(planttype = 'Tree' AND (species IS NULL OR (upper(species) NOT LIKE 'STUMP%'"
+      + " AND upper(species) NOT LIKE 'PLANTING SITE%' AND upper(species) NOT LIKE 'POTENTIAL SITE%'"
+      + " AND upper(species) NOT LIKE 'VACANT%'))) AND longitude between -122.437 and -122.426"
+      + " AND latitude between 37.773 and 37.781");
     assert.equal(url.searchParams.get('$order'), 'treeid,:id');
     assert.equal(url.searchParams.get('$limit'), '2');
     return Response.json([tree('1', -122.432, 'Ficus retusa'), tree('2', -122.431, 'Prunus serrulata'),
