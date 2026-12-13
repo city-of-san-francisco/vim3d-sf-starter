@@ -16,7 +16,8 @@ export function buildPointColumns({ features, source }, { projection }, building
     const style = dimensions(properties);
     if (!style) return [];
     const { radius, sides, height, color, emission } = style;
-    const [x, z] = projection.scene(projection.eastNorth(coords));
+    const [east, z] = projection.scene(projection.eastNorth(coords));
+    const x = east + (style.offsetX ?? 0);
     const terrainRoofs = roofs.flatMap(({ min, max, foundation, top }) => (
       x >= min[0] && x <= max[0] && z >= min[2] && z <= max[2]
         && scanline(foundation.rings, z).some(([west, east]) => x >= west && x <= east)
@@ -32,7 +33,7 @@ export function buildPointColumns({ features, source }, { projection }, building
       geometry: { primitive: 'extrude', footprint, height, base },
       center: [x, z], centerY: base + height / 2,
       ...(terrainRoofs.length ? { terrainRoofs } : { terrainSolidAnchor: [x, z] }),
-      color, emission: { strength: emission },
+      color, emission: typeof emission === 'number' ? { strength: emission } : emission,
     };
     if (!style.pedestal) return [mesh];
     const { width, height: pedestalHeight } = style.pedestal;

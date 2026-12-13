@@ -1,0 +1,27 @@
+{
+  "name": "San Francisco — Public Safety Pulse",
+  "graph": true,
+  "bbox": [-122.413, 37.777, -122.393, 37.791],
+  "origin": [-122.403, 37.784],
+  "terrain": { "zoom": 15, "spacingM": 12 },
+  "world": { "timezone": "America/Los_Angeles" },
+  "look": "ps2",
+  "ps2Haze": false,
+  "ps2Background": [0.016, 0.026, 0.048],
+  "bakeDataOnLoad": true,
+  "groundColor": "#293746",
+  "heightScale": 1,
+  "ps2Population": { "maxCharacters": 0 },
+  "layerImports": {
+    "ground": { "district": "civic-pulse", "layer": "ground" },
+    "buildings": { "district": "civic-pulse", "layer": "buildings" },
+    "streets": { "district": "civic-pulse", "layer": "streets" }
+  },
+  "layerOptions": {
+    "buildings": { "color": "#748299" },
+    "streets": { "color": "#435467" }
+  },
+  "cameras": {
+    "district": { "name": "SoMa-Overview", "position": [370, 960, 970], "target": [0, 0, 0], "fovy": 53 }
+  }
+}

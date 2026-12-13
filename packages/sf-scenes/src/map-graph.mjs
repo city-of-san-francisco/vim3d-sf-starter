@@ -21,6 +21,7 @@ import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic
 import { civicMonuments } from './civic-monuments.mjs';
 import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
 import { buildPermitColumns, buildAffordableColumns } from './permits/nodes.mjs';
+import { buildSafetyMarkers } from './public-safety-pulse.mjs';
 import { corridorHealthLayers } from './corridor-health/nodes.mjs';
 import { buildMarketStreetlights } from './market-streetlights.mjs';
 import { buildPlayground } from './playground.mjs';
@@ -121,6 +122,12 @@ const layerBuilders = {
       return { meshes: build(dataset, mapFrame(settings), buildings), sources: [dataset.id] };
     },
   }])),
+  'geo:safety-markers': {
+    inputs: [input('fire', 'geojson'), input('police', 'geojson'), input('buildings', 'map-layer')],
+    render({ fire, police, buildings }, settings) {
+      return { meshes: buildSafetyMarkers(fire, police, mapFrame(settings), buildings), sources: [fire.id, police.id] };
+    },
+  },
   'gen:buildings': {
     inputs: [datasetPort, input('streets', 'geojson', true)],
     render({ dataset, streets }, settings, materials) {

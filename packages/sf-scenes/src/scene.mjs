@@ -185,7 +185,7 @@ export async function buildScene(name, entry, options = {}) {
   });
   return withLiveTiles(serializeScene(config, meshes, camera, sources, {
     assetRoot: '.', commands: ps2 && !customSunset ? ps2WorldCommands(config.origin, {
-      elevationM: world.elevationM, haze: config.ps2Haze,
+      elevationM: world.elevationM, haze: config.ps2Haze, background: config.ps2Background,
     })
       : worldCommands(world, lighting),
   }, materials), liveCommands);
