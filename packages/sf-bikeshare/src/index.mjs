@@ -1,5 +1,6 @@
 export const BAY_WHEELS_GBFS_DISCOVERY = 'https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json';
 export const BAY_WHEELS_GBFS_BASE = 'https://gbfs.lyft.com/gbfs/2.3/bay/en';
+export const DEFAULT_MAX_STALE_SECONDS = 24 * 60 * 60;
 
 export const BAY_WHEELS_SOURCE = Object.freeze({
   id: 'bay-wheels-gbfs',
@@ -61,8 +62,8 @@ export function ebikeCount(status = {}) {
     .reduce((sum, entry) => sum + nonNegativeInt(entry?.count), 0);
 }
 
-export function classifyStation({ bikesAvailable, docksAvailable, capacity, isInstalled, isRenting }) {
-  if (!isInstalled || !isRenting) return 'offline';
+export function classifyStation({ bikesAvailable, docksAvailable, capacity, isInstalled, isRenting, isStale = false }) {
+  if (!isInstalled || !isRenting || isStale) return 'offline';
   if (bikesAvailable <= 0) return 'empty';
   if (docksAvailable <= 0) return 'full';
   const total = Math.max(capacity, bikesAvailable + docksAvailable);
@@ -82,12 +83,20 @@ function validBbox(bbox) {
   return [west, south, east, north];
 }
 
-export function joinGbfsStations(stationInfo, stationStatus, { bbox, maxStations } = {}) {
+export function joinGbfsStations(stationInfo, stationStatus, {
+  bbox,
+  maxStations,
+  maxStaleSeconds = DEFAULT_MAX_STALE_SECONDS,
+} = {}) {
   const bounds = validBbox(bbox);
   const infoList = stationInfo?.data?.stations;
   const statusList = stationStatus?.data?.stations;
   if (!Array.isArray(infoList)) throw new Error('Invalid GBFS station_information payload');
   if (!Array.isArray(statusList)) throw new Error('Invalid GBFS station_status payload');
+  const rawFeedUpdated = stationStatus?.last_updated;
+  const feedUpdated = rawFeedUpdated !== undefined && rawFeedUpdated !== null && Number.isFinite(Number(rawFeedUpdated))
+    ? Number(rawFeedUpdated)
+    : null;
   const statusById = new Map(statusList
     .filter(entry => entry && entry.station_id !== undefined && entry.station_id !== null)
     .map(entry => [String(entry.station_id), entry]));
@@ -113,9 +122,19 @@ export function joinGbfsStations(stationInfo, stationStatus, { bbox, maxStations
     const isInstalled = boolFlag(status.is_installed, true);
     const isRenting = boolFlag(status.is_renting, Boolean(statusById.has(stationId)));
     const isReturning = boolFlag(status.is_returning, Boolean(statusById.has(stationId)));
+    const rawReported = status.last_reported;
+    const lastReported = rawReported !== undefined && rawReported !== null && Number.isFinite(Number(rawReported))
+      ? Number(rawReported)
+      : null;
+    const isStale = Boolean(
+      Number.isFinite(maxStaleSeconds) && maxStaleSeconds >= 0 && (
+        (lastReported !== null && lastReported <= 0) ||
+        (feedUpdated !== null && lastReported !== null && (feedUpdated - lastReported) > maxStaleSeconds)
+      ),
+    );
     const fillRatio = capacity > 0 ? Math.min(1, bikesAvailable / capacity) : 0;
     const ebikeShare = bikesAvailable > 0 ? ebikesAvailable / bikesAvailable : 0;
-    const state = classifyStation({ bikesAvailable, docksAvailable, capacity, isInstalled, isRenting });
+    const state = classifyStation({ bikesAvailable, docksAvailable, capacity, isInstalled, isRenting, isStale });
 
     joined.push({
       stationId,
@@ -133,8 +152,9 @@ export function joinGbfsStations(stationInfo, stationStatus, { bbox, maxStations
       isInstalled,
       isRenting,
       isReturning,
+      isStale,
       isCharging: Boolean(info.is_charging),
-      lastReported: Number.isFinite(Number(status.last_reported)) ? Number(status.last_reported) : null,
+      lastReported,
       fillRatio,
       ebikeShare,
       state,
@@ -190,6 +210,7 @@ export async function loadGbfsStations({
   baseUrl = BAY_WHEELS_GBFS_BASE,
   bbox,
   maxStations,
+  maxStaleSeconds = DEFAULT_MAX_STALE_SECONDS,
   fetchPage = globalThis.fetch,
   signal = AbortSignal.timeout(20000),
 } = {}) {
@@ -201,7 +222,7 @@ export async function loadGbfsStations({
   if (!infoRes.ok) throw new Error(`GBFS station_information: HTTP ${infoRes.status}`);
   if (!statusRes.ok) throw new Error(`GBFS station_status: HTTP ${statusRes.status}`);
   const [infoPayload, statusPayload] = await Promise.all([infoRes.json(), statusRes.json()]);
-  const stations = joinGbfsStations(infoPayload, statusPayload, { bbox, maxStations });
+  const stations = joinGbfsStations(infoPayload, statusPayload, { bbox, maxStations, maxStaleSeconds });
   const lastUpdated = Number.isFinite(Number(statusPayload?.last_updated)) ? Number(statusPayload.last_updated) : null;
   return {
     id: BAY_WHEELS_SOURCE.id,

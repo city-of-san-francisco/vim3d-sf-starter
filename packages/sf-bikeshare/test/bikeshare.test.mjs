@@ -58,6 +58,25 @@ test('joinGbfsStations filters to bbox, computes classic/e-bike splits, and clas
   assert.equal(stations.find(s => s.stationId === 'offline-st').state, 'offline');
 });
 
+test('joinGbfsStations marks stale station readings as offline', () => {
+  const staleStatus = {
+    last_updated: 1797150060,
+    data: {
+      stations: [
+        { station_id: 'caltrain', num_bikes_available: 0, num_ebikes_available: 0, num_docks_available: 35, is_installed: 1, is_renting: 1, is_returning: 1, last_reported: 1797150060 - 10 * 86400 },
+        { station_id: 'ferry', num_bikes_available: 12, num_ebikes_available: 4, num_docks_available: 15, is_installed: 1, is_renting: 1, is_returning: 1, last_reported: 0 },
+      ],
+    },
+  };
+  const stations = joinGbfsStations(infoPayload, staleStatus, { bbox: [-122.422, 37.768, -122.386, 37.798] });
+  const caltrain = stations.find(s => s.stationId === 'caltrain');
+  assert.equal(caltrain.isStale, true);
+  assert.equal(caltrain.state, 'offline');
+  const ferry = stations.find(s => s.stationId === 'ferry');
+  assert.equal(ferry.isStale, true);
+  assert.equal(ferry.state, 'offline');
+});
+
 test('ebikeCount and classifyStation handle vehicle_types_available fallback and thresholds', () => {
   assert.equal(ebikeCount({ vehicle_types_available: [{ vehicle_type_id: '2', count: 7 }] }), 7);
   assert.equal(classifyStation({ bikesAvailable: 2, docksAvailable: 18, capacity: 20, isInstalled: true, isRenting: true }), 'low');
