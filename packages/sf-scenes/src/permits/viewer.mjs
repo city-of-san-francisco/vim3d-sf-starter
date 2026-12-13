@@ -5,10 +5,21 @@ import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
 import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Color, WebGLRenderer } from 'three';
 
-export function excludeVistaFromNavigation(adapter) {
-  for (const path of ['/obj/sunset', '/obj/sf-horizon']) {
-    const backdrop = adapter.getObject(path);
-    if (backdrop) backdrop.userData.vim3dHelper = true;
+export class HousingViewControls extends Vim3DViewControls {
+  constructor(player, ...options) {
+    super(player, ...options);
+    this.adapter = player.adapter;
+  }
+
+  bounds() {
+    const vista = ['/obj/sunset', '/obj/sf-horizon'].map(path => this.adapter.getObject(path))
+      .filter(object => object?.visible);
+    for (const object of vista) object.visible = false;
+    try {
+      return super.bounds();
+    } finally {
+      for (const object of vista) object.visible = true;
+    }
   }
 }
 
@@ -30,8 +41,7 @@ export async function start(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const player = new Vim3DPlayer(scene, { renderer, loop: true, camera: payload.view?.camera, onDiagnostics: console.error });
   if (payload.view?.backgroundColor) player.adapter.scene.background = new Color(...payload.view.backgroundColor);
-  player.addRenderHook({ beforeRender: () => excludeVistaFromNavigation(player.adapter) });
-  const controls = new Vim3DViewControls(player, canvas, { keyTarget: window });
+  const controls = new HousingViewControls(player, canvas, { keyTarget: window });
   const overlay = mountVim3DOverlay(canvas.parentElement, controls, new Vim3DCommandPalette({ controls }));
   const resize = () => {
     renderer.setPixelRatio(window.devicePixelRatio || 1);

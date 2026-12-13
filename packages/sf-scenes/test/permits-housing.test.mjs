@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
+import { Vim3DCommandPalette, Vim3DThreeScene } from '@vim3d/threejs';
 import { Vector3 } from 'three';
-import { excludeVistaFromNavigation } from '../src/permits/viewer.mjs';
+import { HousingViewControls } from '../src/permits/viewer.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
@@ -96,13 +96,15 @@ test('the first Downtown Hero wheel step moves toward the district, not through 
   });
   const adapter = new Vim3DThreeScene();
   adapter.applyFrameSnapshot(checkScene(hero, text));
-  excludeVistaFromNavigation(adapter);
   assert.ok(adapter.getObject('/obj/sunset').visible);
   assert.ok(adapter.getObject('/obj/sf-horizon').visible);
   const camera = adapter.getCamera('/obj/Downtown-Hero');
   const element = Object.assign(new EventTarget(), { style: {}, clientHeight: 540 });
-  const controls = new Vim3DViewControls({
-    adapter, getRenderCamera: () => camera, addRenderHook: () => () => {}, setViewCamera() {}, redraw() {},
+  let renderHook;
+  const controls = new HousingViewControls({
+    adapter, getRenderCamera: () => camera, setViewCamera() {},
+    addRenderHook: hook => { renderHook = hook; return () => { renderHook = undefined; }; },
+    redraw: () => renderHook?.beforeRender(),
   }, element, { keyTarget: element });
   try {
     element.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100, deltaMode: 0 }));
@@ -113,6 +115,17 @@ test('the first Downtown Hero wheel step moves toward the district, not through 
     const moved = new Vector3(...view.position).sub(camera.position).dot(forward);
     assert.ok(moved > 0 && moved < camera.position.distanceTo(stop), `dolly distance: ${moved}`);
     assert.ok(new Vector3(...view.target).distanceTo(stop) < 350, `orbit target: ${view.target}`);
+    const palette = new Vim3DCommandPalette({ controls, history: null });
+    for (const name of ['sunset', 'sf-horizon']) {
+      const object = adapter.getObject(`/obj/${name}`);
+      assert.ok(object.visible);
+      assert.ok((await palette.run(`hide ${name}`)).ok);
+      assert.equal(object.visible, false);
+      controls.frameScene();
+      assert.equal(object.visible, false);
+      assert.ok((await palette.run(`show ${name}`)).ok);
+      assert.equal(object.visible, true);
+    }
   } finally {
     controls.dispose();
     adapter.dispose();
