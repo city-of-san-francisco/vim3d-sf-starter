@@ -21,12 +21,15 @@ const polygon = (x, y, dx = 0.00035, dy = 0.0003) => ({ type: 'Polygon',
   coordinates: [[[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy], [x, y]]] });
 const feature = (geometry, properties) => ({ type: 'Feature', geometry, properties });
 const collection = (...features) => Response.json({ type: 'FeatureCollection', features });
-const fixtureFetch = async request => {
+const fixtureFetch = async (request, options) => {
   const url = new URL(request);
-  if (url.hostname === 'nominatim.openstreetmap.org') return Response.json([
-    { osm_type: 'relation', osm_id: 8524888, geojson: polygon(-122.397, 37.789) },
-    { osm_type: 'way', osm_id: 28842443, geojson: polygon(-122.402, 37.785) },
-  ]);
+  if (url.hostname === 'nominatim.openstreetmap.org') {
+    assert.equal(options.headers['user-agent'], 'vim3d-sf-starter (https://github.com/san-francisco-data/vim3d-sf-starter)');
+    return Response.json([
+      { osm_type: 'relation', osm_id: 8524888, geojson: polygon(-122.397, 37.789) },
+      { osm_type: 'way', osm_id: 28842443, geojson: polygon(-122.402, 37.785) },
+    ]);
+  }
   assert.match(url.searchParams.get('$where'), /intersects\(/);
   if (url.pathname.includes('gtr9-ntp6')) {
     assert.match(url.searchParams.get('$where'), /property_name = 'Union Square'/);
@@ -74,8 +77,8 @@ test('offline recipe does not fetch or report observed shade', async () => {
 test('park sampling excludes cells inside building volumes but retains a deck above a roof', async () => {
   const name = 'prop-k-park-shadows';
   const text = await buildScene(name, (await sceneEntries()).get(name), {
-    fetchPage(request) {
-      if (!new URL(request).pathname.includes('ynuv-fyni')) return fixtureFetch(request);
+    fetchPage(request, options) {
+      if (!new URL(request).pathname.includes('ynuv-fyni')) return fixtureFetch(request, options);
       return collection(
         feature(polygon(-122.4021, 37.7849, 0.0006, 0.0006), { sf16_bldgid: '1', hgt_median_m: '5' }),
         feature(polygon(-122.3971, 37.7889, 0.0006, 0.0006), { sf16_bldgid: '2', hgt_median_m: '15' }),
