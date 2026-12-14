@@ -81,9 +81,9 @@ roughness 0.55
 # Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; bounded strictly to the creek channel.
 add cube
 name water-surge
-position -530 0.45 480
+position -565 0.45 445
 rotate 45 0 1 0
-scale 115 0.05 11
+scale 118 0.05 16
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
@@ -95,11 +95,11 @@ expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
 
-# China Basin, McCovey Cove & eastern SF Bay surge surface (x in [+250, +570], z in [-520, +320]).
+# China Basin, McCovey Cove & eastern SF Bay surge surface (x in [+160, +570], z in [-520, +320]).
 add cube
 name water-surge-bay
-position 250 0.45 -520
-scale 32 0.05 84
+position 160 0.45 -520
+scale 41 0.05 84
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
