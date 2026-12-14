@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createRequire } from 'node:module';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ import materials from '../materials/catalog.json' with { type: 'json' };
 import frontierTower from '../districts/frontier-tower.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { exploreScenes } from './explore/scenes.mjs';
+import { buildSeismicScene, seismicSceneName } from './seismic/scene.mjs';
 import { parseClock } from './time-of-day.mjs';
 import { clearNeonFrames, file } from './files.mjs';
 
@@ -108,8 +109,14 @@ if (values.game) {
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));
 const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+const seismic = resolve(scene) === fileURLToPath(file(`dist/${seismicSceneName}.vim3d`));
+if (seismic) {
+  const text = await buildSeismicScene();
+  await mkdir(file('dist/'), { recursive: true });
+  await writeFile(scene, text);
+}
 const viewer = spawn(process.execPath, [
-  cli, 'view', scene, '--builders', fileURLToPath(file('dist/tile-builders.mjs')),
+  cli, 'view', scene, ...(!seismic ? ['--builders', fileURLToPath(file('dist/tile-builders.mjs'))] : []),
   '--host', '127.0.0.1', '--port', '0', '--no-open',
 ], { stdio: ['ignore', 'pipe', 'inherit'] });
 
