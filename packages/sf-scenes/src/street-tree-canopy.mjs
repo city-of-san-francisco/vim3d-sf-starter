@@ -128,7 +128,7 @@ function labelMeshes(name, rings, box) {
   ];
 }
 
-export function buildNeighborhoodGuides({ features }, { projection, bounds }) {
+export function buildNeighborhoodGuides({ features }, { projection, bounds }, { nameField = 'name' } = {}) {
   const box = sceneBounds(bounds), outline = mesh(), segments = new Set(), labels = [];
   for (const { geometry, properties } of features) {
     const polys = geometry?.type === 'Polygon' ? [geometry.coordinates]
@@ -151,8 +151,9 @@ export function buildNeighborhoodGuides({ features }, { projection, bounds }) {
         quad(outline, [[x - dx, z - dz], [tx - dx, tz - dz], [tx + dx, tz + dz], [x + dx, z + dz]], 1.4);
       }
     }
-    if (typeof properties?.name === 'string') {
-      const best = visible.map(rings => labelMeshes(properties.name, rings, box)).find(meshes => meshes.length);
+    const label = properties?.[nameField];
+    if (typeof label === 'string') {
+      const best = visible.map(rings => labelMeshes(label, rings, box)).find(meshes => meshes.length);
       if (best) labels.push(...best);
     }
   }

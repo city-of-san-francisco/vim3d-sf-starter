@@ -86,7 +86,7 @@ export async function buildScene(name, entry, options = {}) {
   const ps2 = customSunset || options.style === 'ps2' || entry.config?.look === 'ps2';
   const terrainStreams = !flat && (entry.config?.terrain?.bridgeApproaches || entry.config?.terrain?.shoreline);
   const bakeLive = Boolean(options.bakeLive ?? options['bake-live']
-    ?? (entry.config?.bakeDataOnLoad || (ps2 && entry.config && !terrainStreams))) && !offline;
+    ?? (entry.config?.bakeDataOnLoad ?? (ps2 && entry.config && !terrainStreams))) && !offline;
   if (name === neighborhoods) {
     if (bakeLive) throw new Error('--bake-live is not supported for sf-neighborhoods');
     const scene = file(`scenes/${name}.vim3d`);
@@ -125,7 +125,7 @@ export async function buildScene(name, entry, options = {}) {
         const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
         terrain = await execute(graph, materials, {
           config, base: target, exaggeration: 1, terraform, fetchTile, offline: !bakeLive, includeLive: true,
-          fetchPage: options.fetchPage,
+          offlineSamples: Boolean(offline), fetchPage: options.fetchPage,
         });
         vectorTerrain = { grid: terrain.ground.descriptor };
       }
@@ -135,7 +135,7 @@ export async function buildScene(name, entry, options = {}) {
     }
   }
   const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, {
-    target, offline: !bakeLive, includeLive: !offline, fetchPage: options.fetchPage,
+    target, offline: !bakeLive, offlineSamples: Boolean(offline), includeLive: !offline, fetchPage: options.fetchPage,
   }))
     .scenes.values()].flat();
   const [w, s, e, n] = mapFrame(config).bounds;

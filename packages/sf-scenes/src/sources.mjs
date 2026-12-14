@@ -40,6 +40,13 @@ export const sources = {
     id: 'service_request_id', fields: ['requested_datetime'],
     snapshot: { limit: 60, order: 'requested_datetime DESC,service_request_id DESC' },
   },
+  '311-recent': {
+    title: '311 Cases', dataset: 'vw6y-z8j6', geometry: 'point_geom',
+    id: 'service_request_id', fields: ['requested_datetime', 'service_name', 'status_description', 'analysis_neighborhood'],
+    filter: "analysis_neighborhood IN ('Mission','Tenderloin','South of Market') AND "
+      + "requested_datetime >= to_floating_timestamp(get_utc_date() - 'P7D'::interval, 'America/Los_Angeles')",
+    order: 'requested_datetime DESC,service_request_id DESC', maxFeaturesPerTile: 2000,
+  },
   'housing-permits': {
     title: 'Building Permits filed on or after January 1, 2013', dataset: 'p4e4-a5a7', geometry: 'location',
     id: 'record_id', fields: ['block', 'lot', 'status', 'proposed_units', 'existing_units'],
@@ -184,7 +191,7 @@ export function sourceRequest(key, { where, tiles = false } = {}) {
   requestUrl.searchParams.set('$select', [...columns, selectId ?? id, ...fields].join(','));
   const conditions = [filter, where].filter(Boolean).map(term => `(${term})`).join(' AND ');
   if (conditions) requestUrl.searchParams.set('$where', conditions);
-  requestUrl.searchParams.set('$order', id);
+  requestUrl.searchParams.set('$order', source.order ?? id);
   return {
     title,
     publisher,

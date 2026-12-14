@@ -53,6 +53,18 @@ function meshGroup(meshes, ground) {
       object.rotation.y = mesh.yaw;
     }
     object.name = name;
+    if (emission?.pulseHz) {
+      object.traverse(child => {
+        if (!child.isMesh) return;
+        const materials = [child.material].flat();
+        child.onBeforeRender = () => {
+          const cycle = (performance.now() - started) / 1000 * emission.pulseHz + (emission.pulsePhase ?? 0);
+          for (const material of materials) {
+            material.emissiveIntensity = emission.strength * (0.82 + 0.18 * Math.cos(2 * Math.PI * cycle));
+          }
+        };
+      });
+    }
     group.add(object);
   }
   return group;
