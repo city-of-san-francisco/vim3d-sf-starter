@@ -95,6 +95,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
 | `bayview-hunters-point`, `bayview-hunters-point-baseline`, `bayview-hunters-point-terrain-108`, `bayview-hunters-point-storm-42`, `bayview-hunters-point-slr-66`, `bayview-hunters-point-extreme-144`, `bayview-hunters-point-treatment-plant`, `bayview-hunters-point-seawall`, `bayview-hunters-point-seawall-corridor`, `bayview-hunters-point-shipyard`, `bayview-hunters-point-shipyard-baseline`, `bayview-hunters-point-shipyard-terrain`, `bayview-hunters-point-shipyard-seawall`, `bayview-hunters-point-shipyard-42`, `bayview-hunters-point-shipyard-66`, `bayview-hunters-point-shipyard-144`, `bayview-hunters-point-shipyard-waterfront`, `bayview-hunters-point-shipyard-waterfront-baseline`, `bayview-hunters-point-shipyard-waterfront-42`, `bayview-hunters-point-shipyard-waterfront-66`, `bayview-hunters-point-shipyard-waterfront-144`, `bayview-hunters-point-shipyard-waterfront-seawall`, `bayview-hunters-point-shipyard-parcel-b`, `bayview-hunters-point-shipyard-parcel-b-baseline`, `bayview-hunters-point-shipyard-parcel-b-42`, `bayview-hunters-point-shipyard-parcel-b-66`, `bayview-hunters-point-shipyard-crane`, `bayview-hunters-point-shipyard-drydock-4`, `bayview-hunters-point-shipyard-building-101`, `bayview-hunters-point-shipyard-building-115`, `bayview-hunters-point-shipyard-wharf` | Example coastal flood & sea-level testing use case covering Bayview Hunters Point and the full Hunters Point Naval Shipyard (the 1947 Regunning gantry crane on the Gun Mole Pier, Drydocks 2–4 at their surveyed sizes with Drydock 4's 40 ft gauge portal-crane tracks and portal cranes, moored ships & tugboats, footprint-accurate Navy Buildings 101, 115, 140, 204, 205, 207, 211, 231, 253 and 281 with Shipyard-derived textures, Parcels A–G outlines & per-parcel flood impact, Southeast Treatment Plant & sewer pump stations), with reusable depth-banded surge/seawall/parcel/shipyard modules, with-buildings and terrain-only views, dry baseline (+0") through 42"/66"/108"/144" gradual flood progression, unbuilt vs built seawall scenarios, low-oblique waterfront hero angles, and close-ups of the crane, Drydock 4, Building 101 and the Wharf District shops (build with `--bake-live` to include the surrounding DataSF footprints in renders) |
 | `downtown-zoning`, `downtown-zoning-limits`, `downtown-zoning-districts`, `downtown-zoning-headroom`, `downtown-zoning-transbay`, `downtown-zoning-hub` | Live SF Planning zoning districts in LBCS colours, height and bulk limits as translucent envelopes over terrain, and building roofs coloured by headroom under the mapped limit, across downtown, SoMa, Transbay and the Hub ([guide](.agents/skills/sf-zoning-envelope/SKILL.md)) |
+| `embarcadero-flood-sim`, `mission-creek-flood-sim`, `marina-flood-sim` | Animated 3D coastal flood and sea-level rise simulations driven by Spec 2 channels (`ch:ramp`, `ch:lag`, `ch:spring`, `expr`, `ref`, `lookat`) over real Terrarium DEM terrain and elevation-classified DataSF building footprints ([Embarcadero guide](.agents/skills/embarcadero-flood-sim/SKILL.md), [Mission Creek & Marina guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md)) |
 | `prop-k-park-shadows`, `prop-k-park-shadows-summer`, `prop-k-park-shadows-fall`, `prop-k-park-shadows-winter` | [Prop K park shadows](#prop-k-park-shadows): seasonal daylight sweeps over Union Square, Yerba Buena Gardens and Salesforce Park using LiDAR-height building footprints |
 | `sf-seismic-liquefaction` | CGS liquefaction zones draped over Marina and Cow Hollow terrain, with building footprints coloured by DataSF soft-story retrofit status ([guide](.agents/skills/sf-seismic-liquefaction/SKILL.md)) |
 | `sutro-tower` | Procedural Sutro Tower with three tapered legs, braced decks and antennas on local terrain with live street context |
@@ -422,6 +423,41 @@ The archive and the registrations are separate layers, not a matched list of bus
 </table>
 
 See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-sim/SKILL.md) for the modeled water levels and how to play the timeline.
+
+### Mission Creek and Marina flood and sea-level rise simulations
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg" alt="Mission Creek and China Basin baseline tide" width="280" /></a><br />
+      <sub>Mission Creek — Baseline (+0.95 m)</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg" alt="Mission Creek storm-surge inundation" width="280" /></a><br />
+      <sub>Mission Creek — Storm Surge (+3.70 m)</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg" alt="Mission Creek extreme coastal surge" width="280" /></a><br />
+      <sub>Mission Creek — Extreme Surge (+4.60 m)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg" alt="Marina District and Yacht Harbor baseline tide" width="280" /></a><br />
+      <sub>Marina — Baseline (+0.95 m)</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg" alt="Marina District storm-surge inundation" width="280" /></a><br />
+      <sub>Marina — Storm Surge (+3.70 m)</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg" alt="Marina District extreme coastal surge" width="280" /></a><br />
+      <sub>Marina — Extreme Surge (+4.60 m)</sub>
+    </td>
+  </tr>
+</table>
+
+See the [Mission Creek and Marina flood simulation guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md) for the modeled water levels, Spec 2 channel network, and how to build or render both scenes.
 
 ### Prop K park shadows
 

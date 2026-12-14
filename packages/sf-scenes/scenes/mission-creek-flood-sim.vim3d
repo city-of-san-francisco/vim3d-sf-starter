@@ -1,0 +1,234 @@
+vim3d 2
+# San Francisco Data | Mission Creek & Mission Bay 3D Flood and Sea-Level Rise Simulation
+# Driven by Vim3D Spec 2 channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat).
+# Elevations are in metres above Mean Sea Level (MSL) on Terrarium DEM terrain.
+# NOAA Station 9414290 MHHW = +0.95 m MSL; illustrative scenario sweep, not a live forecast.
+world origin 37.7748 -122.3930 0
+world timezone America/Los_Angeles
+world datetime 2026-08-18T16:45:00-07:00
+world sky on
+world sun on
+world sky lighting off
+world sky intensity 1.05
+world sun intensity 1.45
+view transform agx
+
+# Primary surge clock in metres above MSL over 10 s (300 frames at 30 fps):
+#   0.00 s (f=0)   -> 0.95 m MSL (Baseline MHHW, Mission Creek contained in channel)
+#   3.33 s (f=100) -> 2.60 m MSL (King Tide + 24" SLR, channel brim & low bulkheads overtopped)
+#   6.67 s (f=200) -> 3.70 m MSL (66" SLR + 100-Yr Storm, Mission Bay North & South flooded)
+#  10.00 s (f=300) -> 4.60 m MSL (Extreme Surge, deep bay-fill inundation across Mission Bay)
+node /ch/surge-curve ch:ramp
+set stops [{"pos":0,"value":0.95,"interp":"linear"},{"pos":0.333333,"value":2.60,"interp":"linear"},{"pos":0.666667,"value":3.70,"interp":"linear"},{"pos":1,"value":4.60,"interp":"linear"}]
+add channel
+name surge
+expr /ch/surge/value "chramp('/ch/surge-curve', fit($T, 0, 10, 0, 1))"
+range /ch/surge/value 0.95 4.80
+
+# Storm-swell oscillation that amplifies as surge climbs above Mission Creek bulkhead crest (2.5 m MSL).
+add channel
+name wave
+expr /ch/wave/value "(0.05 + 0.14 * smoothstep(2.0, 4.2, ch('/ch/surge'))) * sin($T * $TAU * 0.45) + 0.03 * noise($T * 1.4, 11)"
+
+# Live channel & China Basin water surface elevation (MSL).
+add channel
+name water-msl
+expr /ch/water-msl/value "ch('/ch/surge') + ch('/ch/wave')"
+
+# Normalized surge progress [0..1] for depth color ramps and telemetry.
+add channel
+name surge-norm
+expr /ch/surge-norm/value "fit(ch('/ch/surge'), 0.95, 4.60, 0, 1)"
+
+# Lagged inland bay-fill seepage / storm-drain backflow response (ch:lag) and spring-damped buoy heave (ch:spring).
+node /ch/surge-lag ch:lag
+set lagUp 0.65
+set lagDown 0.9
+connect /ch/surge/value /ch/surge-lag/value
+
+node /ch/buoy-heave ch:spring
+set stiffness 28
+set damping 4.5
+set mass 1.0
+connect /ch/water-msl/value /ch/buoy-heave/value
+
+# Water depth color ramps: crisp SF Bay blue -> luminous shallow turquoise -> deep storm indigo.
+node /ch/depth-red ch:ramp
+set stops [{"pos":0,"value":0.03,"interp":"smooth"},{"pos":0.42,"value":0.03,"interp":"smooth"},{"pos":0.75,"value":0.02,"interp":"smooth"},{"pos":1,"value":0.015,"interp":"smooth"}]
+node /ch/depth-green ch:ramp
+set stops [{"pos":0,"value":0.24,"interp":"smooth"},{"pos":0.42,"value":0.54,"interp":"smooth"},{"pos":0.75,"value":0.30,"interp":"smooth"},{"pos":1,"value":0.16,"interp":"smooth"}]
+node /ch/depth-blue ch:ramp
+set stops [{"pos":0,"value":0.48,"interp":"smooth"},{"pos":0.42,"value":0.62,"interp":"smooth"},{"pos":0.75,"value":0.56,"interp":"smooth"},{"pos":1,"value":0.42,"interp":"smooth"}]
+
+# Bulkhead status color ramp: safe emerald -> caution amber -> breach crimson.
+node /ch/seawall-red ch:ramp
+set stops [{"pos":0,"value":0.10,"interp":"smooth"},{"pos":0.42,"value":0.95,"interp":"smooth"},{"pos":0.72,"value":0.92,"interp":"smooth"},{"pos":1,"value":0.88,"interp":"smooth"}]
+node /ch/seawall-green ch:ramp
+set stops [{"pos":0,"value":0.68,"interp":"smooth"},{"pos":0.42,"value":0.62,"interp":"smooth"},{"pos":0.72,"value":0.16,"interp":"smooth"},{"pos":1,"value":0.08,"interp":"smooth"}]
+node /ch/seawall-blue ch:ramp
+set stops [{"pos":0,"value":0.42,"interp":"smooth"},{"pos":0.42,"value":0.08,"interp":"smooth"},{"pos":0.72,"value":0.10,"interp":"smooth"},{"pos":1,"value":0.10,"interp":"smooth"}]
+
+# Deep China Basin sub-surface base keeps deep water rich navy when upper surge sheet turns translucent.
+add cube
+name water-deep
+position -745 -0.25 -520
+scale 131.5 0.05 110.5
+diffuse 0.02 0.11 0.24 0.96
+ambient 0.01 0.06 0.14 1
+roughness 0.55
+
+# Main animated rising Mission Creek channel surface rotated 45 deg along the NE-SW waterway.
+# Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; bounded strictly to the creek channel.
+add cube
+name water-surge
+position -565 0.45 445
+rotate 45 0 1 0
+scale 118 0.05 16
+diffuse 0.04 0.22 0.44 0.88
+ambient 0.02 0.14 0.28 1
+roughness 0.38
+specular 0.24 0.26 0.28 1
+ior 1.33
+expr /obj/water-surge/ty "ch('/ch/water-msl') - 0.5"
+expr /obj/water-surge/diffr "chramp('/ch/depth-red', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
+expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
+
+# China Basin & McCovey Cove surge surface (x in [+160, +570], z in [-520, -90]),
+# keeping the SE Mission Bay flats (z > -90) on lagged water-seepage.
+add cube
+name water-surge-bay
+position 160 0.45 -520
+scale 41 0.05 43
+diffuse 0.04 0.22 0.44 0.88
+ambient 0.02 0.14 0.28 1
+roughness 0.38
+specular 0.24 0.26 0.28 1
+ior 1.33
+expr /obj/water-surge-bay/ty "ch('/ch/water-msl') - 0.5"
+expr /obj/water-surge-bay/diffr "chramp('/ch/depth-red', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
+
+# Lagged inland seepage & storm-drain backflow sheet across the Mission Bay & SoMa bay-fill flats,
+# driven by ch:lag (/ch/surge-lag) so inland flooding trails the channel crest.
+add cube
+name water-seepage
+position -745 0.45 -515
+scale 131.5 0.05 109.5
+diffuse 0.06 0.48 0.58 0.0
+ambient 0.04 0.34 0.42 1
+roughness 0.42
+specular 0.20 0.22 0.24 1
+ior 1.33
+expr /obj/water-seepage/ty "ch('/ch/surge-lag') - 0.5"
+expr /obj/water-seepage/diffr "chramp('/ch/depth-red', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffg "chramp('/ch/depth-green', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffb "chramp('/ch/depth-blue', fit(ch('/ch/surge-lag'), 0.95, 4.60, 0, 1))"
+expr /obj/water-seepage/diffa "0.62 * smoothstep(2.1, 3.1, ch('/ch/surge-lag'))"
+
+define box ID X Y Z SX SY SZ R G B
+add cube
+name $ID
+position $X $Y $Z
+scale $SX $SY $SZ
+diffuse $R $G $B 1
+ambient $R $G $B 1
+end
+
+# Mission Creek channel bulkhead status ribbons (North Bank along Berry St, South Bank along Channel St).
+define bulkhead ID X Y Z RY LEN CREST
+add cube
+name $ID
+position $X $Y $Z
+rotate $RY 0 1 0
+scale $LEN 0.16 0.42
+diffuse 0.10 0.68 0.42 1
+ambient 0.06 0.35 0.22 1
+expr /obj/$ID/diffr "chramp('/ch/seawall-red', ch('/ch/surge-norm'))"
+expr /obj/$ID/diffg "chramp('/ch/seawall-green', ch('/ch/surge-norm'))"
+expr /obj/$ID/diffb "chramp('/ch/seawall-blue', ch('/ch/surge-norm'))"
+expr /obj/$ID/emisr "1.4 * smoothstep($CREST, $CREST + 0.4, ch('/ch/surge'))"
+expr /obj/$ID/emisg "0.28 * smoothstep($CREST, $CREST + 0.4, ch('/ch/surge')) * (1 - smoothstep($CREST + 0.9, $CREST + 1.3, ch('/ch/surge')))"
+end
+
+bulkhead bulkhead-north -24 3.2 -8 38 30 2.45
+bulkhead bulkhead-south 15 3.0 42 38 36 2.75
+
+# Tide-gauge towers along Mission Creek (3rd St / Lefty O'Doul Bridge, 4th St Bridge, Mission Creek Houseboats).
+define gauge ID X Z THRESH1 THRESH2
+box $ID-post $X 0 $Z 0.24 1.35 0.24 0.14 0.18 0.20
+box $ID-band2 $X 2.6 $Z 0.30 0.06 0.30 0.95 0.68 0.14
+box $ID-band3 $X 3.7 $Z 0.30 0.06 0.30 0.92 0.20 0.14
+box $ID-waterline $X 0.95 $Z 0.68 0.08 0.68 0.72 0.98 0.95
+ref water-surge ty $ID-waterline ty 1 1 0.5
+add sphere 2.6
+name $ID-beacon
+position $X 14.5 $Z
+diffuse 0.22 0.05 0.03 1
+expr /obj/$ID-beacon/emisr "2.4 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge'))"
+expr /obj/$ID-beacon/emisg "0.65 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge')) * (1 - smoothstep($THRESH2, $THRESH2 + 0.35, ch('/ch/surge')))"
+add light
+name $ID-warning
+position $X 18.5 $Z
+light point
+light range 65
+diffuse 1 0.32 0.08 1
+expr /obj/$ID-warning/intensity "1800 * smoothstep($THRESH1, $THRESH1 + 0.35, ch('/ch/surge'))"
+end
+
+gauge third-st 250 -165 2.45 3.55
+gauge fourth-st 75 -30 2.55 3.65
+gauge houseboats -215 215 2.80 3.75
+
+# Spring-damped China Basin channel buoy bobbing off McCovey Cove.
+add null
+name china-basin-buoy
+position 475 0.95 -330
+expr /obj/china-basin-buoy/ty "ch('/ch/buoy-heave')"
+expr /obj/china-basin-buoy/rx "6 * (0.3 + 0.7 * ch('/ch/surge-norm')) * sin($T * $TAU * 0.55)"
+expr /obj/china-basin-buoy/rz "5 * (0.3 + 0.7 * ch('/ch/surge-norm')) * cos($T * $TAU * 0.42)"
+
+box buoy-hull -2.5 -1.2 -2.5 0.50 0.28 0.50 0.88 0.24 0.14
+box buoy-mast -0.5 1.6 -0.5 0.10 0.55 0.10 0.92 0.92 0.90
+add sphere 1.4
+name buoy-lamp
+position 0 7.6 0
+diffuse 0.22 0.18 0.05 1
+expr /obj/buoy-lamp/emisr "1.8 * (0.2 + 0.8 * pow(0.5 + 0.5 * sin($T * $TAU * 0.8), 4))"
+expr /obj/buoy-lamp/emisg "1.4 * (0.2 + 0.8 * pow(0.5 + 0.5 * sin($T * $TAU * 0.8), 4))"
+parent /obj/buoy-hull /obj/china-basin-buoy
+parent /obj/buoy-mast /obj/china-basin-buoy
+parent /obj/buoy-lamp /obj/china-basin-buoy
+
+# Showcase cameras: aerial China Basin overview, 3rd/4th St Bridge close-up, and animated channel chase.
+s Cam0
+name overview
+position 540 185 -460
+camera lookat -40 16 40
+fovy 42
+znear 0.8
+zfar 3400
+
+add camera
+name creek-bridge
+position 295 68 -245
+camera lookat -30 10 35
+fovy 46
+znear 0.5
+zfar 2400
+
+add camera
+name channel-chase
+position 340 58 -280
+fovy 44
+znear 0.5
+zfar 2400
+expr /obj/channel-chase/tx "340 - 380 * ch('/ch/surge-norm')"
+expr /obj/channel-chase/tz "-280 + 310 * ch('/ch/surge-norm')"
+ref fourth-st-waterline ty channel-chase ty 1 1 52
+lookat channel-chase fourth-st-waterline
+
+view camera overview
