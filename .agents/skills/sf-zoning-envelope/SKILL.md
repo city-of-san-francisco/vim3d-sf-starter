@@ -8,15 +8,15 @@ description: Build, view and extend the downtown San Francisco zoning and height
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
       <sub>Downtown Zoning</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg" alt="Close-up of height envelopes and color-coded buildings" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-closeup.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-closeup.jpg" alt="Close-up of height envelopes and color-coded buildings" width="280" /></a><br />
       <sub>Height Envelope Close-Up</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg" alt="Live zoning layers before and during a camera pan" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-live-before-after.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-live-before-after.jpg" alt="Live zoning layers before and during a camera pan" width="280" /></a><br />
       <sub>Live Layers While Panning</sub>
     </td>
   </tr>

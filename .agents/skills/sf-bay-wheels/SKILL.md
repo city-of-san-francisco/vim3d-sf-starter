@@ -12,15 +12,15 @@ Live San Francisco bikeshare availability from Bay Wheels' GBFS 2.3 feeds (`stat
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg" alt="Bay Wheels bike and dock availability across downtown San Francisco" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels.jpg" alt="Bay Wheels bike and dock availability across downtown San Francisco" width="280" /></a><br />
       <sub>Downtown Overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg" alt="Bay Wheels stations and bikeways along the Embarcadero" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-embarcadero.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-embarcadero.jpg" alt="Bay Wheels stations and bikeways along the Embarcadero" width="280" /></a><br />
       <sub>Embarcadero</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg" alt="Bay Wheels stations around SoMa and the Caltrain hub" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-soma.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-soma.jpg" alt="Bay Wheels stations around SoMa and the Caltrain hub" width="280" /></a><br />
       <sub>SoMa and Caltrain</sub>
     </td>
   </tr>

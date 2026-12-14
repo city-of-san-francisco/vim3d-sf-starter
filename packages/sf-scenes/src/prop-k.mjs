@@ -49,7 +49,7 @@ export function solarSweep(date) {
 async function loadParks(fetchPage) {
   const [osm, city] = await Promise.all([
     fetchPage(osmLookup, {
-      headers: { 'user-agent': 'vim3d-sf-starter (https://github.com/city-of-san-francisco/vim3d-sf-starter)' },
+      headers: { 'user-agent': 'vim3d-sf-starter (https://github.com/san-francisco-data/vim3d-sf-starter)' },
       signal: AbortSignal.timeout(20000),
     }).then(response => {
       if (!response.ok) throw new Error(`OpenStreetMap parks: HTTP ${response.status}`);

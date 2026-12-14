@@ -20,29 +20,29 @@ Both scenes open on `overview` and sweep through four coastal surge milestones a
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg" alt="Mission Creek and China Basin baseline tide" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-baseline.jpg" alt="Mission Creek and China Basin baseline tide" width="280" /></a><br />
       <sub>Mission Creek — Baseline (+0.95 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg" alt="Mission Creek storm-surge inundation" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-storm-surge.jpg" alt="Mission Creek storm-surge inundation" width="280" /></a><br />
       <sub>Mission Creek — Storm Surge (+3.70 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg" alt="Mission Creek extreme coastal surge" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-extreme.jpg" alt="Mission Creek extreme coastal surge" width="280" /></a><br />
       <sub>Mission Creek — Extreme Surge (+4.60 m)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg" alt="Marina District and Yacht Harbor baseline tide" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-baseline.jpg" alt="Marina District and Yacht Harbor baseline tide" width="280" /></a><br />
       <sub>Marina — Baseline (+0.95 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg" alt="Marina District storm-surge inundation" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-storm-surge.jpg" alt="Marina District storm-surge inundation" width="280" /></a><br />
       <sub>Marina — Storm Surge (+3.70 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg" alt="Marina District extreme coastal surge" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-extreme.jpg" alt="Marina District extreme coastal surge" width="280" /></a><br />
       <sub>Marina — Extreme Surge (+4.60 m)</sub>
     </td>
   </tr>

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/city-of-san-francisco/license"><img height="20" src="https://img.shields.io/badge/license-SF-blue.svg" alt="The San Francisco License" /></a>
+  <a href="https://github.com/san-francisco-data/license"><img height="20" src="https://img.shields.io/badge/license-SF-blue.svg" alt="The San Francisco License" /></a>
 </p>
 
 # Vim3D San Francisco Starter
@@ -9,43 +9,43 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-skyline-sunset.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
       <sub>Downtown Skyline</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-bridge-sunset.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
       <sub>Bay Bridge Sunset</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/ferry-building.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
       <sub>Ferry Building</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/grace-cathedral.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
       <sub>Grace Cathedral</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/coit-tower.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
       <sub>Coit Tower</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/golden-gate-park.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
       <sub>Golden Gate Park</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="#sf-public-safety-pulse"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-public-safety-pulse.jpg" alt="A 3D view of SoMa with coral Fire/EMS columns and cyan SFPD diamonds" width="280" /></a><br />
+      <a href="#sf-public-safety-pulse"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-public-safety-pulse.jpg" alt="A 3D view of SoMa with coral Fire/EMS columns and cyan SFPD diamonds" width="280" /></a><br />
       <sub>SF Public Safety Pulse</sub>
     </td>
     <td align="center" width="33%">
-      <a href="#downtown-zoning"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
+      <a href="#downtown-zoning"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
       <sub>Downtown Zoning</sub>
     </td>
     <td align="center" width="33%">
-      <a href="#civic-pulse-development-and-311-in-soma"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg" alt="Overview and low-angle views of SoMa showing development projects and 311 cases" width="280" /></a><br />
+      <a href="#civic-pulse-development-and-311-in-soma"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/civic-pulse-overview-and-zoom.jpg" alt="Overview and low-angle views of SoMa showing development projects and 311 cases" width="280" /></a><br />
       <sub>Civic Pulse</sub>
     </td>
   </tr>
@@ -56,7 +56,7 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
 
 ```sh
-git clone https://github.com/city-of-san-francisco/vim3d-sf-starter.git
+git clone https://github.com/san-francisco-data/vim3d-sf-starter.git
 cd vim3d-sf-starter
 pnpm install --frozen-lockfile
 pnpm scene --list
@@ -117,11 +117,11 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg" alt="Street tree canopy around Alamo Square and the Lower Haight" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/street-tree-canopy.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/street-tree-canopy.jpg" alt="Street tree canopy around Alamo Square and the Lower Haight" width="280" /></a><br />
       <sub>Neighborhood Overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg" alt="Close-up of low-poly tree crowns and terrain at Alamo Square" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/street-tree-canopy-close.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/street-tree-canopy-close.jpg" alt="Close-up of low-poly tree crowns and terrain at Alamo Square" width="280" /></a><br />
       <sub>Canopy Close-Up</sub>
     </td>
     <td align="center" width="33%">&nbsp;</td>
@@ -148,22 +148,22 @@ Each build fetches up to 3,000 geocoded trees from the [DataSF Street Tree Inven
 | Blue-green | Conifers (Monterey pine) |
 | Olive / warm gray | Other identified species / unidentified trees |
 
-Gold lines and labels mark approximate neighborhood boundaries from the [SF Find map](https://data.sf.gov/d/pty2-tcw4), queried through [its underlying geometry dataset](https://data.sf.gov/d/gfpk-269f). Published stills live in the [San Francisco Data Assets repository](https://github.com/city-of-san-francisco/assets/tree/main/renders).
+Gold lines and labels mark approximate neighborhood boundaries from the [SF Find map](https://data.sf.gov/d/pty2-tcw4), queried through [its underlying geometry dataset](https://data.sf.gov/d/gfpk-269f). Published stills live in the [San Francisco Data Assets repository](https://github.com/san-francisco-data/assets/tree/main/renders).
 
 ### Downtown Zoning
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning.jpg" alt="Downtown zoning districts and translucent height envelopes" width="280" /></a><br />
       <sub>Downtown Zoning</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-closeup.jpg" alt="Close-up of height envelopes and color-coded buildings" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-closeup.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-closeup.jpg" alt="Close-up of height envelopes and color-coded buildings" width="280" /></a><br />
       <sub>Height Envelope Close-Up</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/downtown-zoning-live-before-after.jpg" alt="Live zoning layers before and during a camera pan" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-live-before-after.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/downtown-zoning-live-before-after.jpg" alt="Live zoning layers before and during a camera pan" width="280" /></a><br />
       <sub>Live Layers While Panning</sub>
     </td>
   </tr>
@@ -176,15 +176,15 @@ See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to bu
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-overview.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-overview.jpg" alt="Oblique view of liquefaction zones and colored building footprints in the Marina and Cow Hollow" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-overview.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-overview.jpg" alt="Oblique view of liquefaction zones and colored building footprints in the Marina and Cow Hollow" width="280" /></a><br />
       <sub>District overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-plan.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-plan.jpg" alt="North-up view of the mapped liquefaction zones and retrofit status" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-plan.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-plan.jpg" alt="North-up view of the mapped liquefaction zones and retrofit status" width="280" /></a><br />
       <sub>North-up map</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-detail.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-detail.jpg" alt="Low view of retrofitted and non-compliant buildings over the draped hazard layer" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-detail.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-seismic-detail.jpg" alt="Low view of retrofitted and non-compliant buildings over the draped hazard layer" width="280" /></a><br />
       <sub>Marina detail</sub>
     </td>
   </tr>
@@ -200,7 +200,7 @@ Modified from California Geological Survey, Webservice of Official Map of Seismi
 
 ### Civic Pulse: development and 311 in SoMa
 
-[![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
+[![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
 
 ```sh
 pnpm scene civic-pulse
@@ -219,7 +219,7 @@ The point layers use bounded SODA GeoJSON queries. The demo is not a complete in
 
 ### SF 311 Pulse
 
-[![Overview of 311 case clusters across the Mission, Tenderloin, and SoMa](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)
+[![Overview of 311 case clusters across the Mission, Tenderloin, and SoMa](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-311-pulse.jpg)](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-311-pulse.jpg)
 
 ```sh
 pnpm scene sf-311-pulse
@@ -237,15 +237,15 @@ Each marker represents a cluster in a 160 m grid, grouped by neighborhood, categ
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels.jpg" alt="Bay Wheels bike and dock availability across downtown San Francisco" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels.jpg" alt="Bay Wheels bike and dock availability across downtown San Francisco" width="280" /></a><br />
       <sub>Downtown Overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-embarcadero.jpg" alt="Bay Wheels stations and bikeways along the Embarcadero" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-embarcadero.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-embarcadero.jpg" alt="Bay Wheels stations and bikeways along the Embarcadero" width="280" /></a><br />
       <sub>Embarcadero</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bay-wheels-soma.jpg" alt="Bay Wheels stations around SoMa and the Caltrain hub" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-soma.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-wheels-soma.jpg" alt="Bay Wheels stations around SoMa and the Caltrain hub" width="280" /></a><br />
       <sub>SoMa and Caltrain</sub>
     </td>
   </tr>
@@ -272,15 +272,15 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg" alt="BART route across San Francisco Bay from Civic Center to West Oakland" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-transbay.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-transbay.jpg" alt="BART route across San Francisco Bay from Civic Center to West Oakland" width="280" /></a><br />
       <sub>Transbay Overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg" alt="BART trains and stations along Market Street" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-market-street.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-market-street.jpg" alt="BART trains and stations along Market Street" width="280" /></a><br />
       <sub>Market Street</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg" alt="Train estimates along the Transbay Tube alignment" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-tube.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bart-tube.jpg" alt="Train estimates along the Transbay Tube alignment" width="280" /></a><br />
       <sub>Transbay Tube</sub>
     </td>
   </tr>
@@ -303,25 +303,25 @@ The flat basemap uses generalized U.S. Census shoreline and bounded DataSF build
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-overview.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-overview.png" alt="Housing permit and affordable housing pipeline markers across central San Francisco" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-overview.png"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-overview.png" alt="Housing permit and affordable housing pipeline markers across central San Francisco" width="280" /></a><br />
       <sub>Central SF Overview</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-soma.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-soma.png" alt="Housing permit and affordable housing pipeline markers in SoMa" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-soma.png"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-soma.png" alt="Housing permit and affordable housing pipeline markers in SoMa" width="280" /></a><br />
       <sub>SoMa</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-mission.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-mission.png" alt="Housing permit and affordable housing pipeline markers in the Mission" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-mission.png"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-mission.png" alt="Housing permit and affordable housing pipeline markers in the Mission" width="280" /></a><br />
       <sub>Mission</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png" alt="Housing markers in the view from SoMa toward downtown" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-hero.png"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-hero.png" alt="Housing markers in the view from SoMa toward downtown" width="280" /></a><br />
       <sub>Toward Downtown</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png" alt="Housing markers along the corridor toward Mission Bay" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-waterfront.png"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-permits-housing-waterfront.png" alt="Housing markers along the corridor toward Mission Bay" width="280" /></a><br />
       <sub>Mission Bay Corridor</sub>
     </td>
     <td align="center" width="33%">&nbsp;</td>
@@ -359,11 +359,11 @@ Taller columns mean more distinct events at the same published intersection, not
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg" alt="Aerial view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/corridor-health-aerial.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/corridor-health-aerial.jpg" alt="Aerial view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Aerial</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg" alt="Low-angle view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/corridor-health-street.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/corridor-health-street.jpg" alt="Low-angle view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Low Angle</sub>
     </td>
     <td align="center" width="33%">&nbsp;</td>
@@ -400,21 +400,21 @@ The archive and the registrations are separate layers, not a matched list of bus
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
       <sub>Baseline (+0.95 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
       <sub>Storm Surge (+3.70 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
       <sub>Extreme Surge (+4.60 m)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
       <sub>Ferry Plaza at +3.70 m</sub>
     </td>
     <td align="center" width="33%">&nbsp;</td>
@@ -429,29 +429,29 @@ See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-si
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-baseline.jpg" alt="Mission Creek and China Basin baseline tide" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-baseline.jpg" alt="Mission Creek and China Basin baseline tide" width="280" /></a><br />
       <sub>Mission Creek — Baseline (+0.95 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-storm-surge.jpg" alt="Mission Creek storm-surge inundation" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-storm-surge.jpg" alt="Mission Creek storm-surge inundation" width="280" /></a><br />
       <sub>Mission Creek — Storm Surge (+3.70 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/mission-creek-flood-extreme.jpg" alt="Mission Creek extreme coastal surge" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/mission-creek-flood-extreme.jpg" alt="Mission Creek extreme coastal surge" width="280" /></a><br />
       <sub>Mission Creek — Extreme Surge (+4.60 m)</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-baseline.jpg" alt="Marina District and Yacht Harbor baseline tide" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-baseline.jpg" alt="Marina District and Yacht Harbor baseline tide" width="280" /></a><br />
       <sub>Marina — Baseline (+0.95 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-storm-surge.jpg" alt="Marina District storm-surge inundation" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-storm-surge.jpg" alt="Marina District storm-surge inundation" width="280" /></a><br />
       <sub>Marina — Storm Surge (+3.70 m)</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/marina-flood-extreme.jpg" alt="Marina District extreme coastal surge" width="280" /></a><br />
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/marina-flood-extreme.jpg" alt="Marina District extreme coastal surge" width="280" /></a><br />
       <sub>Marina — Extreme Surge (+4.60 m)</sub>
     </td>
   </tr>
@@ -805,4 +805,4 @@ npx skills add pyramation/vim3d --skill vim3d-scenes vim3d-public-data vim3d-cit
 
 The installer puts the generic skills in `.agents/skills/` and records their source and hashes in [`skills-lock.json`](skills-lock.json). Commit both together; keep the generic skills unchanged and edit the SF skills separately. See [Vim3D's install guide](https://github.com/pyramation/vim3d/blob/master/.agents/skills/README.md).
 
-This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/city-of-san-francisco/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); the installed Vim3D skills retain their [upstream license](.agents/VIM3D-LICENSE.txt). Separate terms apply to third-party data and materials.
+This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/san-francisco-data/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); the installed Vim3D skills retain their [upstream license](.agents/VIM3D-LICENSE.txt). Separate terms apply to third-party data and materials.

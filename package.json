@@ -7,7 +7,7 @@
   "engines": { "node": ">=22" },
   "repository": {
     "type": "git",
-    "url": "https://github.com/city-of-san-francisco/vim3d-sf-starter"
+    "url": "https://github.com/san-francisco-data/vim3d-sf-starter"
   },
   "scripts": {
     "build": "pnpm -r build",
