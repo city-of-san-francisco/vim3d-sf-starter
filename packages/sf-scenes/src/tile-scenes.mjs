@@ -10,11 +10,12 @@ const isData = ({ type }) => type === 'source:datasf' || type === 'source:datasf
 
 function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) {
   const { requestUrl: url, publisher, license } = sourceRequest(dataset, { where, tiles: true });
-  const { id: idField, geometry, pointColumns } = sources[dataset];
+  const { id: idField, geometry, pointColumns, maxFeaturesPerTile } = sources[dataset];
   return [
     `node /geo/${id}-tiles source:tiles`,
     `set config ${JSON.stringify({ kind: 'socrata', url, bounds: bbox, origin: { lon, lat, elevation: 0 },
       minZoom: 12, maxZoom: 17, idField, geomField: pointColumns ? 'location' : geometry,
+      ...(maxFeaturesPerTile && { maxFeatures: maxFeaturesPerTile }),
       ...(marginMeters && { marginMeters }),
       attribution: `${publisher} (${license.id})` })}`,
   ];
@@ -73,7 +74,7 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }))],
     };
     const primary = props(data[0]), secondary = data[1] && props(data[1]);
-    const frontageMargin = secondary ? Math.max(0, ...subgraph.edges.filter(({ src }) => src.node === data[1].name)
+    const frontageMargin = secondary ? Math.max(secondary.marginMeters ?? 0, ...subgraph.edges.filter(({ src }) => src.node === data[1].name)
       .map(({ dst }) => auxiliaryMargins[nodes.get(dst.node).type]?.[dst.port] ?? 0)) || undefined : undefined;
     const path = `stream-${id}`;
     return [

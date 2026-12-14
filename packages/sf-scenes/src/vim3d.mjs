@@ -181,8 +181,10 @@ function objectLines(meshes, materials, { assetRoot = '..', root } = {}) {
       const radiance = lightRgb.map(value => value * emission.strength);
       lines.push(`emission ${tuple(radiance)} 1`);
       if (emission.pulseHz) {
+        const cycle = `$T * ${round(emission.pulseHz)}`;
+        const pulse = emission.pulsePhase === undefined ? cycle : `(${cycle} + ${round(emission.pulsePhase)})`;
         for (const [i, channel] of ['emisr', 'emisg', 'emisb'].entries()) {
-          lines.push(`expr /obj/${name}/${channel} "${round(radiance[i])} * (0.82 + 0.18 * cos($TAU * $T * ${round(emission.pulseHz)}))"`);
+          lines.push(`expr /obj/${name}/${channel} "${round(radiance[i])} * (0.82 + 0.18 * cos($TAU * ${pulse}))"`);
         }
       }
     }
