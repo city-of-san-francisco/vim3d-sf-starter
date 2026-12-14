@@ -18,6 +18,7 @@ import { housingVista } from './permits/vista.mjs';
 import { buildPropK, propKDates } from './prop-k.mjs';
 import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
+import { buildSeismicScene, seismicSceneName } from './seismic/scene.mjs';
 import { sourceRequest } from './sources.mjs';
 import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
 import { cityTerrainExtent } from './terrain-preview.mjs';
@@ -31,7 +32,7 @@ const standaloneScenes = {
 
 export async function sceneEntries() {
   const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}], [bayviewRisingTideName, {}],
-    [embarcaderoFloodSimName, {}], [bartMarketName, {}],
+    [embarcaderoFloodSimName, {}], [bartMarketName, {}], [seismicSceneName, {}],
     ...Object.entries(propKDates).map(([name, propK]) => [name, { propK }]),
     ...Object.entries(standaloneScenes).map(([name, scene]) => [name, { standalone: true, ...scene }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
@@ -51,6 +52,7 @@ export async function buildScene(name, entry, options = {}) {
   if (name === bayviewRisingTideName) return buildBayviewRisingTide(options);
   if (name === embarcaderoFloodSimName) return buildEmbarcaderoFloodSim(options);
   if (name === bartMarketName) return buildBartMarket(options);
+  if (name === seismicSceneName) return buildSeismicScene(options);
   if (entry.propK) return buildPropK(entry.propK, options);
   if (entry.standalone) {
     const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
