@@ -1,0 +1,16 @@
+{
+  "name": "@sf-starter/bart",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BART GTFS track geometry and GTFS-Realtime departure interpolation",
+  "exports": "./src/index.mjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "csv-parse": "7.0.3",
+    "fflate": "0.8.4",
+    "gtfs-realtime-bindings": "3.0.0"
+  }
+}
