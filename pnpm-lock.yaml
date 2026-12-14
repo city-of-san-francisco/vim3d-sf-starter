@@ -49,6 +49,9 @@ importers:
       '@sf-starter/public-safety':
         specifier: workspace:*
         version: link:../sf-public-safety
+      '@sf-starter/solar-shadows':
+        specifier: workspace:*
+        version: link:../sf-solar-shadows
       '@sf-starter/street-trees':
         specifier: workspace:*
         version: link:../sf-street-trees
@@ -91,6 +94,8 @@ importers:
       three:
         specifier: 0.187.0
         version: 0.187.0
+
+  packages/sf-solar-shadows: {}
 
   packages/sf-street-trees: {}
 
