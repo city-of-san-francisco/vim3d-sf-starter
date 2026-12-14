@@ -78,6 +78,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
+| `sf-311-pulse` | Live 311 case clusters by category and open age across the Mission, Tenderloin, and SoMa |
 | `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
 | `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission`, `sf-permits-housing-hero`, `sf-permits-housing-waterfront` | Housing permits and the affordable housing pipeline above real footprints and terrain, with five views from the Mission to downtown |
 | `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
@@ -183,6 +184,21 @@ The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: 
 | Gray buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) (PDDL). Footprints use reported heights where available and 12 m otherwise; streets use active centerlines. Ground elevation comes from [Terrarium](ATTRIBUTION.md). |
 
 The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
+
+### SF 311 Pulse
+
+[![Overview of 311 case clusters across the Mission, Tenderloin, and SoMa](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)
+
+```sh
+pnpm scene sf-311-pulse
+pnpm run view dist/sf-311-pulse.vim3d
+```
+
+The viewer fetches [DataSF 311 Cases](https://data.sf.gov/d/vw6y-z8j6) (PDDL) when it opens or moves into new map cells. Queries are limited to geocoded cases requested in the past seven days in the Mission, Tenderloin, and South of Market, up to 2,000 cases per visible cell. Neighborhood outlines come from [DataSF Analysis Neighborhoods](https://data.sf.gov/d/j2bu-swwd). Reload to refresh published data; the viewer does not poll.
+
+Each marker represents a cluster in a 160 m grid, grouped by neighborhood, category, and open age. Wider markers indicate more cases. Cyan means street and sidewalk cleaning, violet graffiti, orange encampments, lime parking enforcement, and gray other cases. Short diamonds are closed cases; open cases pulse and use progressively taller hexagonal columns for ages under 24 hours, 1–3 days, and 3 days or more. The time of the newest request in each open cluster sets its phase in the eight-second loop. The clusters are approximate: they may split at tile edges, and neither the animation nor the height indicates severity, a new report, or an active response.
+
+`--offline` shows three fictional example clusters on flat ground without network requests.
 
 ### Bay Wheels Bikeshare Pulse
 

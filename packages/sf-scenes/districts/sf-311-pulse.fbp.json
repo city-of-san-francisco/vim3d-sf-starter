@@ -1,0 +1,96 @@
+{
+  "name": "sf-311-pulse",
+  "context": "sf-map",
+  "nodes": [
+    {
+      "name": "ground", "type": "geo:ground",
+      "props": [
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "origin", "value": [-122.40985,37.768074999999996] },
+        { "name": "groundColor", "value": "#444d55" }
+      ]
+    },
+    {
+      "name": "footprints", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "building-footprints" },
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] }
+      ]
+    },
+    {
+      "name": "buildings", "type": "geo:buildings",
+      "props": [
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "origin", "value": [-122.40985,37.768074999999996] },
+        { "name": "heightScale", "value": 1 },
+        { "name": "options", "value": {"kind":"buildings","color":"#8c939e","fallbackHeightM":12} }
+      ]
+    },
+    {
+      "name": "centerlines", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "street-centerlines" },
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] }
+      ]
+    },
+    {
+      "name": "streets", "type": "geo:roads",
+      "props": [
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "origin", "value": [-122.40985,37.768074999999996] },
+        { "name": "options", "value": {"kind":"streets","ribbons":true,"color":"#343a42","widthM":9} }
+      ]
+    },
+    {
+      "name": "areas", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "analysis-neighborhoods" },
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "where", "value": "nhood IN ('Mission','Tenderloin','South of Market')" }
+      ]
+    },
+    {
+      "name": "neighborhoods", "type": "geo:neighborhood-guides",
+      "props": [
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "origin", "value": [-122.40985,37.768075] },
+        { "name": "options", "value": { "nameField": "nhood" } }
+      ]
+    },
+    {
+      "name": "cases", "type": "source:datasf",
+      "props": [
+        { "name": "dataset", "value": "311-recent" },
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "maxFeatures", "value": 6000 },
+        { "name": "offlinePoints", "value": [
+          {"point":[-122.42,37.763],"properties":{"service_request_id":1,"service_name":"Parking Enforcement","status_description":"Open","analysis_neighborhood":"Mission","sampleAgeHours":115}},
+          {"point":[-122.4149,37.7827],"properties":{"service_request_id":2,"service_name":"Street and Sidewalk Cleaning","status_description":"Closed","analysis_neighborhood":"Tenderloin","sampleAgeHours":11}},
+          {"point":[-122.4033,37.7781],"properties":{"service_request_id":3,"service_name":"Graffiti Public","status_description":"Open","analysis_neighborhood":"South of Market","sampleAgeHours":36}}
+        ] }
+      ]
+    },
+    {
+      "name": "clusters", "type": "geo:311-clusters",
+      "props": [
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "origin", "value": [-122.40985,37.768074999999996] }
+      ]
+    },
+    {
+      "name": "district", "type": "scene:compose",
+      "props": []
+    }
+  ],
+  "edges": [
+    {"src": {"node": "ground", "port": "layer"}, "dst": {"node": "district", "port": "layers"}},
+    {"src": {"node": "buildings", "port": "layer"}, "dst": {"node": "district", "port": "layers"}},
+    {"src": {"node": "streets", "port": "layer"}, "dst": {"node": "district", "port": "layers"}},
+    {"src": {"node": "neighborhoods", "port": "layer"}, "dst": {"node": "district", "port": "layers"}},
+    {"src": {"node": "clusters", "port": "layer"}, "dst": {"node": "district", "port": "layers"}},
+    {"src": {"node": "footprints", "port": "dataset"}, "dst": {"node": "buildings", "port": "dataset"}},
+    {"src": {"node": "centerlines", "port": "dataset"}, "dst": {"node": "streets", "port": "dataset"}},
+    {"src": {"node": "areas", "port": "dataset"}, "dst": {"node": "neighborhoods", "port": "dataset"}},
+    {"src": {"node": "cases", "port": "dataset"}, "dst": {"node": "clusters", "port": "dataset"}}
+  ]
+}

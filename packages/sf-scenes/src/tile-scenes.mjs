@@ -10,11 +10,12 @@ const isData = ({ type }) => type === 'source:datasf' || type === 'source:datasf
 
 function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) {
   const { requestUrl: url, publisher, license } = sourceRequest(dataset, { where, tiles: true });
-  const { id: idField, geometry, pointColumns } = sources[dataset];
+  const { id: idField, geometry, pointColumns, maxFeaturesPerTile } = sources[dataset];
   return [
     `node /geo/${id}-tiles source:tiles`,
     `set config ${JSON.stringify({ kind: 'socrata', url, bounds: bbox, origin: { lon, lat, elevation: 0 },
       minZoom: 12, maxZoom: 17, idField, geomField: pointColumns ? 'location' : geometry,
+      ...(maxFeaturesPerTile && { maxFeatures: maxFeaturesPerTile }),
       ...(marginMeters && { marginMeters }),
       attribution: `${publisher} (${license.id})` })}`,
   ];

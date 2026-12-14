@@ -22,6 +22,7 @@ import { buildCanopy, buildGroundCover, buildParcels, buildRibbons, buildShoreli
 import { buildGreenBikeways, buildSidewalks, buildTrafficIslands } from './civic-streetscape.mjs';
 import { civicMonuments } from './civic-monuments.mjs';
 import { buildPipelineColumns, build311Markers } from './civic-pulse.mjs';
+import { build311Clusters } from './sf-311-pulse.mjs';
 import { buildPermitColumns, buildAffordableColumns } from './permits/nodes.mjs';
 import { buildSafetyMarkers } from './public-safety-pulse.mjs';
 import { corridorHealthLayers } from './corridor-health/nodes.mjs';
@@ -108,6 +109,7 @@ const layerBuilders = {
     'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
     'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
     'geo:inventory-trees': buildInventoryTrees, 'geo:neighborhood-guides': buildNeighborhoodGuides,
+    'geo:311-clusters': build311Clusters,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
     render({ dataset, streets }, settings) {
@@ -294,7 +296,7 @@ export async function districtGraph(name, config) {
   return graph;
 }
 
-function executionHost(materials, { offline = false, tileFeatures, fetchPage, fetchTile, exaggeration, terraform } = {}) {
+function executionHost(materials, { offline = false, offlineSamples = offline, tileFeatures, fetchPage, fetchTile, exaggeration, terraform } = {}) {
   const liveDatasets = new Map();
   function host(type, inputs, outputs, names, impl) {
     return { context, ...parseType(type), inputs, outputs, props: names.map(name => ({ name })), impl };
@@ -325,7 +327,7 @@ function executionHost(materials, { offline = false, tileFeatures, fetchPage, fe
       host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions', 'maxFeatures', 'offlinePoints'],
         async (_, { dataset: id, bbox, where, maxPositions, maxFeatures, offlinePoints = [] }) => {
           if (tileFeatures) return { dataset: { id, source: sources[id], features: tileFeatures[id] ?? [] } };
-          if (offline) return { dataset: { id, source: sources[id], features: offlinePoints.map(({ point, properties }) =>
+          if (offline) return { dataset: { id, source: sources[id], features: (offlineSamples ? offlinePoints : []).map(({ point, properties }) =>
             ({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties })) } };
           const key = JSON.stringify([id, bbox, where, maxPositions, maxFeatures]);
           if (!liveDatasets.has(key)) {
