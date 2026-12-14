@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { mapFrame } from '../src/map-graph.mjs';
 import { checkScene, buildScene, sceneEntries } from '../src/scene.mjs';
+import { parkTopM, roadTopM } from '../src/surface.mjs';
 import { placeTerrainLayers } from '../src/terrain-preview.mjs';
 import { loadSeismicData } from '../src/seismic/data.mjs';
 import { buildLiquefactionMeshes, groupRetrofits } from '../src/seismic/layers.mjs';
@@ -65,6 +66,8 @@ test('liquefaction geometry is clipped, preserves holes, and is draped against t
     type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring, hole] }, properties: { OBJECTID: 23 },
   }], frame);
   assert.equal(meshes.length, 1);
+  assert.ok(meshes[0].geometry.positions.filter((_, i) => i % 3 === 1)
+    .every(y => y > parkTopM && y > roadTopM), 'flat zone must be visible over parks and roads');
   const grid = { columns: 3, rows: 3, origin: [w, -n], spacing: [(e - w) / 2, (n - s) / 2],
     heights: [4, 8, 9, 10, 20, 40, 55, 74, 86] };
   const { layers, ground } = placeTerrainLayers({ grid, datumM: 0 }, [{ meshes }]);

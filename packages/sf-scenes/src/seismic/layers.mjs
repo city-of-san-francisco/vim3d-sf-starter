@@ -2,6 +2,7 @@ import { toSceneFills } from '@vim3d/geojson';
 import { buildLayers } from '../layers.mjs';
 import { clipSurfaceMesh } from '../meshes.mjs';
 import { sources } from '../sources.mjs';
+import { parkTopM, roadTopM } from '../surface.mjs';
 
 export const colors = {
   zone: '#dd974d', complete: '#34d8b0', noncompliant: '#fa565b',
@@ -10,6 +11,7 @@ export const colors = {
 
 const parcelKey = value => String(value ?? '').trim().toUpperCase();
 const sortOrder = { complete: 0, other: 1, added: 2, noncompliant: 3 };
+const flatZoneY = Math.max(roadTopM, parkTopM) + 0.12;
 
 export function retrofitStatus(status) {
   switch (String(status ?? '').trim().toLowerCase()) {
@@ -51,7 +53,7 @@ export function buildLiquefactionMeshes(features, { origin: [lon, lat], bounds: 
   for (const [i, feature] of features.entries()) {
     if (!['Polygon', 'MultiPolygon'].includes(feature.geometry?.type)) continue;
     for (const [part, fill] of toSceneFills(feature, { lon, lat, elevation: 0 }).entries()) {
-      const geometry = clipSurfaceMesh(fill.geometry, 0.56, [west, -north, east, -south]);
+      const geometry = clipSurfaceMesh(fill.geometry, flatZoneY, [west, -north, east, -south]);
       if (geometry) meshes.push({
         name: `liquefaction-${feature.properties?.OBJECTID ?? i}-${part + 1}`,
         geometry, color: colors.zone, opacity: 0.67, roughness: 1, terrainOffset: 0.32,
