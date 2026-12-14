@@ -1,0 +1,30 @@
+{
+  "name": "San Francisco — 311 Pulse",
+  "graph": true,
+  "bbox": [-122.427, 37.7478, -122.3927, 37.78835],
+  "origin": [-122.40985, 37.768075],
+  "terrain": {
+    "zoom": 15,
+    "spacingM": 22
+  },
+  "world": {
+    "timezone": "America/Los_Angeles"
+  },
+  "look": "ps2",
+  "ps2Haze": false,
+  "ps2Background": [0.16, 0.19, 0.25],
+  "bakeDataOnLoad": false,
+  "groundColor": "#444d55",
+  "heightScale": 1,
+  "ps2Population": {
+    "maxCharacters": 0
+  },
+  "cameras": {
+    "district": {
+      "name": "311-Overview",
+      "position": [480, 4900, 3200],
+      "target": [0, 0, 0],
+      "fovy": 52
+    }
+  }
+}

@@ -19,6 +19,7 @@ import { uniqueMeshNames } from './mesh-names.mjs';
 import { housingVista } from './permits/vista.mjs';
 import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
+import { buildSeismicScene, seismicSceneName } from './seismic/scene.mjs';
 import { sourceRequest } from './sources.mjs';
 import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
 import { cityTerrainExtent } from './terrain-preview.mjs';
@@ -32,7 +33,7 @@ const standaloneScenes = {
 
 export async function sceneEntries() {
   const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}], [bayviewRisingTideName, {}],
-    [embarcaderoFloodSimName, {}], [missionCreekFloodSimName, {}], [marinaFloodSimName, {}], [bartMarketName, {}],
+    [embarcaderoFloodSimName, {}], [missionCreekFloodSimName, {}], [marinaFloodSimName, {}], [bartMarketName, {}], [seismicSceneName, {}],
     ...Object.entries(standaloneScenes).map(([name, scene]) => [name, { standalone: true, ...scene }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
@@ -53,6 +54,7 @@ export async function buildScene(name, entry, options = {}) {
   if (name === missionCreekFloodSimName) return buildMissionCreekFloodSim(options);
   if (name === marinaFloodSimName) return buildMarinaFloodSim(options);
   if (name === bartMarketName) return buildBartMarket(options);
+  if (name === seismicSceneName) return buildSeismicScene(options);
   if (entry.standalone) {
     const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
     return options.style === 'ps2'
@@ -87,7 +89,7 @@ export async function buildScene(name, entry, options = {}) {
   const ps2 = customSunset || options.style === 'ps2' || entry.config?.look === 'ps2';
   const terrainStreams = !flat && (entry.config?.terrain?.bridgeApproaches || entry.config?.terrain?.shoreline);
   const bakeLive = Boolean(options.bakeLive ?? options['bake-live']
-    ?? (entry.config?.bakeDataOnLoad || (ps2 && entry.config && !terrainStreams))) && !offline;
+    ?? (entry.config?.bakeDataOnLoad ?? (ps2 && entry.config && !terrainStreams))) && !offline;
   if (name === neighborhoods) {
     if (bakeLive) throw new Error('--bake-live is not supported for sf-neighborhoods');
     const scene = file(`scenes/${name}.vim3d`);
@@ -126,7 +128,7 @@ export async function buildScene(name, entry, options = {}) {
         const execute = config.terrain.bridgeApproaches ? executeBridgeTerrain : executeTerrain;
         terrain = await execute(graph, materials, {
           config, base: target, exaggeration: 1, terraform, fetchTile, offline: !bakeLive, includeLive: true,
-          fetchPage: options.fetchPage,
+          offlineSamples: Boolean(offline), fetchPage: options.fetchPage,
         });
         vectorTerrain = { grid: terrain.ground.descriptor };
       }
@@ -136,7 +138,7 @@ export async function buildScene(name, entry, options = {}) {
     }
   }
   const layers = terrain?.layers ?? [...(await executeDistrict(graph, materials, {
-    target, offline: !bakeLive, includeLive: !offline, fetchPage: options.fetchPage,
+    target, offline: !bakeLive, offlineSamples: Boolean(offline), includeLive: !offline, fetchPage: options.fetchPage,
   }))
     .scenes.values()].flat();
   const [w, s, e, n] = mapFrame(config).bounds;

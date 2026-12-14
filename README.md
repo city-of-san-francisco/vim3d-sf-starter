@@ -78,6 +78,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `treasure-island`, `treasure-island-close` | Shoreline-masked terrain, streets, buildings, and bridge approaches |
 | `civic-center`, `civic-center-regular` | City Hall, Civic Center Plaza, Fulton Mall and UN Plaza in high detail, with a regular tier of surrounding blocks, sidewalks, Market/Polk green bike lanes, street trees and Path of Gold lamps |
 | `civic-pulse` | SoMa development pipeline projects and recent 311 cases over real buildings and terrain |
+| `sf-311-pulse` | Live 311 case clusters by category and open age across the Mission, Tenderloin, and SoMa |
 | `bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma` | Live Bay Wheels GBFS 2.3 bikeshare availability (classic bikes, pulsing e-bike stacks, open dock crowns, and empty/full alerts) with SFMTA green bikeways over Downtown, SoMa, and the Embarcadero ([guide](.agents/skills/sf-bay-wheels/SKILL.md)) |
 | `sf-permits-housing`, `sf-permits-housing-soma`, `sf-permits-housing-mission`, `sf-permits-housing-hero`, `sf-permits-housing-waterfront` | Housing permits and the affordable housing pipeline above real footprints and terrain, with five views from the Mission to downtown |
 | `sf-public-safety-pulse` | Fire/EMS calls and SFPD incident reports as pulsing intersection counts over SoMa |
@@ -95,6 +96,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `bayview-hunters-point`, `bayview-hunters-point-baseline`, `bayview-hunters-point-terrain-108`, `bayview-hunters-point-storm-42`, `bayview-hunters-point-slr-66`, `bayview-hunters-point-extreme-144`, `bayview-hunters-point-treatment-plant`, `bayview-hunters-point-seawall`, `bayview-hunters-point-seawall-corridor`, `bayview-hunters-point-shipyard`, `bayview-hunters-point-shipyard-baseline`, `bayview-hunters-point-shipyard-terrain`, `bayview-hunters-point-shipyard-seawall`, `bayview-hunters-point-shipyard-42`, `bayview-hunters-point-shipyard-66`, `bayview-hunters-point-shipyard-144`, `bayview-hunters-point-shipyard-waterfront`, `bayview-hunters-point-shipyard-waterfront-baseline`, `bayview-hunters-point-shipyard-waterfront-42`, `bayview-hunters-point-shipyard-waterfront-66`, `bayview-hunters-point-shipyard-waterfront-144`, `bayview-hunters-point-shipyard-waterfront-seawall`, `bayview-hunters-point-shipyard-parcel-b`, `bayview-hunters-point-shipyard-parcel-b-baseline`, `bayview-hunters-point-shipyard-parcel-b-42`, `bayview-hunters-point-shipyard-parcel-b-66`, `bayview-hunters-point-shipyard-crane`, `bayview-hunters-point-shipyard-drydock-4`, `bayview-hunters-point-shipyard-building-101`, `bayview-hunters-point-shipyard-building-115`, `bayview-hunters-point-shipyard-wharf` | Example coastal flood & sea-level testing use case covering Bayview Hunters Point and the full Hunters Point Naval Shipyard (the 1947 Regunning gantry crane on the Gun Mole Pier, Drydocks 2–4 at their surveyed sizes with Drydock 4's 40 ft gauge portal-crane tracks and portal cranes, moored ships & tugboats, footprint-accurate Navy Buildings 101, 115, 140, 204, 205, 207, 211, 231, 253 and 281 with Shipyard-derived textures, Parcels A–G outlines & per-parcel flood impact, Southeast Treatment Plant & sewer pump stations), with reusable depth-banded surge/seawall/parcel/shipyard modules, with-buildings and terrain-only views, dry baseline (+0") through 42"/66"/108"/144" gradual flood progression, unbuilt vs built seawall scenarios, low-oblique waterfront hero angles, and close-ups of the crane, Drydock 4, Building 101 and the Wharf District shops (build with `--bake-live` to include the surrounding DataSF footprints in renders) |
 | `downtown-zoning`, `downtown-zoning-limits`, `downtown-zoning-districts`, `downtown-zoning-headroom`, `downtown-zoning-transbay`, `downtown-zoning-hub` | Live SF Planning zoning districts in LBCS colours, height and bulk limits as translucent envelopes over terrain, and building roofs coloured by headroom under the mapped limit, across downtown, SoMa, Transbay and the Hub ([guide](.agents/skills/sf-zoning-envelope/SKILL.md)) |
 | `embarcadero-flood-sim`, `mission-creek-flood-sim`, `marina-flood-sim` | Animated 3D coastal flood and sea-level rise simulations driven by Spec 2 channels (`ch:ramp`, `ch:lag`, `ch:spring`, `expr`, `ref`, `lookat`) over real Terrarium DEM terrain and elevation-classified DataSF building footprints ([Embarcadero guide](.agents/skills/embarcadero-flood-sim/SKILL.md), [Mission Creek & Marina guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md)) |
+| `sf-seismic-liquefaction` | CGS liquefaction zones draped over Marina and Cow Hollow terrain, with building footprints coloured by DataSF soft-story retrofit status ([guide](.agents/skills/sf-seismic-liquefaction/SKILL.md)) |
 | `sutro-tower` | Procedural Sutro Tower with three tapered legs, braced decks and antennas on local terrain with live street context |
 | `bay-bridge`, `bay-bridge-sunset` | Procedural bridge geometry with daytime and winter sunset views; the sunset view frames the westbound skyline with custom FiDi landmarks (Salesforce Tower, Transamerica Pyramid, 181 Fremont, 555 California, 345 California, One Rincon Hill) |
 | `bay-bridge-cable-wave` | Standalone dusk study of the western crossing: one channel sends a wave of light along the vertical suspension hangers |
@@ -168,6 +170,33 @@ Gold lines and labels mark approximate neighborhood boundaries from the [SF Find
 
 See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to build, view, and interpret the DataSF zoning layers.
 
+### Seismic liquefaction and soft-story retrofits
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-overview.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-overview.jpg" alt="Oblique view of liquefaction zones and colored building footprints in the Marina and Cow Hollow" width="280" /></a><br />
+      <sub>District overview</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-plan.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-plan.jpg" alt="North-up view of the mapped liquefaction zones and retrofit status" width="280" /></a><br />
+      <sub>North-up map</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-detail.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-seismic-detail.jpg" alt="Low view of retrofitted and non-compliant buildings over the draped hazard layer" width="280" /></a><br />
+      <sub>Marina detail</sub>
+    </td>
+  </tr>
+</table>
+
+```sh
+pnpm run view sf-seismic-liquefaction
+```
+
+The named recipe fetches the Marina and Cow Hollow data when the viewer opens. To view an existing build or local edits instead, pass `dist/sf-seismic-liquefaction.vim3d`. Amber terrain is a mapped CGS liquefaction zone. Teal buildings are marked work complete (Certificate of Final Completion issued), red are non-compliant, lavender are newly added, and pale yellow is an unrecognized or missing status. Gray buildings have no matching published record in the loaded area; gray does not mean safe or compliant. This is a planning map, not an earthquake simulation or a site-specific assessment.
+
+Modified from California Geological Survey, Webservice of Official Map of Seismic Hazard Zones (2018).
+
 ### Civic Pulse: development and 311 in SoMa
 
 [![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
@@ -186,6 +215,21 @@ The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: 
 | Gray buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) (PDDL). Footprints use reported heights where available and 12 m otherwise; streets use active centerlines. Ground elevation comes from [Terrarium](ATTRIBUTION.md). |
 
 The point layers use bounded SODA GeoJSON queries. The demo is not a complete inventory: projects or cases without coordinates are omitted, and the caps prioritize large projects and recent reports.
+
+### SF 311 Pulse
+
+[![Overview of 311 case clusters across the Mission, Tenderloin, and SoMa](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)](https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-311-pulse.jpg)
+
+```sh
+pnpm scene sf-311-pulse
+pnpm run view dist/sf-311-pulse.vim3d
+```
+
+The viewer fetches [DataSF 311 Cases](https://data.sf.gov/d/vw6y-z8j6) (PDDL) when it opens or moves into new map cells. Queries are limited to geocoded cases requested in the past seven days in the Mission, Tenderloin, and South of Market, up to 2,000 cases per visible cell. Neighborhood outlines come from [DataSF Analysis Neighborhoods](https://data.sf.gov/d/j2bu-swwd). Reload to refresh published data; the viewer does not poll.
+
+Each marker represents a cluster in a 160 m grid, grouped by neighborhood, category, and open age. Wider markers indicate more cases. Cyan means street and sidewalk cleaning, violet graffiti, orange encampments, lime parking enforcement, and gray other cases. Short diamonds are closed cases; open cases pulse and use progressively taller hexagonal columns for ages under 24 hours, 1–3 days, and 3 days or more. The time of the newest request in each open cluster sets its phase in the eight-second loop. The clusters are approximate: they may split at tile edges, and neither the animation nor the height indicates severity, a new report, or an active response.
+
+`--offline` shows three fictional example clusters on flat ground without network requests.
 
 ### Bay Wheels Bikeshare Pulse
 
