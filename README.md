@@ -85,6 +85,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
+| `bart-market-street` | Animated BART departure estimates from Civic Center down Market Street and through the Transbay Tube to West Oakland |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
 | `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
 | `frontier-tower-drive-through` | An 18-second night drive up Sixth, across Market, and onto Taylor with a look back at Frontier Tower |
@@ -112,14 +113,15 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg" alt="Street tree canopy around Alamo Square and the Lower Haight" width="280" /></a><br />
       <sub>Neighborhood Overview</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg" alt="Close-up of low-poly tree crowns and terrain at Alamo Square" width="280" /></a><br />
       <sub>Canopy Close-Up</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -220,6 +222,37 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 | Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
 | Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
 
+### BART: Market Street and the Transbay Tube
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg" alt="BART route across San Francisco Bay from Civic Center to West Oakland" width="280" /></a><br />
+      <sub>Transbay Overview</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg" alt="BART trains and stations along Market Street" width="280" /></a><br />
+      <sub>Market Street</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg" alt="Train estimates along the Transbay Tube alignment" width="280" /></a><br />
+      <sub>Transbay Tube</sub>
+    </td>
+  </tr>
+</table>
+
+```sh
+pnpm scene bart-market-street
+pnpm run view dist/bart-market-street.vim3d
+pnpm render dist/bart-market-street.vim3d --frames 0-1800:900 --out dist/bart-frames
+```
+
+Press **Space** in the Vim3D viewer to play. The train models carry BART line colors. Gold markers identify Civic Center, Powell, Montgomery, Embarcadero and West Oakland, and small mint markers sit at mapped entrances. The first four stations are shared with Muni Metro; the scene shows **BART trains only**. The turquoise rails and trains are raised and widened for readability; they trace BART's published horizontal alignment, not engineering depths or exact track separation.
+
+Each build downloads BART's public [GTFS schedule and shapes](https://www.bart.gov/schedules/developers/gtfs) and [GTFS-Realtime trip updates](https://api.bart.gov/gtfsrt/tripupdate.aspx), with no API key. Frame zero is the feed timestamp. During the next three minutes, trains move along their trip's published shape from predicted departure to predicted arrival. If a past departure has dropped out of the feed, the scene estimates it from the next predicted arrival and the scheduled travel time. These are interpolated estimates, **not GPS positions**. Rebuild to refresh; the viewer does not poll. Stale or unavailable trip updates leave tracks and stations visible, and `--offline` skips all network requests.
+
+The flat basemap uses generalized U.S. Census shoreline and bounded DataSF building footprints with compressed heights. The `Transbay`, `Market`, and `Tube` cameras can also be selected with `pnpm render ... --camera <name>`.
+
 ### Housing permits and the affordable housing pipeline
 
 <table>
@@ -238,14 +271,15 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png" alt="Housing markers in the view from SoMa toward downtown" width="280" /></a><br />
       <sub>Toward Downtown</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png" alt="Housing markers along the corridor toward Mission Bay" width="280" /></a><br />
       <sub>Mission Bay Corridor</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -279,14 +313,15 @@ Taller columns mean more distinct events at the same published intersection, not
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg" alt="Aerial view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Aerial</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg" alt="Low-angle view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Low Angle</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -319,24 +354,26 @@ The archive and the registrations are separate layers, not a matched list of bus
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
       <sub>Baseline (+0.95 m)</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
       <sub>Storm Surge (+3.70 m)</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
       <sub>Extreme Surge (+4.60 m)</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+  <tr>
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
       <sub>Ferry Plaza at +3.70 m</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
