@@ -77,12 +77,13 @@ diffuse 0.02 0.11 0.24 0.96
 ambient 0.01 0.06 0.14 1
 roughness 0.55
 
-# Main animated rising bay & Mission Creek channel surface along the NE-SW waterway corridor.
-# Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; bounded inside the modeled DEM grid.
+# Main animated rising Mission Creek channel surface rotated 45 deg along the NE-SW waterway.
+# Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5; bounded strictly to the creek channel.
 add cube
 name water-surge
-position -520 0.45 -490
-scale 109 0.05 104
+position -530 0.45 480
+rotate 45 0 1 0
+scale 115 0.05 11
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
@@ -94,12 +95,28 @@ expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
 
-# Lagged inland seepage & storm-drain backflow fringe across the western Mission Bay flats,
-# driven by ch:lag (/ch/surge-lag) so bay-fill flooding trails the channel crest.
+# China Basin, McCovey Cove & eastern SF Bay surge surface (x in [+250, +570], z in [-520, +320]).
+add cube
+name water-surge-bay
+position 250 0.45 -520
+scale 32 0.05 84
+diffuse 0.04 0.22 0.44 0.88
+ambient 0.02 0.14 0.28 1
+roughness 0.38
+specular 0.24 0.26 0.28 1
+ior 1.33
+expr /obj/water-surge-bay/ty "ch('/ch/water-msl') - 0.5"
+expr /obj/water-surge-bay/diffr "chramp('/ch/depth-red', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
+expr /obj/water-surge-bay/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
+
+# Lagged inland seepage & storm-drain backflow sheet across the Mission Bay & SoMa bay-fill flats,
+# driven by ch:lag (/ch/surge-lag) so inland flooding trails the channel crest.
 add cube
 name water-seepage
 position -745 0.45 -515
-scale 22.5 0.05 109.5
+scale 131.5 0.05 109.5
 diffuse 0.06 0.48 0.58 0.0
 ambient 0.04 0.34 0.42 1
 roughness 0.42
