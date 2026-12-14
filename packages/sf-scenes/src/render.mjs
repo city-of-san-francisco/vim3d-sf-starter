@@ -60,7 +60,7 @@ async function renderPs2() {
 }
 
 async function renderDrawing() {
-  const { values: { out, browser, preset, cut, view = 'axon-cut', modelled, size = '1280x720', dpr = '2' } } = parseArgs({
+  const { values: { out, browser, preset, cut, view = 'all', modelled, size = '1280x720', dpr = '2' } } = parseArgs({
     args, allowPositionals: true, options: {
       drawing: { type: 'boolean' }, modelled: { type: 'boolean' },
       ...Object.fromEntries(['out', 'browser', 'preset', 'cut', 'view', 'size', 'dpr'].map(key => [key, options[key]])),
@@ -98,22 +98,49 @@ async function renderDrawing() {
     '--headless=new', '--no-first-run', '--hide-scrollbars',
     ...(process.platform === 'darwin'
       ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
-      : ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      : ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
     `--window-size=${width},${height + 120}`,
     '--force-device-scale-factor=1',
     `--user-data-dir=${profile}`,
     `${url}?shots=${encodeURIComponent(view)}&size=${width}x${height}#shot=1&dpr=${scale}`,
   ];
-  const chrome = spawn(chromeBin, chromeArgs, { stdio: 'ignore' });
-  chrome.once('error', error => {
-    console.error(`Could not start Chrome (set --browser): ${error.message}`);
-    viewer.kill();
-  });
-  const code = await new Promise(resolveCode => viewer.once('exit', resolveCode));
-  chrome.kill();
-  await new Promise(resolveExit => chrome.once('exit', resolveExit));
-  await rm(profile, { recursive: true, force: true, maxRetries: 3 });
-  if (code) process.exitCode = code;
+  let chrome;
+  let chromeEnded = false;
+  try {
+    chrome = spawn(chromeBin, chromeArgs, { stdio: 'ignore' });
+    const viewerDone = new Promise(resolveViewer => {
+      viewer.once('exit', (code, signal) => resolveViewer({ source: 'viewer', code: code ?? (signal ? 1 : 0) }));
+    });
+    const chromeDone = new Promise(resolveChrome => {
+      chrome.once('error', error => {
+        chromeEnded = true;
+        console.error(`Could not start Chrome (set --browser): ${error.message}`);
+        resolveChrome({ source: 'chrome', code: 1 });
+      });
+      chrome.once('exit', (code, signal) => {
+        chromeEnded = true;
+        resolveChrome({ source: 'chrome', code: code ?? (signal ? 1 : 0) });
+      });
+    });
+    const first = await Promise.race([viewerDone, chromeDone]);
+    if (first.source === 'chrome') {
+      viewer.kill();
+      await Promise.race([viewerDone, new Promise(r => setTimeout(r, 1000))]);
+      process.exitCode = first.code || 1;
+    } else if (first.code) {
+      process.exitCode = first.code;
+    }
+  } finally {
+    if (viewer.exitCode === null && viewer.signalCode === null) viewer.kill();
+    if (chrome && !chromeEnded && chrome.exitCode === null && chrome.signalCode === null) {
+      chrome.kill();
+      await Promise.race([
+        new Promise(resolveExit => chrome.once('exit', resolveExit)),
+        new Promise(resolveTimeout => setTimeout(resolveTimeout, 3000)),
+      ]);
+    }
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+  }
 }
 
 let temporary;

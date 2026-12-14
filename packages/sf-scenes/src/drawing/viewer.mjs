@@ -6,6 +6,7 @@ import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
 import { Box3, MOUSE, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+import localTileBuilders from '../tile-builders.mjs';
 import { createDrawingRenderer, DRAWING_PRESET_NAMES, DRAWING_PRESETS } from './style.mjs';
 import {
   createCameraForView,
@@ -91,7 +92,7 @@ export async function start(canvas) {
   const payload = await response.json();
   if ('diagnostics' in payload) unwrap(payload);
 
-  const builders = new TileBuilders(payload.builders ? (await import(payload.builders)).default : []);
+  const builders = new TileBuilders(payload.builders ? localTileBuilders : []);
   const elevation = new ElevationSources();
   const compiled = unwrap(fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts()) }));
   await elevation.load(compiled, { signal: AbortSignal.timeout(45_000) });
@@ -367,10 +368,10 @@ export async function start(canvas) {
     link.click();
   });
 
-  const initialCut = hashState.cut !== undefined
+  const explicitCut = hashState.cut !== undefined
     ? hashState.cut
-    : (serverConfig.cut !== undefined ? serverConfig.cut : activeView.cut);
-  applyView(activeView, { overrideCut: initialCut });
+    : (serverConfig.cut !== undefined ? serverConfig.cut : undefined);
+  applyView(activeView, { overrideCut: explicitCut !== undefined ? explicitCut : activeView.cut });
 
   const onResize = () => {
     ({ width, height } = applyViewportSize());
@@ -381,7 +382,7 @@ export async function start(canvas) {
 
   if (shotsParam) {
     const requested = shotsParam === 'all'
-      ? views.filter(v => v.kind !== 'scene').map(v => v.id)
+      ? views.map(v => v.id)
       : shotsParam.split(',').map(s => s.trim()).filter(Boolean);
     const post = async (path, body) => {
       const res = await fetch(`/shot/${path}`, { method: 'POST', body });
@@ -389,8 +390,9 @@ export async function start(canvas) {
     };
     for (const id of requested) {
       const targetView = views.find(v => v.id === id) ?? activeView;
-      const cutOverride = requested.length === 1 && initialCut !== undefined ? initialCut : targetView.cut;
+      const cutOverride = explicitCut !== undefined ? explicitCut : targetView.cut;
       applyView(targetView, { overrideCut: cutOverride });
+      if (payload.builders) await waitForSceneReady(player.adapter.scene, 4000);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       player.redraw();
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

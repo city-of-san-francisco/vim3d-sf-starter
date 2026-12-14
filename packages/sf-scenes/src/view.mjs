@@ -108,7 +108,7 @@ if (values.neon) {
 }
 if (values.drawing) {
   const drawing = await context({
-    entryPoints: [fileURLToPath(file('src/drawing/viewer.mjs'))], bundle: true, format: 'esm', write: false,
+    entryPoints: [fileURLToPath(file('src/drawing/viewer.mjs'))], bundle: true, format: 'esm', external: ['node:*'], write: false,
   });
   await drawing.rebuild();
   const drawingConfig = JSON.stringify({
