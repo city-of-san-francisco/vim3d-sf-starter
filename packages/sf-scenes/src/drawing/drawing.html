@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vim3D Architectural Drawing</title>
+<style>
+  :root {
+    --panel-bg: rgba(247, 245, 240, 0.92);
+    --panel-border: rgba(27, 29, 32, 0.16);
+    --ink: #1b1d20;
+    --muted: #5a5e66;
+    --accent: #1b1d20;
+    --accent-fg: #f7f5f0;
+  }
+  body.preset-blueprint {
+    --panel-bg: rgba(16, 35, 61, 0.92);
+    --panel-border: rgba(216, 232, 255, 0.24);
+    --ink: #d8e8ff;
+    --muted: #8fb1dc;
+    --accent: #d8e8ff;
+    --accent-fg: #10233d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--ink); }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .panel {
+    position: fixed; top: 14px; left: 14px; width: 268px; max-height: calc(100vh - 28px); overflow-y: auto;
+    background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 6px;
+    padding: 12px; backdrop-filter: blur(8px); font-size: 11px; line-height: 1.4;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  }
+  body.shot-mode .panel { display: none; }
+  .panel h1 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .panel h1 span { font-weight: 400; color: var(--muted); font-size: 10px; }
+  .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--panel-border); }
+  .section-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  button {
+    font: inherit; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--panel-border); background: transparent; color: var(--ink);
+  }
+  button.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button:hover:not(.active) { background: rgba(128, 128, 128, 0.12); }
+  label.toggle { display: flex; align-items: center; justify-content: space-between; margin: 5px 0; cursor: pointer; }
+  label.slider { display: block; margin: 6px 0; }
+  label.slider .slider-head { display: flex; justify-content: space-between; margin-bottom: 2px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .title-block {
+    position: fixed; right: 16px; bottom: 16px; padding: 8px 12px;
+    background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 4px;
+    font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 14px; pointer-events: none;
+  }
+  .scale-bar { display: none; align-items: center; gap: 6px; }
+  .scale-bar.visible { display: flex; }
+  .scale-line { width: 64px; height: 5px; border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .north-arrow { display: none; align-items: center; gap: 4px; font-weight: 700; }
+  .north-arrow.visible { display: flex; }
+  .status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none; }
+  .status.hidden { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="status" class="status">Loading scene…</div>
+<aside class="panel" id="panel">
+  <h1>Drawing <span id="scene-name"></span></h1>
+  <div>
+    <div class="section-label">View</div>
+    <div class="row" id="views"></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Style Preset</div>
+    <div class="row" id="presets"></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Section Cut</div>
+    <label class="toggle"><span>Horizontal Cut</span><input type="checkbox" id="cut-enabled"></label>
+    <label class="slider">
+      <div class="slider-head"><span>Cut Height</span><span id="cut-value">—</span></div>
+      <input type="range" id="cut-slider" step="0.5">
+    </label>
+    <div class="row">
+      <button type="button" id="clip-x">Cut X</button>
+      <button type="button" id="clip-z">Cut Z</button>
+      <button type="button" id="clip-clear">Clear Vertical</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Rendering</div>
+    <label class="toggle"><span>Paper Tones</span><input type="checkbox" id="paper-toggle" checked></label>
+    <label class="toggle"><span>Object-ID Outlines</span><input type="checkbox" id="outline-toggle" checked></label>
+    <label class="slider">
+      <div class="slider-head"><span>Line Weight</span><span id="weight-value">1.25px</span></div>
+      <input type="range" id="weight-slider" min="0.5" max="3" step="0.05" value="1.25">
+    </label>
+  </div>
+  <div class="section">
+    <div class="row">
+      <button type="button" id="export-png">Export PNG</button>
+    </div>
+  </div>
+</aside>
+<div class="title-block" id="title-block">
+  <span id="tb-title">Vim3D Drawing</span>
+  <span id="tb-cut">Uncut</span>
+  <div class="scale-bar" id="scale-bar"><div class="scale-line" id="scale-line"></div><span id="scale-label"></span></div>
+  <div class="north-arrow" id="north-arrow">↑ N</div>
+</div>
+<script type="module" src="/drawing.js"></script>
+</body>
+</html>

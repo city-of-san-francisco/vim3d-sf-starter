@@ -795,6 +795,39 @@ pnpm scene city-builder-architectural --offline
 pnpm dlx @vim3d/blender@0.4.0 packages/sf-scenes/dist/city-builder-architectural.vim3d -o city.png
 ```
 
+## Section-cut architectural drawing mode
+
+Any `.vim3d` scene can be viewed or rendered as a technical architectural drawing using `@vim3d/threejs`'s native render plugin pipeline (`createFrameRenderer`, `composeRenderPlugins`, `createStudioLightingPlugin`, `createSectionCutPlugin`, `createOutlinePlugin`) paired with a reusable paper-tone plugin (`packages/sf-scenes/src/drawing/`):
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-axon-cut.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-axon-cut.jpg" alt="Architectural paper-tone section-cut axonometric of city-builder" width="280" /></a><br />
+      <sub>Architectural Axon Cut</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-blueprint.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-blueprint.jpg" alt="Blueprint cyanotype section-cut axonometric of city-builder" width="280" /></a><br />
+      <sub>Blueprint Preset</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-ferry-building.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/drawing-ferry-building.jpg" alt="Architectural drawing of the Ferry Building with object-ID outlines" width="280" /></a><br />
+      <sub>Ferry Building Drawing</sub>
+    </td>
+  </tr>
+</table>
+
+```sh
+# Interactive drawing viewer (viewpoints, presets, live horizontal/vertical section cuts, PNG export)
+pnpm run view dist/city-builder.vim3d --drawing
+pnpm run view dist/city-builder.vim3d --drawing --preset blueprint --cut 12
+
+# Headless multi-view drawing renders (default views: axon-cut, plan, cutaway, elevation, scene)
+pnpm render dist/city-builder.vim3d --drawing --out dist/city-drawing
+pnpm render dist/city-builder.vim3d --drawing --preset blueprint --view axon-cut,plan --size 1200x675 --dpr 2 --out dist/city-blueprint
+```
+
+Built-in presets are `architectural` (warm drafting paper, graphite section poché, charcoal outlines), `blueprint` (Prussian blue cyanotype, crisp white linework), and `ink` (bright white paper, high-contrast black linework). Pass `--modelled` to keep the scene's original materials while retaining studio lighting, section cuts, and object-ID outlines.
+
 ## Update the Vim3D skills
 
 From the repository root, run `npx skills add pyramation/vim3d` and select all three Vim3D skills, or use the non-interactive equivalent:
