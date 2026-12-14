@@ -12,6 +12,7 @@ import materials from '../materials/catalog.json' with { type: 'json' };
 import frontierTower from '../districts/frontier-tower.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
 import { exploreScenes } from './explore/scenes.mjs';
+import { prepareSeismicView } from './seismic/view.mjs';
 import { parseClock } from './time-of-day.mjs';
 import { clearNeonFrames, file } from './files.mjs';
 
@@ -108,8 +109,10 @@ if (values.game) {
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));
 const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+const seismic = await prepareSeismicView(scene);
+if (seismic) process.once('exit', seismic.cleanup);
 const viewer = spawn(process.execPath, [
-  cli, 'view', scene, '--builders', fileURLToPath(file('dist/tile-builders.mjs')),
+  cli, 'view', seismic?.path ?? scene, ...(!seismic ? ['--builders', fileURLToPath(file('dist/tile-builders.mjs'))] : []),
   '--host', '127.0.0.1', '--port', '0', '--no-open',
 ], { stdio: ['ignore', 'pipe', 'inherit'] });
 

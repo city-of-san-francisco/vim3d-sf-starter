@@ -1,5 +1,7 @@
 # Attribution
 
+- **Seismic liquefaction and soft-story retrofits:** Modified from California Geological Survey, Webservice of Official Map of Seismic Hazard Zones (2018). See the [CGS Liquefaction Zones terms](https://www.arcgis.com/home/item.html?id=d5e0710599684346ae25ca9c4c943fce). Retrofit status comes from San Francisco Department of Building Inspection [Soft-Story Properties](https://data.sf.gov/d/beah-shgi) ([PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/)); elevation comes from [Mapzen/Tilezen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+
 - **SF Public Safety Pulse:** City and County of San Francisco (DataSF) [Fire/EMS Calls](https://data.sf.gov/d/nuek-vuh3) and [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), both [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/). The demo uses bounded snapshots at build time and draws counts at published approximate intersections.
 
 - **San Francisco Planning (DataSF):** [SF Find Neighborhoods map](https://data.sf.gov/d/pty2-tcw4) and its [boundary dataset](https://data.sf.gov/d/gfpk-269f), published as Public Domain U.S. Government.
