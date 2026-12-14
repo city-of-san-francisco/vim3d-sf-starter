@@ -1,5 +1,7 @@
 # Attribution
 
+- **Prop K park shadows:** live [DataSF Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6) (PDDL 1.0); live [Salesforce Park](https://www.openstreetmap.org/relation/8524888) and [Yerba Buena Gardens](https://www.openstreetmap.org/way/28842443) boundaries via Nominatim, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). No source geometries are committed.
+
 - **SF Public Safety Pulse:** City and County of San Francisco (DataSF) [Fire/EMS Calls](https://data.sf.gov/d/nuek-vuh3) and [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), both [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/). The demo uses bounded snapshots at build time and draws counts at published approximate intersections.
 
 - **San Francisco Planning (DataSF):** [SF Find Neighborhoods map](https://data.sf.gov/d/pty2-tcw4) and its [boundary dataset](https://data.sf.gov/d/gfpk-269f), published as Public Domain U.S. Government.
