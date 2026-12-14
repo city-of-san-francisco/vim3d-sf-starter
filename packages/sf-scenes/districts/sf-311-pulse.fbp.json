@@ -14,7 +14,8 @@
       "name": "footprints", "type": "source:datasf",
       "props": [
         { "name": "dataset", "value": "building-footprints" },
-        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] }
+        { "name": "bbox", "value": [-122.427,37.7478,-122.3927,37.78835] },
+        { "name": "marginMeters", "value": 130 }
       ]
     },
     {
@@ -91,6 +92,7 @@
     {"src": {"node": "footprints", "port": "dataset"}, "dst": {"node": "buildings", "port": "dataset"}},
     {"src": {"node": "centerlines", "port": "dataset"}, "dst": {"node": "streets", "port": "dataset"}},
     {"src": {"node": "areas", "port": "dataset"}, "dst": {"node": "neighborhoods", "port": "dataset"}},
-    {"src": {"node": "cases", "port": "dataset"}, "dst": {"node": "clusters", "port": "dataset"}}
+    {"src": {"node": "cases", "port": "dataset"}, "dst": {"node": "clusters", "port": "dataset"}},
+    {"src": {"node": "buildings", "port": "layer"}, "dst": {"node": "clusters", "port": "buildings"}}
   ]
 }

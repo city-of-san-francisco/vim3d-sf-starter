@@ -109,7 +109,6 @@ const layerBuilders = {
     'geo:sidewalks': buildSidewalks, 'geo:green-bikeways': buildGreenBikeways,
     'geo:traffic-islands': buildTrafficIslands, 'geo:market-streetlights': buildMarketStreetlights,
     'geo:inventory-trees': buildInventoryTrees, 'geo:neighborhood-guides': buildNeighborhoodGuides,
-    'geo:311-clusters': build311Clusters,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, ...(type === 'geo:sidewalks' ? [input('streets', 'geojson')] : [])],
     render({ dataset, streets }, settings) {
@@ -119,7 +118,7 @@ const layerBuilders = {
     },
   }])),
   ...Object.fromEntries(Object.entries({
-    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers,
+    'geo:pipeline-columns': buildPipelineColumns, 'geo:311-markers': build311Markers, 'geo:311-clusters': build311Clusters,
     'geo:permit-columns': buildPermitColumns, 'geo:affordable-columns': buildAffordableColumns,
   }).map(([type, build]) => [type, {
     inputs: [datasetPort, input('buildings', 'map-layer')],
@@ -324,7 +323,7 @@ function executionHost(materials, { offline = false, offlineSamples = offline, t
       [input('preview', 'terrain-preview')], ['shoreline'],
       ({ dem, base, live }, { shoreline }) => ({ preview: placeTerrainLayers(dem, base, live, { shoreline, exaggeration }) })),
     ...['source:datasf', 'source:datasf-live'].map(type =>
-      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions', 'maxFeatures', 'offlinePoints'],
+      host(type, [], [datasetPort], ['dataset', 'district', 'bbox', 'currentPortal', 'where', 'maxPositions', 'maxFeatures', 'offlinePoints', 'marginMeters'],
         async (_, { dataset: id, bbox, where, maxPositions, maxFeatures, offlinePoints = [] }) => {
           if (tileFeatures) return { dataset: { id, source: sources[id], features: tileFeatures[id] ?? [] } };
           if (offline) return { dataset: { id, source: sources[id], features: (offlineSamples ? offlinePoints : []).map(({ point, properties }) =>

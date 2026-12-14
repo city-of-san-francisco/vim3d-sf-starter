@@ -23,13 +23,22 @@ test('311 case bins separate category, open age and closed status, and deduplica
     recent, recent, point('2', '2026-02-10T08:00:00'), point('3', '2026-02-07T06:00:00'),
     point('4', '2026-02-10T09:00:00', { service_name: 'Parking Enforcement' }), closed,
     point('6', '2026-02-10T09:00:00', { analysis_neighborhood: 'Other' }),
-  ] }, frame, { now });
+  ] }, frame, { meshes: [] }, { now });
   assert.deepEqual(meshes.map(mesh => mesh.geometry.height), [77, 141, 77, 17]);
   assert.ok(Math.abs(meshes[0].geometry.footprint[0][0] - meshes[0].center[0] - (4 + 1.4 * Math.sqrt(2))) < 1e-8);
   assert.equal(meshes[0].color, meshes[1].color);
   assert.notEqual(meshes[0].color, meshes[2].color);
   assert.notEqual(meshes[0].emission.pulsePhase, meshes[1].emission.pulsePhase);
   assert.equal(meshes[3].emission.pulseHz, undefined);
+
+  const [x, z] = meshes[0].center;
+  const footprint = [[x - 8, z - 8], [x + 8, z - 8], [x + 8, z + 8], [x - 8, z + 8]];
+  const [onRoof] = build311Clusters({ features: [recent] }, frame, { meshes: [{
+    geometry: { primitive: 'extrude', footprint, base: 0, height: 33 },
+    foundation: { rings: [footprint], base: 0 },
+  }] }, { now });
+  assert.equal(onRoof.geometry.base, 33);
+  assert.ok(onRoof.terrainRoofs);
 });
 
 test('viewer loads scoped 311 cells and animates their cluster materials; offline has fictional samples only', async () => {
@@ -56,6 +65,9 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   })) features.push(...rows);
   assert.equal(features.length, 1);
   assert.equal(config.maxFeatures, 2000);
+  const auxiliary = configFor('clusters-auxiliary');
+  assert.equal(new URL(auxiliary.url).pathname, '/resource/ynuv-fyni.geojson');
+  assert.ok(auxiliary.marginMeters > 0);
   assert.match(new URL(configFor('neighborhoods').url).searchParams.get('$where'), /nhood IN/);
   assert.doesNotMatch(text, /node \/obj\/311--/);
   const settings = JSON.parse(text.match(/node \/geo\/stream-clusters geo:sf-datasf-layer\nset settings (.+)/)[1]);

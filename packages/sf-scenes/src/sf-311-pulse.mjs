@@ -16,7 +16,7 @@ function category(name) {
   return 4;
 }
 
-export function build311Clusters({ features }, frame, { now = new Date() } = {}) {
+export function build311Clusters({ features }, frame, buildings, { now = new Date() } = {}) {
   const { projection } = frame;
   const wallNow = Date.parse(localClock.format(now).replace(' ', 'T') + 'Z');
   const seen = new Set(), bins = new Map();
@@ -59,7 +59,7 @@ export function build311Clusters({ features }, frame, { now = new Date() } = {})
       },
     };
   });
-  return buildPointColumns({ features: points, source: { id: 'id' } }, frame, { meshes: [] }, '311',
+  return buildPointColumns({ features: points, source: { id: 'id' } }, frame, buildings, '311',
     ({ kind, band, count, phase }) => ({
       radius: Math.min(10, 4 + 1.4 * Math.sqrt(count)),
       sides: band ? 6 : 4,

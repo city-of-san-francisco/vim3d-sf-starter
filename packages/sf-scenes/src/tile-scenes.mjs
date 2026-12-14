@@ -74,7 +74,7 @@ export function districtTileCommands(graph, target, origin, terrain) {
       }))],
     };
     const primary = props(data[0]), secondary = data[1] && props(data[1]);
-    const frontageMargin = secondary ? Math.max(0, ...subgraph.edges.filter(({ src }) => src.node === data[1].name)
+    const frontageMargin = secondary ? Math.max(secondary.marginMeters ?? 0, ...subgraph.edges.filter(({ src }) => src.node === data[1].name)
       .map(({ dst }) => auxiliaryMargins[nodes.get(dst.node).type]?.[dst.port] ?? 0)) || undefined : undefined;
     const path = `stream-${id}`;
     return [
