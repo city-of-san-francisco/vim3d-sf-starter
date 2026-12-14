@@ -70,3 +70,21 @@ test('offline recipe does not fetch or report observed shade', async () => {
   assert.match(text, /Offline: public geometry omitted/);
   assert.doesNotMatch(text, /sampled area-time/);
 });
+
+test('park sampling excludes cells inside building volumes but retains a deck above a roof', async () => {
+  const name = 'prop-k-park-shadows';
+  const text = await buildScene(name, (await sceneEntries()).get(name), {
+    fetchPage(request) {
+      if (!new URL(request).pathname.includes('ynuv-fyni')) return fixtureFetch(request);
+      return collection(
+        feature(polygon(-122.4021, 37.7849, 0.0006, 0.0006), { sf16_bldgid: '1', hgt_median_m: '5' }),
+        feature(polygon(-122.3971, 37.7889, 0.0006, 0.0006), { sf16_bldgid: '2', hgt_median_m: '15' }),
+      );
+    },
+  });
+  assert.match(text, /node \/geo\/b-1-1 geo:extrude/);
+  assert.doesNotMatch(text, /node \/geo\/Yerba-Buena-s/);
+  assert.match(text, /Yerba-Buena: no exposed park cells/);
+  assert.match(text, /node \/geo\/Salesforce-Park-s/);
+  assert.match(text, /Salesforce-Park: 0\.0% sampled area-time/);
+});

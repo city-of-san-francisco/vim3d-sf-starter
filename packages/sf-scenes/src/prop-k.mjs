@@ -138,8 +138,10 @@ function parkObjects(park, buildings, samples) {
     const surface = surfaceMesh(rings, y);
     if (y > 1) meshes.push(ps2Matte({ name: `deck-${i + 1}`, geometry: footprintWalls([rings[0]], 0, y), color: '#586b76' }));
     const { bounds, cells } = cellsFor(surface);
+    const insideBuilding = shadowTest(buildings.filter(building => building.base <= y), [0, 1, 0], y, bounds);
     const tests = samples.map(({ direction }) => shadowTest(buildings, direction, y, bounds));
     for (const cell of cells) {
+      if (insideBuilding(cell.point)) continue;
       const states = tests.map(test => Number(test(cell.point)));
       const count = states.length - 1;
       total += cell.area * count;
@@ -168,7 +170,7 @@ function parkObjects(park, buildings, samples) {
       }
     }
   }
-  return { meshes, commands, shadowLoad: total ? (100 * shaded / total).toFixed(1) : 'n/a' };
+  return { meshes, commands, shadowLoad: total ? (100 * shaded / total).toFixed(1) : null };
 }
 
 function sunCommands(samples) {
@@ -228,7 +230,8 @@ export async function buildPropK(date, { offline, fetchPage = globalThis.fetch }
       'add light', 'name fill', 'light hemisphere', 'diffuse 0.78 0.86 1 1', 'light ground 0.24 0.26 0.32', 'light intensity 0.95',
       `# ${date} | ${first} to ${last} Pacific | 18-second sweep | green: sun, indigo: building shadow`,
       ...(offline ? ['# Offline: public geometry omitted.'] : parkResults.map(({ name, shadowLoad }) =>
-        `# ${name}: ${shadowLoad}% sampled area-time in building shadow on this date (not annual shadow load).`)),
+        shadowLoad === null ? `# ${name}: no exposed park cells.`
+          : `# ${name}: ${shadowLoad}% sampled area-time in building shadow on this date (not annual shadow load).`)),
     ] }),
   ...sunCommands(samples), ...parkResults.flatMap(({ commands }) => commands), ''].join('\n');
 }
