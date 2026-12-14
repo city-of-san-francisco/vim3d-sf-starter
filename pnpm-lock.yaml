@@ -59,8 +59,8 @@ importers:
         specifier: workspace:*
         version: link:../sf-zoning
       '@vim3d/cli':
-        specifier: 0.18.2
-        version: 0.18.2(three@0.187.0)
+        specifier: 0.18.3
+        version: 0.18.3(three@0.187.0)
       '@vim3d/core':
         specifier: 0.21.0
         version: 0.21.0
@@ -68,8 +68,8 @@ importers:
         specifier: 0.11.1
         version: 0.11.1
       '@vim3d/threejs':
-        specifier: 0.24.0
-        version: 0.24.0(three@0.187.0)
+        specifier: 0.25.0
+        version: 0.25.0(three@0.187.0)
       '@vim3d/tiles':
         specifier: 0.10.1
         version: 0.10.1(three@0.187.0)
@@ -508,8 +508,8 @@ packages:
   '@types/rbush@4.0.0':
     resolution: {integrity: sha512-+N+2H39P8X+Hy1I5mC6awlTX54k3FhiUmvt7HWzGJZvF+syUAAxP/stwppS8JE84YHqFgRMv6fCy31202CMFxQ==}
 
-  '@vim3d/cli@0.18.2':
-    resolution: {integrity: sha512-yubHBbK1FpLt/mAtRpsJ+pQ/SyU+DwjhseBw0YWqbWyXzZmSN6PhKGcAnqQYvxw136H1f7gPOCMa/ugBA6o0ZQ==}
+  '@vim3d/cli@0.18.3':
+    resolution: {integrity: sha512-O/jsQNP+9d+FFAafq9/4lagi342OchyGDYKjFE5Cp8xbAyI4QsEcFhXDIIXVaGmfpBHkJR6tgT7I6ZlGBGrTcg==}
     hasBin: true
 
   '@vim3d/core@0.21.0':
@@ -521,8 +521,8 @@ packages:
   '@vim3d/parser@0.8.0':
     resolution: {integrity: sha512-22CLFTvBEerlIyrSJq6+t/yvivljkrq5AUdqZfQRjkGM93PAiVRTsAg9I8SPcHh+gRbWNG43I2fFwrNbc+EdUg==}
 
-  '@vim3d/threejs@0.24.0':
-    resolution: {integrity: sha512-AGgOZSXdJeg/hLluYRVGbSLVEfGoiKEukKOCEboVztb/G63R6fUkAH1kLpm3NM5bGga5M7ZGjdzwLcz3itNQFg==}
+  '@vim3d/threejs@0.25.0':
+    resolution: {integrity: sha512-9mdxbgRaeUQ1bAwH03/SRMddQfGFXjUFRz+sbjLSXYgMmKeTXq8zOrVajqm6Y0sKQgGkF3AzZJBCCctSjpy4PA==}
     peerDependencies:
       three: '>=0.170.0 <1.0.0'
 
@@ -1222,7 +1222,7 @@ snapshots:
   '@types/rbush@4.0.0':
     optional: true
 
-  '@vim3d/cli@0.18.2(three@0.187.0)':
+  '@vim3d/cli@0.18.3(three@0.187.0)':
     dependencies:
       '@vim3d/core': 0.21.0
       '@vim3d/geojson': 0.11.1
@@ -1246,7 +1246,7 @@ snapshots:
 
   '@vim3d/parser@0.8.0': {}
 
-  '@vim3d/threejs@0.24.0(three@0.187.0)':
+  '@vim3d/threejs@0.25.0(three@0.187.0)':
     dependencies:
       '@vim3d/core': 0.21.0
       three: 0.187.0

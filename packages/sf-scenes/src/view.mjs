@@ -11,6 +11,7 @@ import { build, context } from 'esbuild';
 import materials from '../materials/catalog.json' with { type: 'json' };
 import frontierTower from '../districts/frontier-tower.json' with { type: 'json' };
 import { cityDriveName, defaultDriveRadius, maxDriveRadius } from './city-drive-config.mjs';
+import { DRAWING_PRESET_NAMES } from './drawing/style.mjs';
 import { exploreScenes } from './explore/scenes.mjs';
 import { prepareSeismicView } from './seismic/view.mjs';
 import { parseClock } from './time-of-day.mjs';
@@ -18,13 +19,14 @@ import { clearNeonFrames, file } from './files.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string', default: '0' }, 'no-open': { type: 'boolean' }, game: { type: 'boolean' }, explore: { type: 'boolean' },
+  drawing: { type: 'boolean' }, preset: { type: 'string' }, cut: { type: 'string' }, view: { type: 'string' }, modelled: { type: 'boolean' },
   radius: { type: 'string' }, flat: { type: 'boolean' },
   traffic: { type: 'string' }, 'no-streetlights': { type: 'boolean' }, seed: { type: 'string' },
   time: { type: 'string' }, shots: { type: 'string' }, place: { type: 'string' }, fog: { type: 'boolean' }, neon: { type: 'boolean' },
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] | --neon] [--shots DIR] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] | --drawing [--preset NAME] [--cut METRES|off] [--view ID] [--modelled] | --neon] [--shots DIR] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
 const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
@@ -48,19 +50,39 @@ if (!Number.isFinite(radius) || radius < 150 || radius > maxDriveRadius) {
   throw new Error(`Expected --radius between 150 and ${maxDriveRadius} metres`);
 }
 
-if (values.game && values.explore) throw new Error('Choose --game or --explore');
+if ([values.game, values.explore, values.drawing].filter(Boolean).length > 1) {
+  throw new Error('Choose only one of --game, --explore, or --drawing');
+}
+if (!values.drawing && (values.preset !== undefined || values.cut !== undefined || values.view !== undefined || values.modelled)) {
+  throw new Error('--preset, --cut, --view and --modelled require --drawing');
+}
+if (values.preset !== undefined && !DRAWING_PRESET_NAMES.includes(values.preset)) {
+  throw new Error(`Unknown drawing preset "${values.preset}". Expected one of: ${DRAWING_PRESET_NAMES.join(', ')}`);
+}
+let drawingCut;
+if (values.cut !== undefined) {
+  if (values.cut === 'off' || values.cut === 'none') {
+    drawingCut = null;
+  } else {
+    const parsed = Number(values.cut);
+    if (!Number.isFinite(parsed)) throw new Error('Expected --cut as a number in metres or "off"');
+    drawingCut = parsed;
+  }
+}
 const neonCamera = name === 'frontier-tower' ? frontierTower.cameras.district
   : name.startsWith('frontier-tower-') ? frontierTower.cameras[`scene-${name.slice('frontier-tower-'.length)}`] : undefined;
-if (values.neon && (values.game || values.explore || !neonCamera)) {
-  throw new Error('--neon requires a baked Frontier Tower scene without --game or --explore');
+if (values.neon && (values.game || values.explore || values.drawing || !neonCamera)) {
+  throw new Error('--neon requires a baked Frontier Tower scene without --game, --explore or --drawing');
 }
-if (values.shots !== undefined && !values.explore && !values.neon) throw new Error('--shots requires --explore or --neon');
+if (values.shots !== undefined && !values.explore && !values.neon && !values.drawing) {
+  throw new Error('--shots requires --explore, --drawing or --neon');
+}
 if (values.place !== undefined && !values.explore) throw new Error('--place requires --explore');
 if (values.place !== undefined && !exploreScenes.some(({ id }) => id === values.place)) {
   throw new Error(`Unknown explore place: ${values.place}`);
 }
 const gameAssets = new Map();
-if (/^sf-permits-housing(?:$|-)/.test(name) && !values.game && !values.explore) {
+if (/^sf-permits-housing(?:$|-)/.test(name) && !values.game && !values.explore && !values.drawing) {
   const { outputFiles: [bundle] } = await build({
     entryPoints: [fileURLToPath(file('src/permits/viewer.mjs'))], bundle: true, format: 'esm', write: false,
   });
@@ -83,6 +105,22 @@ if (values.neon) {
     <canvas data-seconds="${seconds}" data-capture="${capture}" style="display:block;max-width:100vw;max-height:100vh"></canvas>
     <script type="module" src="/frontier-neon.js"></script>`]);
   gameAssets.set('/frontier-neon.js', ['text/javascript; charset=utf-8', bundle.contents]);
+}
+if (values.drawing) {
+  const drawing = await context({
+    entryPoints: [fileURLToPath(file('src/drawing/viewer.mjs'))], bundle: true, format: 'esm', external: ['node:*'], write: false,
+  });
+  await drawing.rebuild();
+  const drawingConfig = JSON.stringify({
+    sceneName: name,
+    ...(values.preset && { preset: values.preset }),
+    ...(drawingCut !== undefined && { cut: drawingCut }),
+    ...(values.view && { view: values.view }),
+    ...(values.modelled && { paper: false }),
+  });
+  gameAssets.set('/', ['text/html; charset=utf-8', () => readFile(file('src/drawing/drawing.html'))]);
+  gameAssets.set('/drawing.js', ['text/javascript; charset=utf-8', async () => (await drawing.rebuild()).outputFiles[0].contents]);
+  gameAssets.set('/drawing.json', ['application/json; charset=utf-8', drawingConfig]);
 }
 if (values.explore) {
   // Built again on every load, so a reload shows the latest code.
