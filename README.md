@@ -85,6 +85,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `street-tree-canopy` | Street tree species around Alamo Square and the Lower Haight, with SF Find neighborhood guides over real footprints and terrain |
 | `ferry-building`, `telegraph-hill` | Ferry Building and Coit Tower with live building footprints |
 | `embarcadero`, `market-street` | Embarcadero and Harry Bridges Plazas with palm trees, plus the Market Street corridor from the waterfront to Castro |
+| `bart-market-street` | Animated BART departure estimates from Civic Center down Market Street and through the Transbay Tube to West Oakland |
 | `frontier-tower` | An eight-second blue-hour drive up Sixth Street toward the proposed neon City of Awe sign on Frontier Tower |
 | `frontier-tower-helicopter`, `frontier-tower-street-hero`, `frontier-tower-rooftop-rise` | A helicopter orbit over Sixth and Market, a low street-level glide, and a rise above the tower roof |
 | `frontier-tower-drive-through` | An 18-second night drive up Sixth, across Market, and onto Taylor with a look back at Frontier Tower |
@@ -220,6 +221,37 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 | Pulsing violet cap / coral diamond / slate stub | Full dock (0 open docks), empty station (0 bikes), or offline/not-renting station. |
 | Emerald street ribbons | [DataSF MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd) (`surface_tr` green paint). |
 | Slate buildings and streets | DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Streets](https://data.sf.gov/d/3psu-pn9h) on [Terrarium](ATTRIBUTION.md) elevation. |
+
+### BART: Market Street and the Transbay Tube
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-transbay.jpg" alt="BART route across San Francisco Bay from Civic Center to West Oakland" width="280" /></a><br />
+      <sub>Transbay Overview</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-market-street.jpg" alt="BART trains and stations along Market Street" width="280" /></a><br />
+      <sub>Market Street</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/bart-tube.jpg" alt="Train estimates along the Transbay Tube alignment" width="280" /></a><br />
+      <sub>Transbay Tube</sub>
+    </td>
+  </tr>
+</table>
+
+```sh
+pnpm scene bart-market-street
+pnpm run view dist/bart-market-street.vim3d
+pnpm render dist/bart-market-street.vim3d --frames 0-1800:900 --out dist/bart-frames
+```
+
+Press **Space** in the Vim3D viewer to play. The train models carry BART line colors. Gold markers identify Civic Center, Powell, Montgomery, Embarcadero and West Oakland, and small mint markers sit at mapped entrances. The first four stations are shared with Muni Metro; the scene shows **BART trains only**. The turquoise rails and trains are raised and widened for readability; they trace BART's published horizontal alignment, not engineering depths or exact track separation.
+
+Each build downloads BART's public [GTFS schedule and shapes](https://www.bart.gov/schedules/developers/gtfs) and [GTFS-Realtime trip updates](https://api.bart.gov/gtfsrt/tripupdate.aspx), with no API key. Frame zero is the feed timestamp. During the next three minutes, trains move along their trip's published shape from predicted departure to predicted arrival. If a past departure has dropped out of the feed, the scene estimates it from the next predicted arrival and the scheduled travel time. These are interpolated estimates, **not GPS positions**. Rebuild to refresh; the viewer does not poll. Stale or unavailable trip updates leave tracks and stations visible, and `--offline` skips all network requests.
+
+The flat basemap uses generalized U.S. Census shoreline and bounded DataSF building footprints with compressed heights. The `Transbay`, `Market`, and `Tube` cameras can also be selected with `pnpm render ... --camera <name>`.
 
 ### Housing permits and the affordable housing pipeline
 
