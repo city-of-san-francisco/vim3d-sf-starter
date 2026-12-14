@@ -111,14 +111,15 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy.jpg" alt="Street tree canopy around Alamo Square and the Lower Haight" width="280" /></a><br />
       <sub>Neighborhood Overview</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/street-tree-canopy-close.jpg" alt="Close-up of low-poly tree crowns and terrain at Alamo Square" width="280" /></a><br />
       <sub>Canopy Close-Up</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -237,14 +238,15 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-hero.png" alt="Housing markers in the view from SoMa toward downtown" width="280" /></a><br />
       <sub>Toward Downtown</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/sf-permits-housing-waterfront.png" alt="Housing markers along the corridor toward Mission Bay" width="280" /></a><br />
       <sub>Mission Bay Corridor</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -278,14 +280,15 @@ Taller columns mean more distinct events at the same published intersection, not
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-aerial.jpg" alt="Aerial view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Aerial</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/corridor-health-street.jpg" alt="Low-angle view of Valencia Street with food inspection and business activity markers" width="280" /></a><br />
       <sub>Valencia Street Low Angle</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
@@ -318,24 +321,26 @@ The archive and the registrations are separate layers, not a matched list of bus
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-baseline.jpg" alt="Baseline tide at the Embarcadero and Ferry Building" width="280" /></a><br />
       <sub>Baseline (+0.95 m)</sub>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-storm-surge.jpg" alt="Storm-surge inundation along the Embarcadero" width="280" /></a><br />
       <sub>Storm Surge (+3.70 m)</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-extreme.jpg" alt="Embarcadero inundation under an extreme coastal surge" width="280" /></a><br />
       <sub>Extreme Surge (+4.60 m)</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+  <tr>
+    <td align="center" width="33%">
       <a href="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg"><img src="https://raw.githubusercontent.com/city-of-san-francisco/assets/main/renders/embarcadero-flood-ferry-plaza.jpg" alt="Storm-surge inundation around Ferry Building plaza and Market Street" width="280" /></a><br />
       <sub>Ferry Plaza at +3.70 m</sub>
     </td>
+    <td align="center" width="33%">&nbsp;</td>
+    <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
 
