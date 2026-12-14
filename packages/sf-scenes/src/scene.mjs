@@ -17,6 +17,7 @@ import { buildLandmarkScene, landmarkScenes } from './landmark-scenes.mjs';
 import { districtGraph, executeDistrict, executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
 import { housingVista } from './permits/vista.mjs';
+import { buildPropK, propKDates } from './prop-k.mjs';
 import { ps2Matte, ps2Sunset, ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { buildSeismicScene, seismicSceneName } from './seismic/scene.mjs';
@@ -34,6 +35,7 @@ const standaloneScenes = {
 export async function sceneEntries() {
   const entries = new Map([[neighborhoods, {}], [cityDriveName, {}], [exploreName, {}], [bayviewRisingTideName, {}],
     [embarcaderoFloodSimName, {}], [missionCreekFloodSimName, {}], [marinaFloodSimName, {}], [bartMarketName, {}], [seismicSceneName, {}],
+    ...Object.entries(propKDates).map(([name, propK]) => [name, { propK }]),
     ...Object.entries(standaloneScenes).map(([name, scene]) => [name, { standalone: true, ...scene }]),
     ...Object.keys(landmarkScenes).map(name => [name, { landmark: true }])]);
   for (const { name, config } of await districts([], { includeLive: true })) {
@@ -55,6 +57,7 @@ export async function buildScene(name, entry, options = {}) {
   if (name === marinaFloodSimName) return buildMarinaFloodSim(options);
   if (name === bartMarketName) return buildBartMarket(options);
   if (name === seismicSceneName) return buildSeismicScene(options);
+  if (entry.propK) return buildPropK(entry.propK, options);
   if (entry.standalone) {
     const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
     return options.style === 'ps2'
