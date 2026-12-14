@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { mapFrame } from '../src/map-graph.mjs';
 import { checkScene, buildScene, sceneEntries } from '../src/scene.mjs';
@@ -6,11 +7,23 @@ import { placeTerrainLayers } from '../src/terrain-preview.mjs';
 import { loadSeismicData } from '../src/seismic/data.mjs';
 import { buildLiquefactionMeshes, groupRetrofits } from '../src/seismic/layers.mjs';
 import { seismicSceneName } from '../src/seismic/scene.mjs';
+import { prepareSeismicView } from '../src/seismic/view.mjs';
 
 const origin = [-122.44, 37.80];
 const bbox = [-122.441, 37.799, -122.439, 37.801];
 const building = mblr => ({ properties: { mblr } });
 const story = (parcel_number, status) => ({ properties: { parcel_number, status } });
+
+test('the named viewer recipe uses a disposable scene without replacing saved builds', async t => {
+  const saved = `dist/${seismicSceneName}.vim3d`;
+  assert.equal(await prepareSeismicView(saved, () => assert.fail('Regenerated a saved build')), undefined);
+  const view = await prepareSeismicView(seismicSceneName, () => 'vim3d 2\n');
+  t.after(view.cleanup);
+  assert.notEqual(view.path, saved);
+  assert.equal(await readFile(view.path, 'utf8'), 'vim3d 2\n');
+  view.cleanup();
+  await assert.rejects(readFile(view.path, 'utf8'), { code: 'ENOENT' });
+});
 
 test('seismic sources request bounded geometry and only the needed DataSF fields', async () => {
   const requests = new Map();

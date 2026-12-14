@@ -186,10 +186,10 @@ See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to bu
 </table>
 
 ```sh
-pnpm run view dist/sf-seismic-liquefaction.vim3d
+pnpm run view sf-seismic-liquefaction
 ```
 
-The starter viewer fetches the Marina and Cow Hollow data when it opens. Amber terrain is a mapped CGS liquefaction zone. Teal buildings are marked work complete (Certificate of Final Completion issued), red are non-compliant, lavender are newly added, and pale yellow is an unrecognized or missing status. Gray buildings have no matching published record in the loaded area; gray does not mean safe or compliant. This is a planning map, not an earthquake simulation or a site-specific assessment.
+The named recipe fetches the Marina and Cow Hollow data when the viewer opens. To view an existing build or local edits instead, pass `dist/sf-seismic-liquefaction.vim3d`. Amber terrain is a mapped CGS liquefaction zone. Teal buildings are marked work complete (Certificate of Final Completion issued), red are non-compliant, lavender are newly added, and pale yellow is an unrecognized or missing status. Gray buildings have no matching published record in the loaded area; gray does not mean safe or compliant. This is a planning map, not an earthquake simulation or a site-specific assessment.
 
 Modified from California Geological Survey, Webservice of Official Map of Seismic Hazard Zones (2018).
 
