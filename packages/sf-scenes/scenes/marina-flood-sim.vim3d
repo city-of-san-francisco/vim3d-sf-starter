@@ -77,12 +77,13 @@ diffuse 0.02 0.11 0.24 0.96
 ambient 0.01 0.06 0.14 1
 roughness 0.55
 
-# Main animated rising bay & Marina Yacht Harbor surface north of the Marina seawall (z in [-498, -195]).
+# Main animated rising bay & Marina Yacht Harbor surface north of Marina Blvd (z in [-498, -155]),
+# covering all of West Harbor and East Harbor uniformly at baseline.
 # Cube height = 0.05 * 10 = 0.5 m -> top = ty + 0.5.
 add cube
 name water-surge
 position -878 0.45 -498
-scale 175.6 0.05 30.3
+scale 175.6 0.05 34.3
 diffuse 0.04 0.22 0.44 0.88
 ambient 0.02 0.14 0.28 1
 roughness 0.38
@@ -94,12 +95,12 @@ expr /obj/water-surge/diffg "chramp('/ch/depth-green', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffb "chramp('/ch/depth-blue', ch('/ch/surge-norm'))"
 expr /obj/water-surge/diffa "fit(ch('/ch/surge-norm'), 0, 1, 0.88, 0.58)"
 
-# Lagged inland seepage & overtopping sheet south of the Marina seawall (z in [-195, +608]),
+# Lagged inland seepage & overtopping sheet south of Marina Blvd (z in [-155, +608]),
 # flooding Marina Green, Palace of Fine Arts Lagoon, and the 1915 bay-fill flats via ch:lag.
 add cube
 name water-seepage
-position -878 0.45 -195
-scale 175.6 0.05 80.3
+position -878 0.45 -155
+scale 175.6 0.05 76.3
 diffuse 0.06 0.48 0.58 0.0
 ambient 0.04 0.34 0.42 1
 roughness 0.42
