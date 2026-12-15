@@ -693,7 +693,7 @@ expr /obj/hero/ty "2 + 8 * ch('/ch/ramp')"
 expr /obj/hero/tx "cos($T * $TAU)"
 ```
 
-The [channel expressions skill](.agents/skills/vim3d-channel-expressions/SKILL.md) covers the functions, the `/ch` channel context and its operators, audio and plugin channels, per-point expressions and the diagnostics. The [Vim3D 2.0 specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC-2.md) is the normative reference, and the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) documents the graph format the district recipes and compiled scenes are stored in.
+The [channel expressions skill](.agents/skills/vim3d-channel-expressions/SKILL.md) covers the functions, the `/ch` channel context and its operators, audio and plugin channels, per-point expressions and the diagnostics. The [Vim3D specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC.md) is the normative reference, and the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) documents the graph format the district recipes and compiled scenes are stored in.
 
 Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKILL.md) for a standalone demo: one tide channel raises the water, colours it by depth and triggers pump-station warning lights, while object refs keep two callout cameras on the waterline.
 
