@@ -5,7 +5,7 @@ description: Drive Vim3D Spec 2 parameters with channel expressions. Use for `ex
 
 # Vim3D channel expressions
 
-An expression is a formula that sets one number every frame: a position, an angle, a colour component, a channel input. The normative text is the [Vim3D 2.0 specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC-2.md): §1 for paths, §3 for the expression language, §4 for evaluation order, §5 and §7 for audio, plugin contexts and point attributes. When this skill and the spec disagree, the spec wins.
+An expression is a formula that sets one number every frame: a position, an angle, a colour component, a channel input. The normative text is the [Vim3D specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC.md): §1 for paths, §3 for the expression language, §4 for evaluation order, §5 and §7 for audio, plugin contexts and point attributes. When this skill and the spec disagree, the spec wins.
 
 Use [Vim3D Scenes](../vim3d-scenes/SKILL.md) for general scene syntax and [SF Scenes](../sf-scenes/SKILL.md) for this repository's recipes. District graphs here are stored and run as [FBP](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) graphs; see [Expressions and FBP](#expressions-and-fbp) for how the two meet.
 
