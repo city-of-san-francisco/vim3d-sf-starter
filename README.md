@@ -51,6 +51,14 @@ Build San Francisco scenes with [Vim3D](https://github.com/pyramation/vim3d) and
   </tr>
 </table>
 
+## Scene units and axes
+
+**1 scene unit = 1 meter, not 1 inch.** Footprint dimensions, building heights, and camera positions use meters. In [drawing mode](#section-cut-architectural-drawing-mode), `--cut 12` sets a horizontal section plane at scene `Y = 12` meters.
+
+Scenes are right-handed and Y-up: **+X is east, +Y is up, and −Z is north** (+Z is south). For mapped scenes, each district's config sets a WGS84 `origin` as `[longitude, latitude]` in degrees (see [Alamo Square](packages/sf-scenes/districts/alamo-square.json)). The [local projection](packages/sf-scenes/src/geometry.mjs) projects WGS84 coordinates onto the tangent plane at that origin and maps `[east, north]` to scene `[X, Z] = [east, −north]` in meters. The [district terrain loader](packages/sf-scenes/src/dem.mjs) uses the Terrarium elevation sampled at the origin as its vertical reference, so `Y = 0` is not necessarily sea level.
+
+DataSF [building footprint heights](packages/sf-scenes/src/sources.mjs) (`hgt_median_m`) are already in meters. Inputs in feet, such as [zoning height limits](packages/sf-zoning/src/index.mjs), are multiplied by `0.3048`; [coastal flood presets](packages/sf-scenes/src/flood/scenarios.mjs) multiply inches by `0.0254` before placing water in the scene.
+
 ## Getting started
 
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
