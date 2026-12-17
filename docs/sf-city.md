@@ -1,4 +1,4 @@
-# Build a live San Francisco scene
+# San Francisco 3D Examples: Build a live scene
 
 Start with terrain and building massing for one view, then add parks, street
 trees, and analysis neighborhoods as separate layers. The same local geometry
@@ -24,7 +24,7 @@ export SF_OUT="$(mktemp -d)"
 
 Run this from `packages/cli`. It fetches one Civic Center / Market Street
 view, uses one terrain grid for the ground and building bases, and writes a
-disposable local Vim3D file. The small building budget and simple-ring filter
+disposable local `.vim3d` file. The small building budget and simple-ring filter
 make this a massing preview, not a complete building survey.
 
 ~~~sh
@@ -193,7 +193,7 @@ the rings to `geo:extrude` as independent solids.
   its declared bbox is loaded once; for moving terrain the host must request a
   new bounded grid and update or replace the rendered terrain.
 - **Wire a reusable graph, not a downloader in frame evaluation.**
-  [Vim3D geometry nodes](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md#geometry-nodes) and the
+  [geometry nodes](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md#geometry-nodes) and the
   [FBP storage graph](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md#2-storing-the-graph) preserve typed ports and
   connections. Connect `geo:heightfield.heightfield` to `geo:height-sample`
   or `geo:drape`, and a height sample to `geo:extrude.base`. Keep data readers,
@@ -203,7 +203,7 @@ the rings to `geo:extrude` as independent solids.
 ### Stream vector tiles in the CLI or your own viewer
 
 For the CLI, register a host builder type (here `geo:sf-buildings`, not a
-built-in). Wire a bounded descriptor to it in a Vim3D scene:
+built-in). Wire a bounded descriptor to it in a `.vim3d` scene:
 
 ~~~vim3d
 node /geo/buildings-data source:tiles
@@ -246,7 +246,7 @@ enforces the same bbox and budgets.
 ## Render the chosen view in Cycles
 
 Keep the camera, terrain, building base heights and world time from the chosen
-view. Bake its bounded geometry to a local Vim3D scene (as in the quickstart):
+view. Bake its bounded geometry to a local `.vim3d` scene (as in the quickstart):
 `geo:heightfield` for the grid, `geo:extrude` or `geo:mesh` for buildings,
 and ordinary geo objects for the other layers. `vim3d-blender` does not run
 the interactive tile host, fetch a `geo:terrarium` binding, or see attached
@@ -271,14 +271,14 @@ Keep the generated scene and fetched data out of git.
 
 ## Ready-to-paste agent brief
 
-> Use the [Vim3D city GIS skill](https://github.com/vim3d/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md)
-> and [San Francisco guide](https://github.com/san-francisco-data/vim3d-sf-starter/blob/main/docs/sf-city.md)
+> Use the [city GIS skill](https://github.com/vim3d/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md)
+> and [San Francisco 3D Examples walkthrough](https://github.com/san-francisco-data/sf-3d/blob/main/docs/sf-city.md)
 > to build me a small interactive 3D San Francisco app. Start at Civic Center
 > and fetch only the current view: AWS Terrarium elevation and DataSF building
 > footprints, street trees, parks, and analysis neighborhoods. Use one local
 > metre frame, drape markers and boundaries where terrain is available, and
 > label estimated building heights and incomplete coverage. Make the readers,
-> geometry conversions, and Vim3D/FBP nodes reusable; cancel stale requests and
+> geometry conversions, and scene nodes reusable; cancel stale requests and
 > don't commit downloaded data. Give me an interactive Three.js preview and
 > a Blender Cycles still of the same camera view, with the commands to
 > reproduce both, source credits, and a note on what you verified.

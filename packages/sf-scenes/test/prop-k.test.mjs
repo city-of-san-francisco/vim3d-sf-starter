@@ -24,7 +24,7 @@ const collection = (...features) => Response.json({ type: 'FeatureCollection', f
 const fixtureFetch = async (request, options) => {
   const url = new URL(request);
   if (url.hostname === 'nominatim.openstreetmap.org') {
-    assert.equal(options.headers['user-agent'], 'vim3d-sf-starter (https://github.com/san-francisco-data/vim3d-sf-starter)');
+    assert.equal(options.headers['user-agent'], 'sf-3d (https://github.com/san-francisco-data/sf-3d)');
     return Response.json([
       { osm_type: 'relation', osm_id: 8524888, geojson: polygon(-122.397, 37.789) },
       { osm_type: 'way', osm_id: 28842443, geojson: polygon(-122.402, 37.785) },

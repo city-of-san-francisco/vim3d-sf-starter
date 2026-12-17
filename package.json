@@ -1,5 +1,5 @@
 {
-  "name": "vim3d-sf-starter",
+  "name": "sf-3d",
   "version": "0.1.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
@@ -7,7 +7,7 @@
   "engines": { "node": ">=22" },
   "repository": {
     "type": "git",
-    "url": "https://github.com/san-francisco-data/vim3d-sf-starter"
+    "url": "https://github.com/san-francisco-data/sf-3d"
   },
   "scripts": {
     "build": "pnpm -r build",
