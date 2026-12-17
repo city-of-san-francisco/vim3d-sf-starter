@@ -61,6 +61,10 @@ DataSF [building footprint heights](packages/sf-scenes/src/sources.mjs) (`hgt_me
 
 ## Getting started
 
+Follow [Build a live San Francisco scene](docs/sf-city.md) for a walkthrough of
+loading terrain and city data, previewing it in Three.js, and rendering it in
+Blender.
+
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
 
 ```sh
