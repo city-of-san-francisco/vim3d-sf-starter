@@ -2,7 +2,7 @@
   <a href="https://github.com/san-francisco-data/license"><img height="20" src="https://img.shields.io/badge/license-SF-blue.svg" alt="The San Francisco License" /></a>
 </p>
 
-# San Francisco 3D Examples
+# 3D San Francisco
 
 Our goal is to give you one place to find the open data, APIs, and starter kits you need to build things for San Francisco. This repository is the 3D part of that effort: open-source city scenes, reusable DataSF loaders, and procedural models. The same data can power other projects, and future examples could include databases and servers.
 
