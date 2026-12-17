@@ -1,4 +1,4 @@
-# San Francisco 3D Examples: Build a live scene
+# 3D San Francisco: Build a live scene
 
 Start with terrain and building massing for one view, then add parks, street
 trees, and analysis neighborhoods as separate layers. The same local geometry
@@ -272,7 +272,7 @@ Keep the generated scene and fetched data out of git.
 ## Ready-to-paste agent brief
 
 > Use the [city GIS skill](https://github.com/vim3d/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md)
-> and [San Francisco 3D Examples walkthrough](https://github.com/san-francisco-data/sf-3d/blob/main/docs/sf-city.md)
+> and the [3D San Francisco walkthrough](https://github.com/san-francisco-data/sf-3d/blob/main/docs/sf-city.md)
 > to build me a small interactive 3D San Francisco app. Start at Civic Center
 > and fetch only the current view: AWS Terrarium elevation and DataSF building
 > footprints, street trees, parks, and analysis neighborhoods. Use one local

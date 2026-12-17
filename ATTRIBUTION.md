@@ -1,4 +1,4 @@
-# San Francisco 3D Examples: Attribution
+# 3D San Francisco: Attribution
 
 - **Prop K park shadows:** live [DataSF Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6) (PDDL 1.0); live [Salesforce Park](https://www.openstreetmap.org/relation/8524888) and [Yerba Buena Gardens](https://www.openstreetmap.org/way/28842443) boundaries via Nominatim, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). No source geometries are committed.
 
