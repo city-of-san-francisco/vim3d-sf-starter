@@ -1,10 +1,10 @@
 {
   "skills": {
     "vim3d-city-gis": {
-      "commit": "341fa97bca7bde24c224d956e91066d6ef82da04",
-      "computedHash": "b629fca200a58b4ef349fcde5fc0dbb7ddbae459728474283b69646d92230d3b",
+      "commit": "3b4003a0aba1737d9510516378b071006f6059f6",
+      "computedHash": "f1b89737677dd3d572983648e192aa4943aacd43315ce78985a348befef93f45",
       "skillPath": ".agents/skills/vim3d-city-gis/SKILL.md",
-      "source": "pyramation/vim3d",
+      "source": "vim3d/vim3d",
       "sourceType": "github"
     },
     "vim3d-public-data": {
