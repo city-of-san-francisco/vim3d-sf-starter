@@ -21,7 +21,7 @@ test('PS2 Alamo Square variants share the scene and have distinct cameras', asyn
     }
     assert.equal(frame.world.sky, false);
     assert.ok(frame.world.haze.density > 0);
-    assert.doesNotMatch(text, /source:tiles/);
+    assert.doesNotMatch(text, /geo:tileSource/);
     assert.ok(paths.every(path => !/^\/obj\/(nina|lea|jogger|corgi|blanket|cups)--/.test(path)));
     const mats = paths.filter(path => /^\/obj\/mat-\d+--check-0$/.test(path));
     assert.ok(mats.length >= 3);
@@ -58,7 +58,7 @@ test('the PS2 scene loads bounded DataSF footprints before serializing real extr
   const footprint = JSON.parse(text.match(/add \/geo\/lady-1--walls geo:extrude\nset footprint (.+)/)[1]);
   assert.equal(footprint.length, 5);
   assert.match(text, /# Data source:.*DataSF/);
-  assert.doesNotMatch(text, /source:tiles/);
+  assert.doesNotMatch(text, /geo:tileSource/);
 });
 
 test('PS2 facade details and stoop stay in front of a projecting footprint', () => {

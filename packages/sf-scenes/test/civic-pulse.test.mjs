@@ -69,9 +69,9 @@ test('civic-pulse builds terrain, real-footprint extrudes and two distinguishabl
   assert.ok(extrude('pipeline--second', 44) < roof);
   assert.match(text, /https:\/\/data.sf.gov\/d\/6jgi-cpb4/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/vw6y-z8j6/);
-  assert.doesNotMatch(text, /pipeline--(?:invalid|unlocated)|source:tiles|world haze/);
+  assert.doesNotMatch(text, /pipeline--(?:invalid|unlocated)|geo:tileSource|world haze/);
 
   const unexpectedFetch = () => assert.fail('Offline scene must not fetch data');
   const offline = await buildScene(name, entry, { offline: true, fetchPage: unexpectedFetch, fetchTile: unexpectedFetch });
-  assert.doesNotMatch(offline, /pipeline--|311--|source:tiles/);
+  assert.doesNotMatch(offline, /pipeline--|311--|geo:tileSource/);
 });

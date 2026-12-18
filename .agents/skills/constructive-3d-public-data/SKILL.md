@@ -60,5 +60,23 @@ than URLs that only work via redirects or a provider's download UI.
   same-origin adapter, only proxy permitted sources and enforce the same
   bbox, range and budget limits there.
 
+## Reference a reader in a scene
+
+Use `add /ctx/name [ctx:][ns::]name[::ver]` with camelCase operator names.
+For example, a `tileSource` publishes its reader configuration on the
+`source` output. The scene does not fetch data: the host supplies the
+reader and consumes that output with a tile-aware builder.
+
+```constructive-3d
+add /geo/buildingsData geo:c3d::tileSource::1
+set config {"kind":"socrata","url":"https://example.com/resource/demo.geojson","bounds":[-75.1,40,-75,40.1],"origin":{"lat":40,"lon":-75,"elevation":0},"minZoom":12,"maxZoom":17,"idField":"id","geomField":"shape"}
+```
+
+Replace the illustrative URL and configuration with the cataloged values.
+If the scene uses operators from a host-provided package, declare it with
+`use @constructive-3d/<pkg>`. To bind a qualified operator to a scene-local
+short name, use `use ns::name as alias`. These declarations resolve operators,
+not dataset URLs.
+
 To project and render city layers, use the
 [`constructive-3d-city-gis` skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-city-gis/SKILL.md).

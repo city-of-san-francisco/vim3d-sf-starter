@@ -74,7 +74,7 @@ export function offsetRing(ring, distance) {
  * degrees from +u, and `+` turns towards the street.
  */
 export function turtlePlan(axiom, [u, v], heading = 0, rules = []) {
-  const { footprint } = evaluateGeoNode('geo:lsystem', { axiom, rules, generations: rules.length ? 1 : 0, seed: 0 });
+  const { footprint } = evaluateGeoNode('lsystem', { axiom, rules, generations: rules.length ? 1 : 0, seed: 0 });
   const cos = Math.cos(heading * Math.PI / 180), sin = Math.sin(heading * Math.PI / 180);
   return footprint.map(([x, z]) => [u + x * cos + z * sin, v + x * sin - z * cos]);
 }

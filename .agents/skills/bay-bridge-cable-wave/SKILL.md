@@ -1,6 +1,6 @@
 ---
 name: bay-bridge-cable-wave
-description: Run, render, or verify the standalone Bay Bridge Cable-Light Wave demo and its Spec 2 channel expressions and object refs.
+description: Run, render, or verify the standalone Bay Bridge Cable-Light Wave demo and its channel expressions and object refs.
 ---
 
 # Bay Bridge Cable-Light Wave
@@ -21,7 +21,7 @@ pnpm render dist/bay-bridge-cable-wave.c3d --fps 30 --frames 0-140:70 --out dist
 
 The [demo scene](../../../packages/sf-scenes/scenes/bay-bridge-cable-wave.c3d) uses no geodata or external assets. `/ch/Cable-Pulse/value` peaks every 192 frames (6.4 seconds at 30 fps). Each `Pulse-i/ty` samples it at `$F - 2 * i` with `chf()`; three `ref` bindings copy that control value into the corresponding hanger's emissive RGB with a faint idle level. The analytic oscillator supports negative sample frames without requiring playback history.
 
-Run the focused Spec 2 evaluation test, or the full workspace checks:
+Run the focused evaluation test, or the full workspace checks:
 
 ```sh
 pnpm --filter @sf-starter/scenes exec node --test test/bay-bridge-cable-wave.test.mjs

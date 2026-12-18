@@ -8,7 +8,7 @@ import { ringArea, surfaceMesh } from './meshes.mjs';
 import { rod } from './plaza.mjs';
 import { parkTopM, terrainParkTopM } from './surface.mjs';
 
-const projectionMap = createContextRegistry().get('geo').nodeTypes.find(node => node.type === 'geo:projection-map');
+const projectionMap = createContextRegistry().get('geo').nodeTypes.find(node => node.name === 'projectionMap');
 
 export const cityTerrainExtent = {
   bbox: [-122.517, 37.707, -122.355, 37.835],
@@ -37,7 +37,7 @@ function projectRibbon(mesh, drawing, ground) {
     ...mesh,
     name: i ? `${mesh.name}--strip-${i + 1}` : mesh.name,
     geometry: {
-      primitive: 'projection-map', spacing, offset: surfaceOffset(mesh.name),
+      primitive: 'projectionMap', spacing, offset: surfaceOffset(mesh.name),
       drawing: { kind: 'ribbon', sections: drawing.sections.map(([a, b]) => [
         at(a, b, i / strips), at(a, b, (i + 1) / strips),
       ]) },

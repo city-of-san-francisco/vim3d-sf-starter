@@ -57,7 +57,7 @@ export function buildingOutlineProps({ axiom, rules = {}, iterations = 0, angleD
 }
 
 export function evaluateBuildingOutline(props) {
-  return evaluateGeometry('geo:lsystem', {}, props);
+  return evaluateGeometry('lsystem', {}, props);
 }
 
 export function buildingOutline(plan) {

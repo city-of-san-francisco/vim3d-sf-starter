@@ -41,6 +41,7 @@ export function driveRoute(name) {
 export function carRigSource({ includeBody = true } = {}) {
   const meshes = includeBody ? new CarAsset(PLAYER_CAR).model.meshes : [];
   return [
+    'use @constructive-3d/core',
     serializeObjects(meshes, {}, { root: 'car-rig' }),
     ...CAR_CAMERAS.flatMap(({ id, position, target, up, fovy }) => [
       'add camera', `name car-${id}`, `parent /obj/car-${id} /obj/car-rig`,

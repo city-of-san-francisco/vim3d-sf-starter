@@ -189,25 +189,26 @@ the rings to `geo:extrude` as independent solids.
   also needs the origin sample and interpolation neighbors; cap tiles and
   coarsen or narrow requests instead of raising the budget. If you use the
   [`geo:terrarium` scene binding](https://github.com/constructive-io/constructive-3d/blob/main/packages/tiles/README.md#bind-elevation-in-a-scene),
-  its declared bbox is loaded once; for moving terrain the host must request a
+  declare `use @constructive-3d/tiles`. The declared bbox is loaded once; for moving terrain the host must request a
   new bounded grid and update or replace the rendered terrain.
 - **Wire a reusable graph, not a downloader in frame evaluation.**
   [geometry nodes](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#geometry-nodes) and the
   [FBP storage graph](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#2-storing-the-graph) preserve typed ports and
-  connections. Connect `geo:heightfield.heightfield` to `geo:height-sample`
+  connections. Connect `geo:heightfield.heightfield` to `geo:heightSample`
   or `geo:drape`, and a height sample to `geo:extrude.base`. Keep data readers,
   schema mappings and view/cancellation policy in the host. Share the projected
   footprint/mesh conversion separately from the preview renderer.
 
 ### Stream vector tiles in the CLI or your own viewer
 
-For the CLI, register a host builder type (here `geo:sf-buildings`, not a
+For the CLI, register a host builder type (here `sf::buildings`, not a
 built-in). Wire a bounded descriptor to it in a `.c3d` scene:
 
 ~~~c3d
-add /geo/buildings-data source:tiles
+use @constructive-3d/core
+add /geo/buildings-data geo:tileSource
 set config {"kind":"socrata","url":"https://data.sf.gov/resource/ynuv-fyni.geojson","geomField":"shape","idField":"sf16_bldgid","properties":["hgt_median_m"],"bounds":[-122.53,37.70,-122.35,37.84],"origin":{"lat":37.7745,"lon":-122.4195,"elevation":0},"minZoom":13,"maxZoom":17,"pageSize":200,"maxFeatures":400}
-add /geo/buildings geo:sf-buildings
+add /geo/buildings sf::buildings
 connect /geo/buildings-data/source /geo/buildings/source
 ~~~
 
@@ -215,7 +216,7 @@ Run `node dist/cli.js view path/to/live.c3d --builders path/to/builders.mjs`
 from `packages/cli`. The
 [builder module](https://github.com/constructive-io/constructive-3d/blob/main/packages/cli/README.md#streamed-geometry-in-the-threejs-viewer)
 must be a self-contained ES module for both Node and the browser. Default-export
-an array of registrations like `{ type: 'geo:sf-buildings', build }`.
+an array of registrations like `{ type: 'sf::buildings', build }`.
 `build({ features }, { origin, props })` maps a tile's features to a fresh
 Three.js object or a promise for one. Use the same footprint projection as in
 the quickstart and `createExtrudeGeometry(footprint, height, base)` from
@@ -257,9 +258,9 @@ From `packages/cli`, render a small frame, verify framing, shadows and terrain
 contact, and only then increase size and samples:
 
 ~~~sh
-pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/preview.png" \
+pnpm --package=@constructive-3d/blender@0.11.0 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/preview.png" \
   --frame 0 --width 640 --height 360 --samples 16
-pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/final.png" \
+pnpm --package=@constructive-3d/blender@0.11.0 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/final.png" \
   --frame 0 --width 1600 --height 900 --samples 128
 ~~~
 

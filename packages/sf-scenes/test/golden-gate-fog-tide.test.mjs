@@ -17,7 +17,7 @@ function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-7, `Expected ${actual} to be near ${expected}`);
 }
 
-test('the Golden Gate weather clock drives the bay through Spec 2 and stored FBP graphs', async () => {
+test('the Golden Gate weather clock drives the bay through scene operators and stored FBP graphs', async () => {
   const text = assembleScene(await readFile(new URL(path, import.meta.url), 'utf8'));
   const authored = unwrap(compileScene({ path, text }, { frameCount: 361 }));
   const stored = unwrap(fromStorageGraph(toStorageGraph(authored)));

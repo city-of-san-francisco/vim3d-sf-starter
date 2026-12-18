@@ -2,6 +2,7 @@
 # Driven by Constructive3D channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat).
 # Elevations are in metres above Mean Sea Level (MSL) on Terrarium DEM terrain.
 # NOAA Station 9414290 MHHW = +0.95 m MSL; illustrative scenario sweep, not a live forecast.
+use @constructive-3d/core
 world origin 37.794479718 -122.394747579 0
 world timezone America/Los_Angeles
 world datetime 2026-08-18T16:45:00-07:00

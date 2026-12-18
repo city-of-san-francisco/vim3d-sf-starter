@@ -316,7 +316,7 @@ function stackMassing(ring, frame, base, heights) {
     return frame.point(u, v - 0.03);
   });
   const props = { footprint, base, storeys: heights.map(height => ({ height })) };
-  evaluateGeoNode('geo:stack', props);
+  evaluateGeoNode('stack', props);
   return { primitive: 'stack', ...props };
 }
 

@@ -97,7 +97,7 @@ test('SoMa pulse renders deduplicated, animated layers on real-footprint geometr
   assert.ok(policeBase < fireBase);
   assert.match(text, /https:\/\/data.sf.gov\/d\/nuek-vuh3/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/wg3w-h783/);
-  assert.doesNotMatch(text, /ems--2|pd--2|call-1|report-1|source:tiles/);
+  assert.doesNotMatch(text, /ems--2|pd--2|call-1|report-1|geo:tileSource/);
   const compiled = compileScene({ path: `${name}.c3d`, text }).value;
   const emissionAt = (frame, path) => evaluateFrame(compiled, frame).value.objects
     .find(object => object.path === path).material.emission;
@@ -107,5 +107,5 @@ test('SoMa pulse renders deduplicated, animated layers on real-footprint geometr
 
   const unexpectedFetch = () => assert.fail('Offline scene must not fetch data');
   const offline = await buildScene(name, entry, { offline: true, fetchPage: unexpectedFetch, fetchTile: unexpectedFetch });
-  assert.doesNotMatch(offline, /ems--|pd--|source:tiles/);
+  assert.doesNotMatch(offline, /ems--|pd--|geo:tileSource/);
 });

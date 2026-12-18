@@ -38,7 +38,7 @@ export function offsetCurve(curve, distance = 0, miterLimit = 4) {
     if (runs[0].length > 1) return curve;
     throw new Error('Not enough noncoincident XZ vertices for the curve');
   }
-  const evaluate = source => evaluateGeometry('geo:offset', { curve: source, distance }, { miterLimit }).curve;
+  const evaluate = source => evaluateGeometry('offset', { curve: source, distance }, { miterLimit }).curve;
   if (runs.length === input.length && (!sameXZ(input[0], input.at(-1)) || input[0][1] === input.at(-1)[1])) {
     return evaluate(curve);
   }

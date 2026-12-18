@@ -1,5 +1,6 @@
 # San Francisco Data | Bayview rising-tide controller
 # Schematic station models and elevations, not a flood forecast.
+use @constructive-3d/core
 world origin 37.74605 -122.3896 0
 world timezone America/Los_Angeles
 world datetime 2026-08-18T19:46:00-07:00

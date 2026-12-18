@@ -15,7 +15,7 @@ export function projectDrawing({ drawing, plane, heightfield, target }, {
   }
   let result;
   try {
-    result = evaluateGeometry('geo:projection-map', { drawing, target, heightfield: nativeHeightGrid(heightfield) },
+    result = evaluateGeometry('projectionMap', { drawing, target, heightfield: nativeHeightGrid(heightfield) },
       { plane, spacing: spacing === Infinity ? Number.MAX_VALUE : spacing, offset });
   } catch (error) {
     if (error.diagnostic?.code === 'missing-height') return null;

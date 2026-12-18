@@ -19,7 +19,7 @@ const rounded = vertices => vertices.map(point => point.map(value => Number(valu
 test('signed offsets keep heights, use miters or bevels, and preserve closed curves', () => {
   const bend = { ...curve, vertices: [[0, 2, 0], [4, 8, 0], [4, 3, 4]] };
   const result = offsetCurve(bend, 1);
-  assert.deepEqual(result, evaluateGeometry('geo:offset', { curve: bend, distance: 1 }).curve);
+  assert.deepEqual(result, evaluateGeometry('offset', { curve: bend, distance: 1 }).curve);
   assert.deepEqual({ ...result, vertices: rounded(result.vertices) }, { ...bend, vertices: [[0, 2, -1], [5, 8, -1], [5, 3, 4]] });
   assert.deepEqual(rounded(offsetCurve(bend, -1).vertices), [[0, 2, 1], [3, 8, 1], [3, 3, 4]]);
   assert.deepEqual(offsetCurve(bend, 1, 1).vertices, [[0, 2, -1], [4, 8, -1], [5, 8, 0], [5, 3, 4]]);
@@ -173,7 +173,7 @@ test('polygon collision tests honor concave notches and courtyard holes', () => 
   assert.equal(check([box(13, 4, 15, 5)]), false);
 });
 
-const copyToPoints = (inputs, props) => evaluateGeometry('geo:copy', inputs, props).geometry;
+const copyToPoints = (inputs, props) => evaluateGeometry('copy', inputs, props).geometry;
 
 test('fixed-geometry copy accepts native point shapes and emits XYZ-degree transform descriptors', () => {
   const geometry = { primitive: 'box', args: [1, 2, 3] };
