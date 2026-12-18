@@ -27,29 +27,29 @@ See [Attribution](ATTRIBUTION.md) for more sources and their terms.
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
+      <a href="#downtown-skyline-and-bay-bridge"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
       <sub>Downtown Skyline</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
+      <a href="#downtown-skyline-and-bay-bridge"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
       <sub>Bay Bridge Sunset</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
+      <a href="#ferry-building-and-coit-tower"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
       <sub>Ferry Building</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
+      <a href="#grace-cathedral"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
       <sub>Grace Cathedral</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
+      <a href="#ferry-building-and-coit-tower"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
       <sub>Coit Tower</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
+      <a href="#golden-gate-park"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
       <sub>Golden Gate Park</sub>
     </td>
   </tr>
@@ -143,6 +143,22 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
 | `vehicle-lineup-delorean-front`, `vehicle-lineup-delorean-side`, `vehicle-lineup-delorean-rear` | DMC-12 design views with stainless-steel tones, gullwing door seams, turbine wheels, and rear louvers |
 
+### Downtown Skyline and Bay Bridge
+
+Run `pnpm scene bay-bridge-sunset` to frame the Bay Bridge and downtown skyline at sunset. The [scene recipe](packages/sf-scenes/districts/bay-bridge-sunset.fbp.json) combines a procedural bridge and landmark models with [DataSF Building Footprints](https://data.sf.gov/d/ynuv-fyni).
+
+### Ferry Building and Coit Tower
+
+Run `pnpm scene ferry-building` for the [Ferry Building on the Embarcadero](packages/sf-scenes/districts/ferry-building.fbp.json) or `pnpm scene telegraph-hill` for [Coit Tower on Telegraph Hill](packages/sf-scenes/districts/telegraph-hill.fbp.json). Both scenes use [DataSF Building Footprints](https://data.sf.gov/d/ynuv-fyni) around their landmark models.
+
+### Grace Cathedral
+
+Run `pnpm scene nob-hill-grace-cathedral` to see the cathedral and its rose window alongside Huntington Park and the Fairmont. The scene uses [DataSF Building Footprints](https://data.sf.gov/d/ynuv-fyni) and [Street Centerlines](https://data.sf.gov/d/3psu-pn9h).
+
+### Golden Gate Park
+
+Run `pnpm scene golden-gate-park` for an aerial view of the park. The [scene recipe](packages/sf-scenes/districts/golden-gate-park.fbp.json) uses DataSF [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6), [Urban Tree Canopy](https://data.sf.gov/d/ni2e-vpbg), [Water Bodies](https://data.sf.gov/d/xgse-mjer), [Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), and [Street Centerlines](https://data.sf.gov/d/3psu-pn9h).
+
 ### Street tree canopy: Alamo Square and the Lower Haight
 
 <table>
@@ -200,7 +216,7 @@ Gold lines and labels mark approximate neighborhood boundaries from the [SF Find
   </tr>
 </table>
 
-See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to build, view, and interpret the DataSF zoning layers.
+The scene uses DataSF [Zoning Districts](https://data.sf.gov/d/3i4a-hu95) and [Height and Bulk Districts](https://data.sf.gov/d/h9wh-cg3m). See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to build, view, and interpret the layers.
 
 ### Seismic liquefaction and soft-story retrofits
 
@@ -407,8 +423,10 @@ pnpm render dist/corridor-health.c3d --frames 0-0 --out dist/corridor-health-aer
 pnpm render dist/corridor-health-corridor.c3d --frames 0-0 --out dist/corridor-health-street
 ```
 
-The scene spans roughly 16th to 24th Street in the Mission. Each build queries the
-geocoded records with Valencia Street addresses in the district's WGS84 bounds
+The scene spans roughly 16th to 24th Street in the Mission. Each build queries
+[Health Inspection Scores (2016–2019)](https://data.sf.gov/d/pyih-qa8i) and
+[Registered Business Locations](https://data.sf.gov/d/g8m3-pdis) for geocoded
+records with Valencia Street addresses in the district's WGS84 bounds
 (`-122.4234, 37.7524, -122.4192, 37.7656`) and bakes them over DataSF
 footprints, active street centerlines and Terrarium elevation. The two feeds
 are capped at 2,000 inspection rows and 2,500 business locations.
@@ -453,7 +471,7 @@ The archive and the registrations are separate layers, not a matched list of bus
   </tr>
 </table>
 
-See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-sim/SKILL.md) for the modeled water levels and how to play the timeline.
+The scene uses DataSF [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), and [Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq) on [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/). Its baseline water level is referenced to the [NOAA San Francisco tidal datums](https://tidesandcurrents.noaa.gov/datums.html?id=9414290). See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-sim/SKILL.md) for the modeled water levels and how to play the timeline.
 
 ### Mission Creek and Marina flood and sea-level rise simulations
 
