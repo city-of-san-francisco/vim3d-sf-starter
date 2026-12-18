@@ -27,29 +27,29 @@ See [Attribution](ATTRIBUTION.md) for more sources and their terms.
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
+      <a href="#downtown-skyline-and-bay-bridge"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown San Francisco skyline at sunset" width="280" /></a><br />
       <sub>Downtown Skyline</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
+      <a href="#downtown-skyline-and-bay-bridge"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown San Francisco" width="280" /></a><br />
       <sub>Bay Bridge Sunset</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
+      <a href="#ferry-building-and-coit-tower"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="280" /></a><br />
       <sub>Ferry Building</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
+      <a href="#grace-cathedral"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg" alt="Grace Cathedral on Nob Hill" width="280" /></a><br />
       <sub>Grace Cathedral</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
+      <a href="#ferry-building-and-coit-tower"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="280" /></a><br />
       <sub>Coit Tower</sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
+      <a href="#golden-gate-park"><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg" alt="Golden Gate Park aerial view" width="280" /></a><br />
       <sub>Golden Gate Park</sub>
     </td>
   </tr>
@@ -143,6 +143,73 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `vehicle-lineup-waymo-front`, `vehicle-lineup-waymo-side`, `vehicle-lineup-waymo-rear`, `vehicle-lineup-waymo-top` | I-Pace design views with the cream paint, geometric W decals, and roof lidar |
 | `vehicle-lineup-delorean-front`, `vehicle-lineup-delorean-side`, `vehicle-lineup-delorean-rear` | DMC-12 design views with stainless-steel tones, gullwing door seams, turbine wheels, and rear louvers |
 
+### Downtown Skyline and Bay Bridge
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-skyline-sunset.jpg" alt="Downtown skyline at sunset" width="420" /></td>
+    <td><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/bay-bridge-sunset.jpg" alt="Bay Bridge sunset view toward downtown" width="420" /></td>
+  </tr>
+</table>
+
+**Source:** [Scene graph](packages/sf-scenes/districts/bay-bridge-sunset.fbp.json)
+
+**Data:** [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
+```sh
+pnpm scene bay-bridge-sunset
+pnpm run view dist/bay-bridge-sunset.c3d
+```
+
+The sunset view combines a procedural bridge and landmark models with mapped footprints.
+
+### Ferry Building and Coit Tower
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/ferry-building.jpg" alt="Ferry Building and Embarcadero" width="420" /></td>
+    <td><img src="https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/coit-tower.jpg" alt="Coit Tower on Telegraph Hill" width="420" /></td>
+  </tr>
+</table>
+
+**Source:** [Ferry Building scene graph](packages/sf-scenes/districts/ferry-building.fbp.json) and [Coit Tower scene graph](packages/sf-scenes/districts/telegraph-hill.fbp.json)
+
+**Data:** [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/) (Coit Tower)
+
+```sh
+pnpm scene ferry-building telegraph-hill
+pnpm run view dist/ferry-building.c3d
+pnpm run view dist/telegraph-hill.c3d
+```
+
+### Grace Cathedral
+
+![Grace Cathedral on Nob Hill](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/grace-cathedral.jpg)
+
+**Source:** [Scene builder](packages/sf-scenes/src/nob-hill.mjs)
+
+**Data:** [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
+```sh
+pnpm scene nob-hill-grace-cathedral
+pnpm run view dist/nob-hill-grace-cathedral.c3d
+```
+
+The scene shows the cathedral and its rose window alongside Huntington Park and the Fairmont.
+
+### Golden Gate Park
+
+![Golden Gate Park aerial view](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/golden-gate-park.jpg)
+
+**Source:** [Scene graph](packages/sf-scenes/districts/golden-gate-park.fbp.json)
+
+**Data:** [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6), [Urban Tree Canopy](https://data.sf.gov/d/ni2e-vpbg), [Water Bodies](https://data.sf.gov/d/xgse-mjer), [Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
+```sh
+pnpm scene golden-gate-park
+pnpm run view dist/golden-gate-park.c3d
+```
+
 ### Street tree canopy: Alamo Square and the Lower Haight
 
 <table>
@@ -158,6 +225,10 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
     <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
+
+**Source:** [Scene configuration](packages/sf-scenes/districts/street-tree-canopy.json) and [tree and neighborhood builders](packages/sf-scenes/src/street-tree-canopy.mjs)
+
+**Data:** [Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq), [SF Find Neighborhoods](https://data.sf.gov/d/gfpk-269f), [Recreation and Parks Properties](https://data.sf.gov/d/gtr9-ntp6), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
 
 ```sh
 pnpm scene street-tree-canopy
@@ -200,7 +271,16 @@ Gold lines and labels mark approximate neighborhood boundaries from the [SF Find
   </tr>
 </table>
 
-See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to build, view, and interpret the DataSF zoning layers.
+**Source:** [Scene graph](packages/sf-scenes/districts/downtown-zoning.fbp.json)
+
+**Data:** [Zoning Districts](https://data.sf.gov/d/3i4a-hu95), [Height and Bulk Districts](https://data.sf.gov/d/h9wh-cg3m), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
+```sh
+pnpm scene downtown-zoning
+pnpm run view dist/downtown-zoning.c3d
+```
+
+See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to interpret the layers.
 
 ### Seismic liquefaction and soft-story retrofits
 
@@ -232,6 +312,10 @@ Modified from California Geological Survey, Webservice of Official Map of Seismi
 ### Civic Pulse: development and 311 in SoMa
 
 [![Overview and low-angle views of SoMa showing development projects and 311 cases](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/civic-pulse-overview-and-zoom.jpg)](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/civic-pulse-overview-and-zoom.jpg)
+
+**Source:** [Scene graph](packages/sf-scenes/districts/civic-pulse.fbp.json)
+
+**Data:** [Development Pipeline](https://data.sf.gov/d/6jgi-cpb4), [311 Cases](https://data.sf.gov/d/vw6y-z8j6), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
 
 ```sh
 pnpm scene civic-pulse
@@ -281,6 +365,10 @@ Each marker represents a cluster in a 160 m grid, grouped by neighborhood, categ
     </td>
   </tr>
 </table>
+
+**Source:** [Scene graph](packages/sf-scenes/districts/bay-wheels.fbp.json)
+
+**Data:** [Bay Wheels GBFS 2.3](https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json), [MTA Bike Network Linear Features](https://data.sf.gov/d/ygmz-vaxd), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
 
 ```sh
 pnpm scene bay-wheels
@@ -359,6 +447,10 @@ The flat basemap uses generalized U.S. Census shoreline and bounded DataSF build
   </tr>
 </table>
 
+**Source:** [Scene graph](packages/sf-scenes/districts/sf-permits-housing.fbp.json)
+
+**Data:** [Building Permits](https://data.sf.gov/d/p4e4-a5a7), [MOHCD Affordable Housing Pipeline](https://data.sf.gov/d/aaxw-2cb8), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
 ```sh
 pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission sf-permits-housing-hero sf-permits-housing-waterfront
 pnpm run view dist/sf-permits-housing.c3d
@@ -373,6 +465,12 @@ The five views share one FBP scene graph: central SF, SoMa, the Mission around V
 
 Each layer uses a square-root scale based on its own unit measure. Markers sit on the mapped roof beneath the point or on the terrain where no footprint contains it. They are not building designs, physical heights, or a count of delivered housing. The layers can overlap and should not be added together.
 ### SF Public Safety Pulse
+
+![Fire and EMS calls and SFPD incident counts over SoMa intersections](https://raw.githubusercontent.com/san-francisco-data/assets/main/renders/sf-public-safety-pulse.jpg)
+
+**Source:** [Scene graph](packages/sf-scenes/districts/sf-public-safety-pulse.fbp.json)
+
+**Data:** [Fire/EMS Calls](https://data.sf.gov/d/nuek-vuh3), [SFPD Incident Reports (2018+)](https://data.sf.gov/d/wg3w-h783), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
 
 ```sh
 pnpm scene sf-public-safety-pulse
@@ -401,14 +499,21 @@ Taller columns mean more distinct events at the same published intersection, not
   </tr>
 </table>
 
+**Source:** [Scene graph](packages/sf-scenes/districts/corridor-health.fbp.json)
+
+**Data:** [Health Inspection Scores (2016–2019)](https://data.sf.gov/d/pyih-qa8i), [Registered Business Locations](https://data.sf.gov/d/g8m3-pdis), [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/)
+
 ```sh
 pnpm scene corridor-health corridor-health-corridor
+pnpm run view dist/corridor-health.c3d
 pnpm render dist/corridor-health.c3d --frames 0-0 --out dist/corridor-health-aerial
 pnpm render dist/corridor-health-corridor.c3d --frames 0-0 --out dist/corridor-health-street
 ```
 
-The scene spans roughly 16th to 24th Street in the Mission. Each build queries the
-geocoded records with Valencia Street addresses in the district's WGS84 bounds
+The scene spans roughly 16th to 24th Street in the Mission. Each build queries
+[Health Inspection Scores (2016–2019)](https://data.sf.gov/d/pyih-qa8i) and
+[Registered Business Locations](https://data.sf.gov/d/g8m3-pdis) for geocoded
+records with Valencia Street addresses in the district's WGS84 bounds
 (`-122.4234, 37.7524, -122.4192, 37.7656`) and bakes them over DataSF
 footprints, active street centerlines and Terrarium elevation. The two feeds
 are capped at 2,000 inspection rows and 2,500 business locations.
@@ -452,6 +557,15 @@ The archive and the registrations are separate layers, not a matched list of bus
     <td align="center" width="33%">&nbsp;</td>
   </tr>
 </table>
+
+**Source:** [Simulation builder](packages/sf-scenes/src/flood/embarcadero-sim.mjs)
+
+**Data:** [Building Footprints](https://data.sf.gov/d/ynuv-fyni), [Street Centerlines](https://data.sf.gov/d/3psu-pn9h), [Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq), [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/), [NOAA San Francisco tidal datums](https://tidesandcurrents.noaa.gov/datums.html?id=9414290) (baseline water level)
+
+```sh
+pnpm scene embarcadero-flood-sim
+pnpm run view dist/embarcadero-flood-sim.c3d
+```
 
 See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-sim/SKILL.md) for the modeled water levels and how to play the timeline.
 
