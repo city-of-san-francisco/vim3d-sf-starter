@@ -71,7 +71,7 @@ test('createPaperTonePlugin swaps scene mesh materials and restores originals cl
   accent.name = '/obj/zoning-highlight';
 
   const worldGroup = new Group();
-  worldGroup.userData.vim3dWorld = true;
+  worldGroup.userData.constructive3dWorld = true;
   const worldMesh = new Mesh(new BoxGeometry(1, 1, 1), helperOrig);
   worldGroup.add(worldMesh);
 
@@ -181,15 +181,15 @@ test('parseDrawingState and formatDrawingHash round-trip viewer state', () => {
 
 test('view.mjs validates --drawing CLI flags', () => {
   const viewScript = fileURLToPath(new URL('../src/view.mjs', import.meta.url));
-  const badPreset = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.vim3d', '--drawing', '--preset', 'neon-glow'], { encoding: 'utf8' });
+  const badPreset = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.c3d', '--drawing', '--preset', 'neon-glow'], { encoding: 'utf8' });
   assert.notEqual(badPreset.status, 0);
   assert.match(badPreset.stderr, /Unknown drawing preset/);
 
-  const missingDrawing = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.vim3d', '--preset', 'blueprint'], { encoding: 'utf8' });
+  const missingDrawing = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.c3d', '--preset', 'blueprint'], { encoding: 'utf8' });
   assert.notEqual(missingDrawing.status, 0);
   assert.match(missingDrawing.stderr, /require --drawing/);
 
-  const conflict = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.vim3d', '--drawing', '--explore'], { encoding: 'utf8' });
+  const conflict = spawnSync(process.execPath, [viewScript, 'dist/alamo-square.c3d', '--drawing', '--explore'], { encoding: 'utf8' });
   assert.notEqual(conflict.status, 0);
   assert.match(conflict.stderr, /Choose only one of --game, --explore, or --drawing/);
 });

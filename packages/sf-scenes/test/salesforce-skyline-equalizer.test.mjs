@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { HalfFloatType, UnsignedByteType } from 'three';
 import { skylineLandmarks } from '../scenes/salesforce-skyline-equalizer/landmarks.mjs';
 import { audibleScoreTime, audioAtFrame, echoFrames, fps, frameCount } from '../scenes/salesforce-skyline-equalizer/score.mjs';
 import { createWater, supportsHalfFloatTargets } from '../scenes/salesforce-skyline-equalizer/water.mjs';
 
-const path = new URL('../scenes/salesforce-skyline-equalizer/skyline.vim3d', import.meta.url);
+const path = new URL('../scenes/salesforce-skyline-equalizer/skyline.c3d', import.meta.url);
 const text = await readFile(path, 'utf8');
 
 function result({ value, diagnostics }) {
@@ -16,7 +16,7 @@ function result({ value, diagnostics }) {
 }
 
 const landmarks = skylineLandmarks();
-const scene = result(compileScene({ path: 'skyline.vim3d', text }, {
+const scene = result(compileScene({ path: 'skyline.c3d', text }, {
   fps, frameCount, readFile: name => name === 'landmarks.inc' ? landmarks : null,
 }));
 const snapshot = (frame, audio = audioAtFrame(frame)) => result(evaluateFrame(scene, frame, { audio }));

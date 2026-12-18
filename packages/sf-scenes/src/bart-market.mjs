@@ -7,7 +7,7 @@ import { buildShoreline } from './map-features.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
 import { ps2Matte, ps2WorldCommands } from './ps2-style.mjs';
 import { loadDataSf, sourceRequest, sources } from './sources.mjs';
-import { serializeScene } from './vim3d.mjs';
+import { serializeScene } from './c3d.mjs';
 
 export const bartMarketName = 'bart-market-street';
 const config = {

@@ -150,7 +150,7 @@ const shell = (dy, h, cameraM) => {
 };
 
 /**
- * Renders the sky into an equirectangular picture in the convention Three.js and Vim3D use for
+ * Renders the sky into an equirectangular picture in the convention Three.js and Constructive3D use for
  * environment maps: row 0 is straight up, and the middle column looks east. `sun` is a unit vector
  * in scene axes (x east, y up, z south). Returns linear RGB and the colours of the zenith and the
  * horizon, which suit the haze of the same moment.

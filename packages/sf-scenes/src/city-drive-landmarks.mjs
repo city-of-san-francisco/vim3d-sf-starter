@@ -1,4 +1,4 @@
-import { createExtrudeGeometry, createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { createExtrudeGeometry, createMeshGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { Group, Mesh, MeshStandardMaterial } from 'three';
 import goldenGate from '../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
 import { bridgeModel } from './bridges.mjs';
@@ -73,7 +73,7 @@ function model(parts) {
 export function createCityDriveLandmarks(scene, { localHeight, horizonHeight, seaLevel, flat, specs = cityDriveLandmarkSpecs }) {
   const group = new Group();
   group.name = 'city-drive-landmarks';
-  group.userData.vim3dHelper = true;
+  group.userData.constructive3dHelper = true;
   scene.add(group);
   const landmarks = specs.map(spec => {
     const root = new Group();

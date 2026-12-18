@@ -2,15 +2,15 @@
  * Explore San Francisco: the whole city streamed round the camera, as City Drive streams it,
  * drawn through Fly for Fog's renderer (`stage.mjs`), with places to jump to (`scenes.mjs`).
  *
- * The page waits for the sea and the fog (`sea.mjs`), then streams the city. The Vim3D player
+ * The page waits for the sea and the fog (`sea.mjs`), then streams the city. The Constructive3D player
  * draws through the stage, and its view controls move the camera. `#scene=<id>` in the address
  * opens at a place, and `window.explore.ready` turns true once the view has finished loading,
  * which is what `pnpm shots` waits for.
  */
-import { daylight, fromStorageGraph, solarPosition } from '@vim3d/core';
-import { Vim3DPlayer, Vim3DViewControls } from '@vim3d/threejs';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
+import { daylight, fromStorageGraph, solarPosition } from '@constructive-3d/core';
+import { Constructive3DPlayer, Constructive3DViewControls } from '@constructive-3d/threejs';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/esm/builders.js';
 import { cityDriveOrigin } from '../city-drive-config.mjs';
 import { localProjection } from '../geometry.mjs';
 import { solarHour } from '../golden-hour/karl.mjs';
@@ -62,13 +62,13 @@ async function start() {
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
   const stage = new Stage(canvas, { pixelRatio: Number(params.get('dpr') ?? Math.min(devicePixelRatio, 1.75)) });
-  const player = new Vim3DPlayer(scene, { renderer: stage.renderer, plugins: [stage.plugin], camera: payload.view?.camera,
+  const player = new Constructive3DPlayer(scene, { renderer: stage.renderer, plugins: [stage.plugin], camera: payload.view?.camera,
     shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message: text }) => text).join('\n')) });
   value(player.renderFrame(0));
-  // The game keymap flies with W, A, S and D as they are; Vim3D's default vi keymap spends them on wireframe, lights and
+  // The game keymap flies with W, A, S and D as they are; Constructive3D's default vi keymap spends them on wireframe, lights and
   // shading, flies only with the right button held, and resets the camera on H, which hides the panel here.
-  const controls = new Vim3DViewControls(player, canvas, { keyTarget: window, preset: 'game' });
+  const controls = new Constructive3DViewControls(player, canvas, { keyTarget: window, preset: 'game' });
 
   const fog = await createFogCity({ stage, scene: player.adapter.scene, radius: Number(params.get('radius') ?? 900),
     farRadius: Number(params.get('far') ?? 5600), traffic: Number(params.get('traffic') ?? 20), notice,

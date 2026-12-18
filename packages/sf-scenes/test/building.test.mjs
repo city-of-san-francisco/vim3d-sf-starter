@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluate } from '@fbp/evaluator';
 import { definitionType, GRAPH_INPUT, paramsSchema } from '@fbp/spec';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { buildingOutlineProps, evaluateBuildingOutline } from '../src/building-outline.mjs';
 import { buildBuilding, buildingDefinition, buildingHost, buildingType, evaluateBuildingStack } from '../src/building.mjs';
 import { executeDistrict, executeLayer } from '../src/map-graph.mjs';
 import { moduleDefinition, serializeModule } from '../src/map-module.mjs';
 import { ringArea } from '../src/meshes.mjs';
-import { serializeObjects } from '../src/vim3d.mjs';
+import { serializeObjects } from '../src/c3d.mjs';
 
 const node = (name, type, values) => ({ name, type, props: Object.entries(values).map(([name, value]) => ({ name, value })) });
 const edge = (from, port, to, input) => ({ src: { node: from, port }, dst: { node: to, port: input } });
@@ -39,7 +39,7 @@ test('the named building subnet promotes its settings and exposes a wired plan a
   assert.deepEqual(layer.meshes[0].geometry, { primitive: 'extrude', footprint: plan[0], height: 7.5, base: 0 });
 });
 
-test('district graphs resolve distinct building instances and round-trip them as Vim3D modules', async () => {
+test('district graphs resolve distinct building instances and round-trip them as Constructive3D modules', async () => {
   const origin = [-122.417547, 37.779488];
   const graph = { context: 'sf-map',
     nodes: [
@@ -58,7 +58,7 @@ test('district graphs resolve distinct building instances and round-trip them as
     assert.deepEqual(rebuilt.meshes, meshes);
     assert.equal(meshes.length, 1);
     assert.equal(meshes[0].name, `${id}--facade`);
-    const compiled = compileScene({ path: 'building.vim3d', text: serializeObjects(meshes, {}) });
+    const compiled = compileScene({ path: 'building.c3d', text: serializeObjects(meshes, {}) });
     assert.equal(compiled.diagnostics, undefined);
     const frame = evaluateFrame(compiled.value, 0);
     assert.equal(frame.diagnostics, undefined);
@@ -135,7 +135,7 @@ test('invalid building dimensions, elevations, and footprint fail before seriali
   assert.throws(() => buildBuilding({}, { floorPlan: { ...rectangle, method: 'courtyard', insetM: 3 } }), /courtyard insetM/);
 });
 
-test('the building L-system adapter uses Vim3D props and exposes curve, polygon, and footprint outputs', () => {
+test('the building L-system adapter uses Constructive3D props and exposes curve, polygon, and footprint outputs', () => {
   const props = buildingOutlineProps({ axiom: 'A', rules: { A: 'F+F+F+F' },
     iterations: 1, angleDeg: 90, seed: 42, stepM: 2 });
   assert.deepEqual(props, { axiom: '{.F.+F.+F.+F.}', rules: [], generations: 0, angle: -90, step: 2, seed: 42 });
@@ -150,7 +150,7 @@ test('the building L-system adapter uses Vim3D props and exposes curve, polygon,
   assert.deepEqual(result.geometry, { kind: 'merge', geometries: [result.polygons[0], result.polylines[0]] });
 });
 
-test('the building stack uses Vim3D wired footprint and base and returns resolved storeys', () => {
+test('the building stack uses Constructive3D wired footprint and base and returns resolved storeys', () => {
   const ring = footprint[0].slice(0, -1);
   const result = evaluateBuildingStack({ footprint: ring, base: 0 }, {
     footprint: [], base: 10, storeys: [{ height: 2.5 }, { height: 3, material: 'builtin:brick' }], roof: 'builtin:concrete',

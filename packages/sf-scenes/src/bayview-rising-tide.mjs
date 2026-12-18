@@ -8,7 +8,7 @@ import { ps2WorldCommands } from './ps2-style.mjs';
 import { withLiveTiles } from './scene-tiles.mjs';
 import { placeTerrainLayers } from './terrain-preview.mjs';
 import { districtTileCommands } from './tile-scenes.mjs';
-import { serializeObjects } from './vim3d.mjs';
+import { serializeObjects } from './c3d.mjs';
 
 export const bayviewRisingTideName = 'bayview-rising-tide';
 
@@ -59,7 +59,7 @@ export async function buildBayviewRisingTide(options = {}) {
   const { offline, flat, style, fetchTile, fetchPage } = options;
   const bakeLive = !offline && Boolean(options.bakeLive ?? options['bake-live']);
   const [source, district] = await Promise.all([
-    readFile(file(`scenes/${bayviewRisingTideName}.vim3d`), 'utf8'),
+    readFile(file(`scenes/${bayviewRisingTideName}.c3d`), 'utf8'),
     readJson(file('districts/bayview-hunters-point.fbp.json')),
   ]);
   const infrastructure = district.nodes.find(({ name }) => name === 'critical-infrastructure');

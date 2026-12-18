@@ -56,9 +56,9 @@ test('civic-pulse builds terrain, real-footprint extrudes and two distinguishabl
     },
   });
   checkScene(name, text);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
   function extrude(id, height) {
-    const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
+    const match = text.match(new RegExp(`add /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
     assert.ok(match, `Expected ${id} extrude with height ${height}`);
     return Number(match[1]);
   }

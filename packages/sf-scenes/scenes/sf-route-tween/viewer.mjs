@@ -16,7 +16,7 @@ const modes = {
 };
 
 async function run() {
-  const response = await fetch('sf-route-tween.vim3d');
+  const response = await fetch('sf-route-tween.c3d');
   if (!response.ok) throw new Error(`Scene unavailable (HTTP ${response.status})`);
   const text = await response.text();
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

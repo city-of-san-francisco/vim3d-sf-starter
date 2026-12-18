@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { propKDates, solarSweep } from '../src/prop-k.mjs';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 
@@ -45,10 +45,10 @@ test('the live recipe compiles native building and park geometry and drives the 
   const entries = await sceneEntries();
   for (const variant of Object.keys(propKDates)) assert.ok(entries.has(variant));
   const text = await buildScene(name, entries.get(name), { fetchPage: fixtureFetch });
-  assert.match(text, /node \/geo\/b-1-1 geo:extrude/);
+  assert.match(text, /add \/geo\/b-1-1 geo:extrude/);
   assert.match(text, /Salesforce-Park: \d+\.\d% sampled area-time/);
   assert.match(text, /Yerba-Buena: \d+\.\d% sampled area-time/);
-  const compiled = compileScene({ path: name + '.vim3d', text });
+  const compiled = compileScene({ path: name + '.c3d', text });
   assert.equal(compiled.diagnostics, undefined, JSON.stringify(compiled.diagnostics));
   function frameAt(frame) {
     const snapshot = evaluateFrame(compiled.value, frame);
@@ -85,9 +85,9 @@ test('park sampling excludes cells inside building volumes but retains a deck ab
       );
     },
   });
-  assert.match(text, /node \/geo\/b-1-1 geo:extrude/);
-  assert.doesNotMatch(text, /node \/geo\/Yerba-Buena-s/);
+  assert.match(text, /add \/geo\/b-1-1 geo:extrude/);
+  assert.doesNotMatch(text, /add \/geo\/Yerba-Buena-s/);
   assert.match(text, /Yerba-Buena: no exposed park cells/);
-  assert.match(text, /node \/geo\/Salesforce-Park-s/);
+  assert.match(text, /add \/geo\/Salesforce-Park-s/);
   assert.match(text, /Salesforce-Park: 0\.0% sampled area-time/);
 });

@@ -8,7 +8,7 @@ import { compileRig, poseAt } from '../scenes/sf-route-tween/motion.mjs';
 import { findRoute, makeRail, sampleRail, speedAt, speedProfile, streetRoute, terrainHeight } from '../scenes/sf-route-tween/route.mjs';
 import { extent, scanline } from '../src/geometry.mjs';
 
-const text = readFileSync(new URL('../scenes/sf-route-tween/sf-route-tween.vim3d', import.meta.url), 'utf8');
+const text = readFileSync(new URL('../scenes/sf-route-tween/sf-route-tween.c3d', import.meta.url), 'utf8');
 const path = makeRail([[0, 0], [240, 0], [240, 240]], () => 0.25);
 const rig = compileRig(text, path);
 const a = { eye: [0, 25, -40], target: [0, 10, 0] };

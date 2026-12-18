@@ -1,24 +1,24 @@
 {
   "skills": {
-    "vim3d-city-gis": {
-      "commit": "3b4003a0aba1737d9510516378b071006f6059f6",
-      "computedHash": "f1b89737677dd3d572983648e192aa4943aacd43315ce78985a348befef93f45",
-      "skillPath": ".agents/skills/vim3d-city-gis/SKILL.md",
-      "source": "vim3d/vim3d",
+    "constructive-3d-city-gis": {
+      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
+      "computedHash": "0313bd8c5d5aa44886316cc10967dd194f478f7cf4e3c3dd52b8d8b7c1294f88",
+      "skillPath": ".agents/skills/constructive-3d-city-gis/SKILL.md",
+      "source": "constructive-io/constructive-3d",
       "sourceType": "github"
     },
-    "vim3d-public-data": {
-      "commit": "341fa97bca7bde24c224d956e91066d6ef82da04",
-      "computedHash": "4c4e581540bc464d5023447fff61de995fd1960bf050f739b506505f3843e5d3",
-      "skillPath": ".agents/skills/vim3d-public-data/SKILL.md",
-      "source": "pyramation/vim3d",
+    "constructive-3d-public-data": {
+      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
+      "computedHash": "f7d287e79fcd0fe6b5972556c64a8a8b6f7f0966b0b84977d8c0439ad3796076",
+      "skillPath": ".agents/skills/constructive-3d-public-data/SKILL.md",
+      "source": "constructive-io/constructive-3d",
       "sourceType": "github"
     },
-    "vim3d-scenes": {
-      "commit": "341fa97bca7bde24c224d956e91066d6ef82da04",
-      "computedHash": "8cf63bdb60b290e8c2f7ee06008d5c82594bcde785b1e3d4422282f71f2a4092",
-      "skillPath": ".agents/skills/vim3d-scenes/SKILL.md",
-      "source": "pyramation/vim3d",
+    "constructive-3d-scenes": {
+      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
+      "computedHash": "6ea688116fafd77dd018655901136f8f03d9ff3576e1bfab1c81026910037738",
+      "skillPath": ".agents/skills/constructive-3d-scenes/SKILL.md",
+      "source": "constructive-io/constructive-3d",
       "sourceType": "github"
     }
   },

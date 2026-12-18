@@ -1,4 +1,4 @@
-"""usage: embed_textures.py SCENE.vim3d -> SCENE_embedded.vim3d with textures inlined (and includes flattened)."""
+"""usage: embed_textures.py SCENE.c3d -> SCENE_embedded.c3d with textures inlined (and includes flattened)."""
 import base64, io, re, sys, os
 from PIL import Image
 def data_url(path):
@@ -20,5 +20,5 @@ def flat(path):
     return ''.join(out)
 s = flat(src)
 s = re.sub(r'(?<![\w/])(textures/[A-Za-z0-9_]+\.(png|jpg))', lambda m: rep(m), s)
-open(src.replace('.vim3d', '_embedded.vim3d'), 'w').write(s)
+open(src.replace('.c3d', '_embedded.c3d'), 'w').write(s)
 print('embedded', len(cache), 'textures,', round(len(s)/1e6, 1), 'MB')

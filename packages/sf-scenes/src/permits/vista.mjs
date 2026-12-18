@@ -1,4 +1,4 @@
-import { Heightfield } from '@vim3d/core';
+import { Heightfield } from '@constructive-3d/core';
 import { createDemLoader } from '../dem.mjs';
 import { sunsetSky } from '../ps2-style.mjs';
 import { cityTerrainExtent } from '../terrain-preview.mjs';

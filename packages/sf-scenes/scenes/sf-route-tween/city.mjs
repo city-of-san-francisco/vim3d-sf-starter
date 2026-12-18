@@ -3,7 +3,7 @@ import {
   HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createExtrudeGeometry, createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { createExtrudeGeometry, createMeshGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { extent, scanline } from '../../src/geometry.mjs';
 import { landmarkModels } from '../../src/landmarks.mjs';
 import map from './map.json' with { type: 'json' };

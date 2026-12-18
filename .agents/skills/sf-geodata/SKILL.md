@@ -1,11 +1,11 @@
 ---
 name: sf-geodata
-description: Fetch and render live San Francisco public layers in Vim3D, including DataSF building footprints, streets, trees, parks and neighborhoods, and Terrarium elevation. Use for SF source selection, spatial queries, layer attribution and geospatial debugging.
+description: Fetch and render live San Francisco public layers, including DataSF building footprints, streets, trees, parks and neighborhoods, and Terrarium elevation. Use for SF source selection, spatial queries, layer attribution and geospatial debugging.
 ---
 
 # Use live SF data
 
-Use [Vim3D Public Data](../vim3d-public-data/SKILL.md) for readers and request budgets, [Vim3D City GIS](../vim3d-city-gis/SKILL.md) for projection and rendering, and [SF Scenes](../sf-scenes/SKILL.md) for starter commands.
+Use [Public Data](../constructive-3d-public-data/SKILL.md) for readers and request budgets, [City GIS](../constructive-3d-city-gis/SKILL.md) for projection and rendering, and [SF Scenes](../sf-scenes/SKILL.md) for starter commands.
 
 ## Choose a source
 

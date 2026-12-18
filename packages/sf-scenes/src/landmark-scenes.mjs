@@ -4,7 +4,7 @@ import { file, readJson } from './files.mjs';
 import { executeTerrain, mapFrame } from './map-graph.mjs';
 import { uniqueMeshNames } from './mesh-names.mjs';
 import { loadDataSf, sourceRequest, sources } from './sources.mjs';
-import { serializeObjects } from './vim3d.mjs';
+import { serializeObjects } from './c3d.mjs';
 import { nobHill, nobHillMeshes } from './nob-hill.mjs';
 import { pennsylvania, pennsylvaniaMeshes } from './pennsylvania.mjs';
 import { ps2Matte, ps2WorldCommands } from './ps2-style.mjs';
@@ -21,7 +21,7 @@ export async function buildLandmarkScene(name, { offline, flat, fetchPage, fetch
     if (fetchTile || fetchPage) throw error;
     console.warn(`${name}: terrain unavailable; generating flat scene (${error.message})`);
   });
-  const [template, terrain] = await Promise.all([readFile(file(`scenes/${name}.vim3d`), 'utf8'), terrainPromise]);
+  const [template, terrain] = await Promise.all([readFile(file(`scenes/${name}.c3d`), 'utf8'), terrainPromise]);
   const frame = mapFrame(config);
   const provenance = new Set(!offline && config.attribution ? [config.attribution] : []);
   async function layer(id, kind, options, query = {}) {

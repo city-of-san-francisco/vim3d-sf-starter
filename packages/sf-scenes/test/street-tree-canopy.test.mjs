@@ -60,15 +60,15 @@ test('street-tree-canopy seats two family batches on terrain and draws live neig
     },
   });
   checkScene(name, text);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
-  assert.match(text, /node \/geo\/building-synthetic--facade geo:extrude/);
-  assert.match(text, /node \/geo\/neighborhood-borders geo:mesh/);
-  assert.match(text, /node \/geo\/label-alamo-square geo:mesh/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/building-synthetic--facade geo:extrude/);
+  assert.match(text, /add \/geo\/neighborhood-borders geo:mesh/);
+  assert.match(text, /add \/geo\/label-alamo-square geo:mesh/);
   assert.match(text, /name Canopy-Close/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/gfpk-269f/);
   assert.doesNotMatch(text, /crown-palm|source:tiles/);
-  for (const family of ['fig', 'rose']) assert.match(text, new RegExp(`node /geo/crown-${family} geo:mesh`));
-  const trunk = JSON.parse(text.match(/node \/geo\/trunks geo:mesh\nset positions (.+)/)[1]);
+  for (const family of ['fig', 'rose']) assert.match(text, new RegExp(`add /geo/crown-${family} geo:mesh`));
+  const trunk = JSON.parse(text.match(/add \/geo\/trunks geo:mesh\nset positions (.+)/)[1]);
   assert.notEqual(trunk[1], trunk[31], 'The same slope seats the two tree trunks at different grades');
 
   const unexpectedFetch = () => assert.fail('Offline scene must not fetch data');

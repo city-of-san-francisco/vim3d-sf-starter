@@ -55,7 +55,7 @@ test('the PS2 scene loads bounded DataSF footprints before serializing real extr
   assert.equal(requests[0].pathname, '/resource/ynuv-fyni.geojson');
   assert.match(requests[0].searchParams.get('$where'), /intersects\(shape[\s\S]*-122\.43291/i);
   assert.match(requests[0].searchParams.get('$where'), /sf16_bldgid in/i);
-  const footprint = JSON.parse(text.match(/node \/geo\/lady-1--walls geo:extrude\nset footprint (.+)/)[1]);
+  const footprint = JSON.parse(text.match(/add \/geo\/lady-1--walls geo:extrude\nset footprint (.+)/)[1]);
   assert.equal(footprint.length, 5);
   assert.match(text, /# Data source:.*DataSF/);
   assert.doesNotMatch(text, /source:tiles/);

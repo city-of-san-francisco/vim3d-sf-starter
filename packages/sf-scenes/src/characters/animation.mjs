@@ -76,7 +76,7 @@ export function characterAnimationLines(animation, name, root, offsetY) {
     ...(parent ? [`parent /obj/${node} /obj/${parent}`] : [])];
   const channelLines = (node, tracks, phase, shiftY = 0) => tracks.flatMap(({ axis, duration, stops }) => {
     const channel = `/ch/${node}-${axis}`;
-    return [`node ${channel} ch:ramp`, `set stops ${JSON.stringify(stops)}`,
+    return [`add ${channel} ch:ramp`, `set stops ${JSON.stringify(stops)}`,
       `expr /obj/${node}/${axis} "chramp('${channel}', ($T / ${duration} + ${phase}) % 1)${axis === 'ty' && shiftY ? ` + (${shiftY})` : ''}"`];
   });
   return [

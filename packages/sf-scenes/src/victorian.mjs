@@ -1,4 +1,4 @@
-import { architecturalPositions } from '@vim3d/core';
+import { architecturalPositions } from '@constructive-3d/core';
 import { explicitOpenings, facadeGeometry, wallFrame } from './facade.mjs';
 import { clipRing, extent } from './geometry.mjs';
 import { featureSeed } from './map-features.mjs';
@@ -7,7 +7,7 @@ import { derive, random } from './victorian/grammar.mjs';
 import { MeshBuilder } from './victorian/mesh-builder.mjs';
 import { STEP_RISE, STEP_RUN, baseRules } from './victorian/styles/base.mjs';
 import { pickStyle } from './victorian/styles/index.mjs';
-import { evaluateGeoNode } from './vim3d-nodes.mjs';
+import { evaluateGeoNode } from './c3d-nodes.mjs';
 
 export { registerVictorianStyle, victorianStyles } from './victorian/styles/index.mjs';
 
@@ -305,7 +305,7 @@ function plinthFootprint(ring, frame, podium, garage) {
 }
 
 /**
- * The footprint as a Vim3D `geo:stack`, its street edge set 3 cm behind the
+ * The footprint as a Constructive3D `geo:stack`, its street edge set 3 cm behind the
  * lot walls so the two never share a plane. Validated by the native node.
  */
 function stackMassing(ring, frame, base, heights) {

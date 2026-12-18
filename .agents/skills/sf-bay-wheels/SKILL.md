@@ -28,7 +28,7 @@ Live San Francisco bikeshare availability from Bay Wheels' GBFS 2.3 feeds (`stat
 
 ```sh
 pnpm scene bay-wheels
-pnpm run view dist/bay-wheels.vim3d
+pnpm run view dist/bay-wheels.c3d
 ```
 
 Camera variants share the same FBP graph (`packages/sf-scenes/districts/bay-wheels.fbp.json`):
@@ -40,7 +40,7 @@ Camera variants share the same FBP graph (`packages/sf-scenes/districts/bay-whee
 Render a still frame locally (Chrome/Chromium required):
 
 ```sh
-pnpm render dist/bay-wheels.vim3d --frames 0-0 --out dist/bay-wheels-render
+pnpm render dist/bay-wheels.c3d --frames 0-0 --out dist/bay-wheels-render
 ```
 
 Build offline (ground only, no network requests):
@@ -55,7 +55,7 @@ Each dock station in the window (`[-122.422, 37.768, -122.386, 37.798]`) is rend
 
 - **Charcoal octagonal pad** (`#232a32`): dock base scaled by station capacity.
 - **Electric cyan column** (`#00c4e6`): available classic bikes (`classicAvailable`).
-- **Pulsing magenta stack** (`#ff2e93`): available e-bikes (`ebikesAvailable`), driven by Vim3D Spec 2 `expr` emissive channels.
+- **Pulsing magenta stack** (`#ff2e93`): available e-bikes (`ebikesAvailable`), driven by `expr` emissive channels.
 - **Translucent silver crown** (`#d4dfec`, opacity `0.28`): remaining open docks (`docksAvailable`).
 - **Pulsing violet cap** (`#a855f7`): dock full (0 open docks).
 - **Pulsing coral-red diamond** (`#ff4d3d`): empty station (0 bikes available).

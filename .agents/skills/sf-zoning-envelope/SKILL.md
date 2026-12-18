@@ -26,7 +26,7 @@ From the repository root:
 
 ```sh
 pnpm scene downtown-zoning
-pnpm run view dist/downtown-zoning.vim3d
+pnpm run view dist/downtown-zoning.c3d
 ```
 
 The scene covers downtown, SoMa, Civic Center and the Market and Van Ness Hub on Terrarium terrain. Three live SF Planning layers stream over it from DataSF as the camera moves:
@@ -50,7 +50,7 @@ Renders skip streamed tiles, so bake the layers in first (the full bbox takes ab
 
 ```sh
 pnpm scene downtown-zoning-transbay --bake-live
-pnpm render dist/downtown-zoning-transbay.vim3d --frames 0-0 --out dist/zoning-transbay-render
+pnpm render dist/downtown-zoning-transbay.c3d --frames 0-0 --out dist/zoning-transbay-render
 ```
 
 `pnpm build` rebuilds every scene in `packages/sf-scenes/dist/` offline (terrain only), and an open viewer hot-reloads it. Run `pnpm scene <scene>` again after a build before testing in the viewer.

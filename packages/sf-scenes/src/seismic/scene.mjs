@@ -3,7 +3,7 @@ import { configGraph, executeDistrict, mapFrame } from '../map-graph.mjs';
 import { uniqueMeshNames } from '../mesh-names.mjs';
 import { sourceRequest } from '../sources.mjs';
 import { placeTerrainLayers } from '../terrain-preview.mjs';
-import { serializeScene } from '../vim3d.mjs';
+import { serializeScene } from '../c3d.mjs';
 import { venueWorld, worldCommands } from '../world.mjs';
 import { cgsCredit, loadSeismicData, seismicSources } from './data.mjs';
 import { buildLiquefactionMeshes, buildRetrofitMeshes } from './layers.mjs';
@@ -53,7 +53,6 @@ export async function buildSeismicScene({ offline, flat, fetchPage, fetchTile } 
   ] : [];
   const world = venueWorld({ ...config, world: { ...config.world, elevationM: dem?.datumM } });
   return serializeScene(config, meshes, camera, provenance, { commands: [
-    'vim3d 2',
     ...worldCommands(world, { sunIntensity: 2, viewTransform: 'standard' }),
     'view bgcolor 0.075 0.12 0.16',
     ...(data ? [

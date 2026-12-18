@@ -27,7 +27,7 @@ Verdict: **keep it, and it has now been corrected.** The flood-stage framework, 
 
 ## Render timing (960x540, one frame, `--bake-live`)
 
-Measured December 8, 2026 with `node src/render.mjs dist/<scene>.vim3d --frames 0-0`.
+Measured December 8, 2026 with `node src/render.mjs dist/<scene>.c3d --frames 0-0`.
 The build step includes the live DataSF fetch, so it is mostly network time.
 
 | Scene | Mac Studio build | Mac Studio render | Cloud box build | Cloud box render |

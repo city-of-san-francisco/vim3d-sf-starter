@@ -1,4 +1,4 @@
-import { createContextRegistry } from '@vim3d/core';
+import { createContextRegistry } from '@constructive-3d/core';
 
 const nativeGeometry = new Map(createContextRegistry().get('geo').nodeTypes.map(def => [def.type, def]));
 

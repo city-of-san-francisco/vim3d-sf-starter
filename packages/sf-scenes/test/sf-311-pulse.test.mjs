@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createReader } from '@vim3d/tiles';
+import { createReader } from '@constructive-3d/tiles';
 import { mapFrame } from '../src/map-graph.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { build311Clusters } from '../src/sf-311-pulse.mjs';
@@ -46,7 +46,7 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   const noFetch = () => assert.fail('Unexpected network request at scene build');
   const text = await buildScene(name, entry, { flat: true, fetchPage: noFetch, fetchTile: noFetch });
   checkScene(name, text);
-  const configFor = layer => JSON.parse(text.match(new RegExp(`node /geo/stream-${layer}-tiles source:tiles\\nset config (.+)`))[1]);
+  const configFor = layer => JSON.parse(text.match(new RegExp(`add /geo/stream-${layer}-tiles source:tiles\\nset config (.+)`))[1]);
   const config = configFor('clusters');
   const bbox = [-122.42, 37.76, -122.41, 37.78];
   const features = [];
@@ -69,8 +69,8 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   assert.equal(new URL(auxiliary.url).pathname, '/resource/ynuv-fyni.geojson');
   assert.ok(auxiliary.marginMeters > 0);
   assert.match(new URL(configFor('neighborhoods').url).searchParams.get('$where'), /nhood IN/);
-  assert.doesNotMatch(text, /node \/obj\/311--/);
-  const settings = JSON.parse(text.match(/node \/geo\/stream-clusters geo:sf-datasf-layer\nset settings (.+)/)[1]);
+  assert.doesNotMatch(text, /add \/obj\/311--/);
+  const settings = JSON.parse(text.match(/add \/geo\/stream-clusters geo:sf-datasf-layer\nset settings (.+)/)[1]);
   const builder = registrations.find(({ type }) => type === 'geo:sf-datasf-layer');
   const group = await builder.build({ features }, { props: { settings } });
   const intensities = [];

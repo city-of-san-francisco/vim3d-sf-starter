@@ -1,6 +1,6 @@
 import { snapshotCutoff, snapshotRowLimit } from '@sf-starter/public-safety';
-import { resampleGeoJSON } from '@vim3d/geojson';
-import { socrataGeoJSON } from '@vim3d/tiles';
+import { resampleGeoJSON } from '@constructive-3d/geojson';
+import { socrataGeoJSON } from '@constructive-3d/tiles';
 
 export const license = {
   id: 'PDDL',

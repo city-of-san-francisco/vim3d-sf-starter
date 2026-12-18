@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { solarPosition } from '@vim3d/core';
+import { solarPosition } from '@constructive-3d/core';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { skyImage } from '../src/golden-hour/atmosphere.mjs';
 import { encodeHdr } from '../src/golden-hour/hdr.mjs';
@@ -20,7 +20,7 @@ test('the sky is blue overhead at noon and red at the horizon at sunset', () => 
   assert.ok(dusk.sunlight[0] > dusk.sunlight[2] * 5, 'the setting sun is red');
 });
 
-test('the sun in the picture is where Vim3D puts the sun light', () => {
+test('the sun in the picture is where Constructive3D puts the sun light', () => {
   const sun = sunAt('2026-07-25T19:30:00-07:00'), sky = skyImage({ sun: sun.direction, width: 256, height: 128, cloud: 0 });
   let best = [0, 0, -1];
   for (let y = 0; y < 64; y++) for (let x = 0; x < 256; x++) {
@@ -45,7 +45,7 @@ test('city glow adds pink near the horizon and leaves daylight unchanged', () =>
   assert.deepEqual(skyImage({ ...daylight, cityGlow: true }).data, skyImage(daylight).data);
 });
 
-test('the .hdr writer round-trips through the loader Vim3D uses', () => {
+test('the .hdr writer round-trips through the loader Constructive3D uses', () => {
   const width = 64, height = 8, data = new Float32Array(width * height * 3);
   for (let i = 0; i < data.length; i += 3) Object.assign(data, { [i]: (i % 17) * 0.4, [i + 1]: 1.5, [i + 2]: i / data.length });
   const bytes = encodeHdr(width, height, data);
@@ -85,7 +85,7 @@ test('solar hours follow the sun over San Francisco', () => {
   assert.ok(Math.abs(noonPdt - 11.75) < 0.2, `1 pm daylight time is about a quarter to twelve by the sun, got ${noonPdt}`);
 });
 
-test('an hdr environment is written as Vim3D world commands', () => {
+test('an hdr environment is written as Constructive3D world commands', () => {
   const world = { latitude: 37.8, longitude: -122.4, timezone: 'America/Los_Angeles', sky: true, sun: true };
   const commands = worldCommands(world, { environment: { mode: 'hdr', asset: 'skies/x.hdr', intensity: 0.8, rotation: 15 },
     haze: { density: 0.0001, color: [0.6, 0.5, 0.3], height: 600, anisotropy: 0.6 } });

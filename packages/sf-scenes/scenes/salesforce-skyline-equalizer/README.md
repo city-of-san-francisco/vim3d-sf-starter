@@ -1,6 +1,6 @@
 # Salesforce Tower Skyline Equalizer
 
-A standalone Vim3D Spec 2 demo from San Francisco Data. It stages the starter's
+A standalone scene from San Francisco Data. It stages the starter's
 Salesforce Tower, Transamerica Pyramid, 181 Fremont and 555 California models
 along a composed twilight waterfront. The layout and light show are artistic,
 not a survey or a depiction of the buildings' actual lighting.

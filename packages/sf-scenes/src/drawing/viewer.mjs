@@ -1,8 +1,8 @@
-import { fromStorageGraph } from '@vim3d/core';
-import { Vim3DPlayer } from '@vim3d/threejs';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
-import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
+import { fromStorageGraph } from '@constructive-3d/core';
+import { Constructive3DPlayer } from '@constructive-3d/threejs';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/esm/builders.js';
+import { attachTileBuilders } from '@constructive-3d/tiles/esm/three.js';
 import { Box3, MOUSE, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -23,7 +23,7 @@ function unwrap(result) {
 
 function isSceneFurniture(object) {
   for (let node = object; node; node = node.parent) {
-    if (node.userData?.vim3dHelper || node.userData?.vim3dWorld) return true;
+    if (node.userData?.constructive3dHelper || node.userData?.constructive3dWorld) return true;
   }
   return false;
 }
@@ -105,7 +105,7 @@ export async function start(canvas) {
     outlineEnabled: hashState.outline ?? true,
   });
 
-  const player = new Vim3DPlayer(compiled, {
+  const player = new Constructive3DPlayer(compiled, {
     renderer,
     shadows: false,
     ambientOcclusion: false,

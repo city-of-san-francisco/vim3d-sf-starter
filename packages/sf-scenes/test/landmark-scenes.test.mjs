@@ -14,7 +14,7 @@ const rectangle = (x, y, properties) => ({
 const names = (scene, text) => checkScene(scene, text).objects.map(({ path }) => path.split('/').at(-1));
 const urls = path => `/resource/${path}`;
 const heights = (text, name) => {
-  const node = text.split(`node /geo/${name} geo:mesh\n`)[1];
+  const node = text.split(`add /geo/${name} geo:mesh\n`)[1];
   assert.ok(node, name);
   return JSON.parse(node.split('\n')[0].slice('set positions '.length)).filter((_, i) => i % 3 === 1);
 };
@@ -74,7 +74,7 @@ test('Pennsylvania scopes and falls back on transport queries and builds a stati
 
   const flat = await buildScene(scene, entry, { ...options, flat: true });
   checkScene(scene, flat);
-  assert.match(flat, /^node \/geo\/building-test-footprint--facade geo:extrude\nset footprint [^\n]+\nset height 11$/m);
+  assert.match(flat, /^add \/geo\/building-test-footprint--facade geo:extrude\nset footprint [^\n]+\nset height 11$/m);
   const street = Math.max(...heights(flat, 'street-test-crossing--seg-1'));
   for (const name of ['track-5-1-rail-1', 'track-5-1-sleepers', 'railroad-garden-path', 'railroad-garden-bed-1']) {
     assert.ok(Math.min(...heights(flat, name)) > street, name);
@@ -124,7 +124,7 @@ test('both landmark scenes compile offline without requesting live sources', asy
       const ground = Math.max(...heights(text, 'district-ground'));
       const post = text.match(/^name railroad-garden-fence-post-1\nscale [^\n]+\nrotate [^\n]+\nposition \S+ (\S+)/m);
       assert.equal(Number(post?.[1]), ground);
-      const leg = text.match(/^node \/geo\/railroad-garden-bench-leg-1 geo:extrude\nset footprint [^\n]+\nset base (\S+)/m);
+      const leg = text.match(/^add \/geo\/railroad-garden-bench-leg-1 geo:extrude\nset footprint [^\n]+\nset base (\S+)/m);
       assert.equal(Number(leg?.[1]), ground);
     }
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { Group, Mesh, PlaneGeometry } from 'three';
 import {
   advanceDrive,
@@ -86,12 +86,12 @@ test('city driving follows streamed road ribbons instead of sinking to the distr
   assert.equal(surface(11, 11), undefined);
 });
 
-test('all five Vim3D cameras move and turn with the authored car rig', () => {
+test('all five Constructive3D cameras move and turn with the authored car rig', () => {
   const assertNear = (actual, expected) => {
     for (const [i, n] of expected.entries()) assert.ok(Math.abs(actual[i] - n) < 1e-5, `${actual} ≠ ${expected}`);
   };
   const pose = 's /obj/car-rig\nposition 10 20 30\nrotate 90 0 1 0';
-  const compiled = compileScene({ path: 'ride.vim3d', text: `${carRigSource()}\n${pose}` });
+  const compiled = compileScene({ path: 'ride.c3d', text: `${carRigSource()}\n${pose}` });
   assert.ok(!compiled.diagnostics, JSON.stringify(compiled.diagnostics));
   const frame = evaluateFrame(compiled.value, 0);
   assert.ok(!frame.diagnostics, JSON.stringify(frame.diagnostics));

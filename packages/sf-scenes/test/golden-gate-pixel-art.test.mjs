@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 test('Golden Gate pixel art generates aligned ID and lit scene passes', async t => {
   const output = await mkdtemp(join(tmpdir(), 'golden-gate-pixel-art-'));
@@ -19,9 +19,9 @@ test('Golden Gate pixel art generates aligned ID and lit scene passes', async t 
   assert.equal(generated.status, 0, generated.stderr);
 
   const readFile = path => readFileSync(path);
-  assert.deepEqual(readFile(join(output, 'gg_id_geo.vim3d')), readFile(join(output, 'gg_lit_geo.vim3d')));
+  assert.deepEqual(readFile(join(output, 'gg_id_geo.c3d')), readFile(join(output, 'gg_lit_geo.c3d')));
   const cameras = ['id', 'lit'].map(pass => {
-    const path = join(output, `gg_${pass}.vim3d`);
+    const path = join(output, `gg_${pass}.c3d`);
     const text = readFile(path).toString();
     assert.match(text, new RegExp(`^world sun ${pass === 'lit' ? 'on' : 'off'}$`, 'm'));
     const scene = compileScene({ path, text }, { fps: 30, frameCount: 288, readFile });

@@ -16,12 +16,13 @@ const building = mblr => ({ properties: { mblr } });
 const story = (parcel_number, status) => ({ properties: { parcel_number, status } });
 
 test('the named viewer recipe uses a disposable scene without replacing saved builds', async t => {
-  const saved = `dist/${seismicSceneName}.vim3d`;
+  const saved = `dist/${seismicSceneName}.c3d`;
   assert.equal(await prepareSeismicView(saved, () => assert.fail('Regenerated a saved build')), undefined);
-  const view = await prepareSeismicView(seismicSceneName, () => 'vim3d 2\n');
+  const text = 'add box\n';
+  const view = await prepareSeismicView(seismicSceneName, () => text);
   t.after(view.cleanup);
   assert.notEqual(view.path, saved);
-  assert.equal(await readFile(view.path, 'utf8'), 'vim3d 2\n');
+  assert.equal(await readFile(view.path, 'utf8'), text);
   view.cleanup();
   await assert.rejects(readFile(view.path, 'utf8'), { code: 'ENOENT' });
 });
@@ -109,8 +110,8 @@ test('seismic scene composes roads, hazard fill and status-colored footprint ext
     assert.ok(features);
     return new Response(JSON.stringify({ type: 'FeatureCollection', features }));
   } });
-  assert.match(text, /node \/geo\/liquefaction-12-1 geo:mesh/);
-  assert.match(text, /node \/geo\/bldg-noncompliant.* geo:extrude/);
-  assert.match(text, /node \/geo\/street-.* geo:mesh/);
+  assert.match(text, /add \/geo\/liquefaction-12-1 geo:mesh/);
+  assert.match(text, /add \/geo\/bldg-noncompliant.* geo:extrude/);
+  assert.match(text, /add \/geo\/street-.* geo:mesh/);
   assert.ok(checkScene(seismicSceneName, text));
 });

@@ -10,7 +10,7 @@
  * beach that slopes through sea level, and lakes get a bed under their water.
  */
 import * as THREE from 'three';
-import { readTerrarium } from '@vim3d/tiles';
+import { readTerrarium } from '@constructive-3d/tiles';
 import { terrariumUrl } from '../dem.mjs';
 import { localProjection } from '../geometry.mjs';
 import { loadDataSf } from '../sources.mjs';

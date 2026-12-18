@@ -1,4 +1,4 @@
-import { createContextRegistry } from '@vim3d/core';
+import { createContextRegistry } from '@constructive-3d/core';
 import { buildDepthBandedFloodMeshes, resolveInfrastructureRisk } from './flood/surface.mjs';
 import { groundSampler } from './ground-sampler.mjs';
 import { groundMeshName } from './mesh-names.mjs';

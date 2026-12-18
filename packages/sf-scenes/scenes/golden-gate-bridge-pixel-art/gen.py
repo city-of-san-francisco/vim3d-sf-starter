@@ -1,4 +1,4 @@
-"""Golden Gate Bridge, top-down, for Vim3D 2.0. build(pass) -> scene path. passes: id (flat material IDs), lit (white clay + real sun)."""
+"""Golden Gate Bridge, top-down, for Constructive3D. build(pass) -> scene path. passes: id (flat material IDs), lit (white clay + real sun)."""
 import math, os, random, sys
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D + '/lib')
 from meshkit import Mesh
@@ -205,7 +205,7 @@ def objects():
 def build(pas, cam_h=430.0, fovy=34.0):
     os.makedirs(W, exist_ok=True)
     O, cars, boats, bikes = objects(); keep = []
-    geo = open(W + '/gg_%s_geo.vim3d' % pas, 'w'); lines = []
+    geo = open(W + '/gg_%s_geo.c3d' % pas, 'w'); lines = []
     for name, (m, mat) in O.items():
         if not m.i: continue
         m.emit(geo)
@@ -219,7 +219,7 @@ def build(pas, cam_h=430.0, fovy=34.0):
     for nm, x, e in cars: lines.append('expr /obj/%s/tz "%s"\nexpr /obj/%s/tx "%g"' % (nm, e, nm, x))
     for nm, x, e in bikes: lines.append('expr /obj/%s/tz "%s"\nexpr /obj/%s/tx "%g"' % (nm, e, nm, x))
     for nm, z, e in boats: lines.append('position 0 0 %g' % z if False else 'expr /obj/%s/tz "%g"\nexpr /obj/%s/tx "%s"' % (nm, z, nm, e))
-    hdr = 'vim3d 2\nview bgcolor 0 0 0\nview transform standard\n'
+    hdr = 'view bgcolor 0 0 0\nview transform standard\n'
     if pas == 'lit':
         hdr += 'world origin 37.8107 -122.4776 0\nworld timezone America/Los_Angeles\nworld datetime 2026-10-15T14:30:00-07:00\nworld timescale 0.0001\nworld sky off\nworld sun on\nworld sun intensity 2.2\n'
         lines.append('add light\nname amb\nlight hemisphere\ndiffuse 1 1 1 1\nlight ground 0.3 0.3 0.3\nlight intensity 0.35\n')
@@ -228,8 +228,8 @@ def build(pas, cam_h=430.0, fovy=34.0):
     lines.append('add null\nname Cam_t\nposition 0 0 0\nadd camera\nname Cam\nposition 0 %g 0\nup 0 0 -1\nfovy %g\nznear 1\nzfar 2000\nlookat Cam Cam_t\n' % (cam_h, fovy))
     pz = '(%d - floor(%.6f*$F + 0.5))/%.6f' % (PAN0, PAN_RATE, DECK_PPM)
     lines.append('expr /obj/Cam/tz "%s"\nexpr /obj/Cam_t/tz "%s"' % (pz, pz))
-    p = W + '/gg_%s.vim3d' % pas
-    open(p, 'w').write(hdr + 'include gg_%s_geo.vim3d\n' % pas + '\n'.join(lines) + '\n')
+    p = W + '/gg_%s.c3d' % pas
+    open(p, 'w').write(hdr + 'include gg_%s_geo.c3d\n' % pas + '\n'.join(lines) + '\n')
     return p
 if __name__ == '__main__':
     for a in sys.argv[1:]: print(build(a))

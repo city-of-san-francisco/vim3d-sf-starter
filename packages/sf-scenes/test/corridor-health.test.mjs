@@ -82,15 +82,15 @@ test('corridor graph renders crowns and risk halos at the enclosing roof, alongs
     },
   });
   checkScene(name, text);
-  const base = id => Number(text.match(new RegExp(`node /geo/${id} geo:extrude\\n(?:set (?!base ).+\\n)*set base ([^\\n]+)`))?.[1]);
+  const base = id => Number(text.match(new RegExp(`add /geo/${id} geo:extrude\\n(?:set (?!base ).+\\n)*set base ([^\\n]+)`))?.[1]);
   const roofTop = base('building-fixture--facade') + 24;
   assert.ok(Math.abs(base('historical-inspection--kitchen') - roofTop - 0.15) < 1e-5);
   assert.ok(Math.abs(base('historical-inspection--kitchen--crown') - roofTop - 38.1) < 1e-5);
-  const ring = text.match(/node \/geo\/historical-inspection--kitchen--high-risk-ring geo:mesh\nset positions (.+)/);
+  const ring = text.match(/add \/geo\/historical-inspection--kitchen--high-risk-ring geo:mesh\nset positions (.+)/);
   assert.ok(ring);
   assert.ok(Math.abs(JSON.parse(ring[1])[1] - roofTop - 34.1) < 1e-5);
   assert.match(text, /business-vitality-\w+-\d+--food/);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/pyih-qa8i/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/g8m3-pdis/);
   assert.doesNotMatch(text, /unlocated|source:tiles|historical-inspection--sample/);

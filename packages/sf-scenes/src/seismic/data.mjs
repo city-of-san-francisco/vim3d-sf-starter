@@ -1,4 +1,4 @@
-import { socrataGeoJSON } from '@vim3d/tiles';
+import { socrataGeoJSON } from '@constructive-3d/tiles';
 import { license, sourceRequest } from '../sources.mjs';
 
 const cgs = 'https://services2.arcgis.com/zr3KAIbsRSUyARHG/arcgis/rest/services/CGS_Liquefaction_Zones/FeatureServer/0';

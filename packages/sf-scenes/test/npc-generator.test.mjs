@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { CharacterAsset } from '../src/characters/character-asset.mjs';
 import { characterLayers } from '../src/characters/nodes.mjs';
 import { CarAsset, CAR_TYPES } from '../src/vehicles/car-asset.mjs';
 import { buildVehicle } from '../src/vehicles/vehicle.mjs';
-import { serializeObjects } from '../src/vim3d.mjs';
+import { serializeObjects } from '../src/c3d.mjs';
 import materials from '../materials/catalog.json' with { type: 'json' };
 
 test('character seeds reproduce geometry and vary body type and palette independently', () => {
@@ -52,7 +52,7 @@ test('scene nodes sample seeded assets at the requested time and custom behavior
   assert.ok(meshes.every(mesh => mesh.fixedCharacter && mesh.name.startsWith('walker--')));
 });
 
-test('stock Vim3D channels animate seeded paths, headings and limb poses', () => {
+test('stock Constructive3D channels animate seeded paths, headings and limb poses', () => {
   const render = (id, behavior, time = 0) => characterLayers['gen:character'].render({}, {
     options: { seed: 42, time, behavior },
   }, {}, id).meshes;
@@ -62,7 +62,7 @@ test('stock Vim3D channels animate seeded paths, headings and limb poses', () =>
     material, { baseColorTexture: 'fixture.png' },
   ]));
   const text = serializeObjects(meshes, materials, { root: 'stage' });
-  const compiled = compileScene({ path: 'npc.vim3d', text });
+  const compiled = compileScene({ path: 'npc.c3d', text });
   assert.equal(compiled.diagnostics, undefined, JSON.stringify(compiled.diagnostics));
   const objectsAt = frame => {
     const evaluated = evaluateFrame(compiled.value, frame);
@@ -93,7 +93,7 @@ test('animated scene nodes honor an absolute baseY over sloped terrain', () => {
   const meshes = (id, options) => characterLayers['gen:character'].render({ heightfield }, {
     options: { behavior, ...options },
   }, {}, id).meshes;
-  const compiled = compileScene({ path: 'sloped-walk.vim3d',
+  const compiled = compileScene({ path: 'sloped-walk.c3d',
     text: serializeObjects([...meshes('fixed', { baseY: 0 }), ...meshes('terrain', {})], materials),
   });
   assert.equal(compiled.diagnostics, undefined, JSON.stringify(compiled.diagnostics));

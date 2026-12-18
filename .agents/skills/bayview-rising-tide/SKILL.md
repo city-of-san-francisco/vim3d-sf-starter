@@ -9,7 +9,7 @@ From the repository root:
 
 ```sh
 pnpm scene bayview-rising-tide
-pnpm run view dist/bayview-rising-tide.vim3d
+pnpm run view dist/bayview-rising-tide.c3d
 ```
 
 The standalone demo opens on `overview`. Play the timeline or seek to frames 0, 120 and 240 at 30 fps. The tide rises from 0 to 6 m over eight seconds and holds; seek back to 0 to replay.
@@ -28,8 +28,8 @@ To run without network data, add `--offline` to the first command for schematic 
 
 ```sh
 pnpm scene bayview-rising-tide --bake-live
-pnpm render dist/bayview-rising-tide.vim3d --camera overview --frames 0-240:120 --out dist/bayview-overview-stills
-pnpm render dist/bayview-rising-tide.vim3d --camera flynn-waterline-camera --frames 0-240:120 --out dist/bayview-rising-tide-stills
+pnpm render dist/bayview-rising-tide.c3d --camera overview --frames 0-240:120 --out dist/bayview-overview-stills
+pnpm render dist/bayview-rising-tide.c3d --camera flynn-waterline-camera --frames 0-240:120 --out dist/bayview-rising-tide-stills
 ```
 
-Edit [the scene source](../../../packages/sf-scenes/scenes/bayview-rising-tide.vim3d), not the copy in `dist/`. `/ch/tide` is the single controller: water elevation and the two beacon thresholds read it with `ch()`, and three scalar `chramp()` lookups colour the water by depth above the zero-metre demo datum. Each gauge marker takes its height from the water object with `ref`. Each camera in turn reads its marker height with `ref` and aims at it with `lookat`, keeping a fixed offset as the water rises. See [Vim3D channel expressions](../vim3d-channel-expressions/SKILL.md) for syntax and evaluation.
+Edit [the scene source](../../../packages/sf-scenes/scenes/bayview-rising-tide.c3d), not the copy in `dist/`. `/ch/tide` is the single controller: water elevation and the two beacon thresholds read it with `ch()`, and three scalar `chramp()` lookups colour the water by depth above the zero-metre demo datum. Each gauge marker takes its height from the water object with `ref`. Each camera in turn reads its marker height with `ref` and aims at it with `lookat`, keeping a fixed offset as the water rises. See [channel expressions](../constructive-3d-channel-expressions/SKILL.md) for syntax and evaluation.

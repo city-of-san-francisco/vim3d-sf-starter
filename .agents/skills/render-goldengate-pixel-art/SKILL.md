@@ -19,7 +19,7 @@ cd packages/sf-scenes/scenes/golden-gate-bridge-pixel-art
 python -m pip install -r requirements.txt
 ```
 
-The renderer uses the Vim3D CLI installed by pnpm. To use a [Vim3D source checkout](https://github.com/pyramation/vim3d) instead, build the CLI and its dependencies in that checkout (`pnpm install --frozen-lockfile && pnpm --filter '@vim3d/cli...' -r build` from its `js/` directory), then set `VIM3D2_CLI` to the absolute path to `js/packages/cli`, the directory containing `dist/render.js`. The executable defaults to `google-chrome`; set `VIM3D_BROWSER` to an absolute Chrome/Chromium path if necessary.
+The renderer uses the CLI installed by pnpm. To use a [Constructive3D source checkout](https://github.com/constructive-io/constructive-3d) instead, build the CLI and its dependencies in that checkout (`pnpm install --frozen-lockfile && pnpm --filter 'constructive-3d...' -r build` from its root), then set `CONSTRUCTIVE_3D_CLI` to the absolute path to `packages/cli`, the directory containing `dist/render.js`. The executable defaults to `google-chrome`; set `CONSTRUCTIVE_3D_BROWSER` to an absolute Chrome/Chromium path if necessary.
 
 ## Render stills
 

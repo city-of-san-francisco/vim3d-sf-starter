@@ -1,4 +1,4 @@
-import { createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { createMeshGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCarLamps, lampGlowColor, lampIntensity, lampRole } from './car-lights.mjs';

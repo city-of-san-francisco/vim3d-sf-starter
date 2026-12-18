@@ -8,13 +8,13 @@ const [{ outputFiles: [bundle] }, page, sheet, scene] = await Promise.all([
   build({ entryPoints: [fileURLToPath(new URL('./viewer.mjs', import.meta.url))], bundle: true, format: 'esm', write: false }),
   load('./index.html'),
   load('./viewer.css'),
-  load('./sf-route-tween.vim3d'),
+  load('./sf-route-tween.c3d'),
 ]);
 const assets = new Map([
   ['/', ['text/html; charset=utf-8', page]],
   ['/viewer.css', ['text/css; charset=utf-8', sheet]],
   ['/viewer.js', ['text/javascript; charset=utf-8', bundle.contents]],
-  ['/sf-route-tween.vim3d', ['text/plain; charset=utf-8', scene]],
+  ['/sf-route-tween.c3d', ['text/plain; charset=utf-8', scene]],
 ]);
 const port = Number(process.env.PORT ?? 0);
 const server = createServer((request, response) => {

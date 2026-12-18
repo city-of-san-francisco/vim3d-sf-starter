@@ -1,4 +1,4 @@
-import { readTerrarium } from '@vim3d/tiles';
+import { readTerrarium } from '@constructive-3d/tiles';
 
 export const terrariumUrl = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 

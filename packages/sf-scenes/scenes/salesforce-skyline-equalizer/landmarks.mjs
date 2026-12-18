@@ -3,7 +3,7 @@ import {
   salesforceTowerModel, threeFortyFiveCaliforniaModel, transamericaPyramidModel,
 } from '../../src/skyline-landmarks.mjs';
 import { buildPolygonTwilightWindows } from '../../src/twilight-windows.mjs';
-import { serializeObjects } from '../../src/vim3d.mjs';
+import { serializeObjects } from '../../src/c3d.mjs';
 
 function footprint(x, z, width, depth, angle = 0) {
   const cos = Math.cos(angle);

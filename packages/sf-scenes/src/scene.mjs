@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { BAY_WHEELS_SOURCE } from '@sf-starter/bikeshare';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { bartMarketName, buildBartMarket } from './bart-market.mjs';
 import { bayviewRisingTideName, buildBayviewRisingTide } from './bayview-rising-tide.mjs';
 import { buildEmbarcaderoFloodSim, embarcaderoFloodSimName } from './flood/embarcadero-sim.mjs';
@@ -24,7 +24,7 @@ import { buildSeismicScene, seismicSceneName } from './seismic/scene.mjs';
 import { sourceRequest } from './sources.mjs';
 import { districtTileCommands, neighborhoodTileCommands, tileBuilders } from './tile-scenes.mjs';
 import { cityTerrainExtent } from './terrain-preview.mjs';
-import { serializeScene } from './vim3d.mjs';
+import { serializeScene } from './c3d.mjs';
 import { venueWorld, worldCommands } from './world.mjs';
 
 const neighborhoods = 'sf-neighborhoods';
@@ -59,7 +59,7 @@ export async function buildScene(name, entry, options = {}) {
   if (name === seismicSceneName) return buildSeismicScene(options);
   if (entry.propK) return buildPropK(entry.propK, options);
   if (entry.standalone) {
-    const text = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
+    const text = await readFile(file(`scenes/${name}.c3d`), 'utf8');
     return options.style === 'ps2'
       ? [text.trimEnd(), ...ps2WorldCommands(entry.origin, { haze: false }), ''].join('\n')
       : text;
@@ -73,8 +73,8 @@ export async function buildScene(name, entry, options = {}) {
       ['building-footprints', 'street-centerlines', 'water-bodies'].map(id => {
         const { title, datasetUrl, publisher, license } = sourceRequest(id);
         return { title, datasetUrl, publisher, license };
-      }), { commands: ['vim3d 2', ...worldCommands(world, {}),
-        '# Open with pnpm run view dist/sf-explore.vim3d --explore to stream the city through the Fly for Fog renderer.'] });
+      }), { commands: [...worldCommands(world, {}),
+        '# Open with pnpm run view dist/sf-explore.c3d --explore to stream the city through the Fly for Fog renderer.'] });
   }
   if (name === cityDriveName) {
     if (options.bakeLive || options['bake-live']) throw new Error(`--bake-live is not supported for ${cityDriveName}`);
@@ -84,8 +84,8 @@ export async function buildScene(name, entry, options = {}) {
       ['building-footprints', 'street-centerlines'].map(id => {
         const { title, datasetUrl, publisher, license } = sourceRequest(id);
         return { title, datasetUrl, publisher, license };
-      }), { commands: ['vim3d 2', ...ps2WorldCommands(cityDriveOrigin, { haze: false }),
-        'view bgcolor 0.64 0.58 0.49', '# Open with pnpm run view dist/sf-city-drive.vim3d --game to stream the city.'] });
+      }), { commands: [...ps2WorldCommands(cityDriveOrigin, { haze: false }),
+        'view bgcolor 0.64 0.58 0.49', '# Open with pnpm run view dist/sf-city-drive.c3d --game to stream the city.'] });
   }
   const { offline, flat, terraform, fetchTile } = options;
   const customSunset = entry.config?.look === 'ps2-sunset';
@@ -95,7 +95,7 @@ export async function buildScene(name, entry, options = {}) {
     ?? (entry.config?.bakeDataOnLoad ?? (ps2 && entry.config && !terrainStreams))) && !offline;
   if (name === neighborhoods) {
     if (bakeLive) throw new Error('--bake-live is not supported for sf-neighborhoods');
-    const scene = file(`scenes/${name}.vim3d`);
+    const scene = file(`scenes/${name}.c3d`);
     const origin = [-122.446, 37.755];
     const style = await readJson(file(`scenes/${name}.style.json`));
     let terrain;
@@ -211,7 +211,7 @@ export async function buildScene(name, entry, options = {}) {
 }
 
 export function checkScene(name, text) {
-  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  const compiled = compileScene({ path: `${name}.c3d`, text }, { contexts: tileBuilders.contexts() });
   if (compiled.diagnostics) throw new Error(compiled.diagnostics.map(({ message }) => message).join('\n'));
   const frame = evaluateFrame(compiled.value, 0);
   if (frame.diagnostics) throw new Error(frame.diagnostics.map(({ message }) => message).join('\n'));

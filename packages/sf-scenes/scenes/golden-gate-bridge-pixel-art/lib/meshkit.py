@@ -1,4 +1,4 @@
-"""Tiny mesh kit for Vim3D 2.0 geo:mesh nodes (positions / indices / colors / uvs)."""
+"""Tiny mesh kit for Constructive3D geo:mesh nodes (positions / indices / colors / uvs)."""
 import math
 
 def sub(a, b): return (a[0]-b[0], a[1]-b[1], a[2]-b[2])
@@ -173,7 +173,7 @@ class Mesh:
     def emit(self, f, digits=4):
         fmt = lambda xs: ','.join(('%.*f' % (digits, x)).rstrip('0').rstrip('.') if isinstance(x, float) else str(x) for x in xs)
         flat = [x for p in self.p for x in p]
-        f.write('node /geo/%s geo:mesh\n' % self.name)
+        f.write('add /geo/%s geo:mesh\n' % self.name)
         f.write('set positions [%s]\n' % fmt([float(x) for x in flat]))
         f.write('set indices [%s]\n' % ','.join(map(str, self.i)))
         f.write('set colors [%s]\n' % fmt([float(min(1, max(0, x))) for c in self.c for x in c]))

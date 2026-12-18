@@ -1,11 +1,11 @@
 import { prism, shadowTest } from '@sf-starter/solar-shadows';
-import { solarPosition } from '@vim3d/core';
+import { solarPosition } from '@constructive-3d/core';
 import { extent, localProjection } from './geometry.mjs';
 import { clipSurfaceMesh, footprintWalls, surfaceMesh } from './meshes.mjs';
 import { ps2Matte } from './ps2-style.mjs';
 import { loadDataSf, sourceRequest } from './sources.mjs';
 import { formatClock, sunEvents, zonedEpoch } from './time-of-day.mjs';
-import { serializeScene } from './vim3d.mjs';
+import { serializeScene } from './c3d.mjs';
 import { sceneRings } from './zoning/nodes.mjs';
 
 const origin = [-122.4003, 37.7877];
@@ -123,7 +123,7 @@ function mergeGeometry(target, { positions, indices }) {
 }
 
 function ramp(name, stops) {
-  return [`node /ch/${name} ch:ramp`, `set stops ${JSON.stringify(stops)}`];
+  return [`add /ch/${name} ch:ramp`, `set stops ${JSON.stringify(stops)}`];
 }
 
 const phase = `modulo($T, ${duration}) / ${duration}`;
@@ -225,7 +225,7 @@ export async function buildPropK(date, { offline, fetchPage = globalThis.fetch }
   };
   return [serializeScene({ name: `Prop K park shadows — ${date}`, origin, bbox },
     [...mesh, ...parkResults.flatMap(({ meshes }) => meshes)], camera, provenance, { commands: [
-      'vim3d 2', `world origin ${origin[1]} ${origin[0]} 0`, `world timezone ${timeZone}`,
+      `world origin ${origin[1]} ${origin[0]} 0`, `world timezone ${timeZone}`,
       'world sky off', 'world sun off', 'world environment off', 'view bgcolor 0.025 0.04 0.064', 'view transform standard',
       'add light', 'name fill', 'light hemisphere', 'diffuse 0.78 0.86 1 1', 'light ground 0.24 0.26 0.32', 'light intensity 0.95',
       `# ${date} | ${first} to ${last} Pacific | 18-second sweep | green: sun, indigo: building shadow`,

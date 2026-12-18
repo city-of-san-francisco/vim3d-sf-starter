@@ -1,6 +1,6 @@
 // What a district recipe asks for to get the golden-hour sky and Karl the Fog. The sky is a
 // picture written beside the scene and read with `world environment hdr`; Karl is a mesh.
-import { solarPosition } from '@vim3d/core';
+import { solarPosition } from '@constructive-3d/core';
 import { skyImage, sunlight } from './atmosphere.mjs';
 import { encodeHdr } from './hdr.mjs';
 import { frontAt, karlMeshes, solarHour } from './karl.mjs';

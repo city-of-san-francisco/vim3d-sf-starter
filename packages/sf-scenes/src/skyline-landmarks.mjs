@@ -15,7 +15,7 @@ function ringAreaXZ(ring) {
 }
 
 function ensureCCW(ring) {
-  // In Vim3D (+X east, +Y up, -Z north), a ring whose signed area in (x, z) is negative
+  // In Constructive3D (+X east, +Y up, -Z north), a ring whose signed area in (x, z) is negative
   // winds counterclockwise when viewed from +Y (above), so side quads face outward.
   return ringAreaXZ(ring) > 0 ? [...ring].reverse() : ring;
 }

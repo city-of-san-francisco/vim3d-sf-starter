@@ -1,5 +1,5 @@
-import { borders, resampleGeoJSON, toSceneCurves, toSceneFills } from '@vim3d/geojson';
-import { EXTRUDE_TILE, updateProceduralGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { borders, resampleGeoJSON, toSceneCurves, toSceneFills } from '@constructive-3d/geojson';
+import { EXTRUDE_TILE, updateProceduralGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { Color, Group, LineBasicMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three';
 import materials from '../materials/catalog.json' with { type: 'json' };
 import { clipSegment } from './geometry.mjs';

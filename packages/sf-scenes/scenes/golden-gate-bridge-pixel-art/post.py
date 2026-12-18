@@ -1,4 +1,4 @@
-"""Pixel-art post for the Golden Gate reel: decode Vim3D ID + lit passes -> indexed slot map -> palette schemes.
+"""Pixel-art post for the Golden Gate reel: decode Constructive3D ID + lit passes -> indexed slot map -> palette schemes.
 Native canvas 216x384 (x5 = 1080x1920). ID pass rendered 4x, lit pass 2x."""
 import os, sys, math
 import numpy as np
@@ -143,7 +143,7 @@ def slots(F, ids=None, L=None):
     wl = np.digitize(v, [-0.9, 0.0, 0.85, 1.65])          # 0..4 -> w0,w1,w2,w3,foam
     wl = np.where(L < 0.75, np.maximum(wl - 2, -1), wl)          # shadowed water: darker
     wslot = np.array([S['w_sh'], S['w0'], S['w1'], S['w2'], S['w3'], S['foam']])[wl + 1]
-    # boat wakes (analytic, from the same motion the Vim3D expressions use)
+    # boat wakes (analytic, from the same motion the Constructive3D expressions use)
     wk = wakes(F); wsl = np.where(wk > BY*0.9 + 0.08, S['foam'], np.where(wk > BY*0.6, S['w3'], -1))
     wslot = np.where(wsl >= 0, np.where(L < 0.75, np.where(wk > BY*0.9 + 0.08, S['w2'], wslot), wsl), wslot)
     # foam ring where water meets the pier / fender

@@ -1,6 +1,6 @@
 ---
 name: mission-creek-marina-flood-sim
-description: Run, render, or extend the Mission Creek and Marina District 3D flood and sea-level rise simulations driven by Vim3D Spec 2 channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat) over real SF Terrarium terrain and DataSF footprints.
+description: Run, render, or extend the Mission Creek and Marina District 3D flood and sea-level rise simulations driven by channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat) over real SF Terrarium terrain and DataSF footprints.
 ---
 
 # Run the Mission Creek and Marina 3D flood simulations
@@ -9,10 +9,10 @@ From the repository root:
 
 ```sh
 pnpm scene mission-creek-flood-sim
-pnpm run view dist/mission-creek-flood-sim.vim3d
+pnpm run view dist/mission-creek-flood-sim.c3d
 
 pnpm scene marina-flood-sim
-pnpm run view dist/marina-flood-sim.vim3d
+pnpm run view dist/marina-flood-sim.c3d
 ```
 
 Both scenes open on `overview` and sweep through four coastal surge milestones across 10 s (frames `0`, `100`, `200`, and `300` at 30 fps):
@@ -57,7 +57,7 @@ Both scenes open on `overview` and sweep through four coastal surge milestones a
 
 ## Spec 2 channel network
 
-Edit [the Mission Creek scene](../../../packages/sf-scenes/scenes/mission-creek-flood-sim.vim3d) or [the Marina scene](../../../packages/sf-scenes/scenes/marina-flood-sim.vim3d), not the copies in `dist/`:
+Edit [the Mission Creek scene](../../../packages/sf-scenes/scenes/mission-creek-flood-sim.c3d) or [the Marina scene](../../../packages/sf-scenes/scenes/marina-flood-sim.c3d), not the copies in `dist/`:
 
 - `/ch/surge` sweeps elevation from `0.95 m` to `4.60 m` MSL over 10 s via `/ch/surge-curve` (`ch:ramp`).
 - `/ch/wave` adds storm-swell harmonics (`sin`, `$TAU`, `smoothstep`, deterministic `noise()`) into `/ch/water-msl`.
@@ -72,8 +72,8 @@ Add `--offline` for schematic terrain without network calls. Before rendering st
 
 ```sh
 pnpm scene mission-creek-flood-sim --bake-live
-pnpm render dist/mission-creek-flood-sim.vim3d --camera overview --frames 0-300:100 --out dist/mission-creek-flood-overview
+pnpm render dist/mission-creek-flood-sim.c3d --camera overview --frames 0-300:100 --out dist/mission-creek-flood-overview
 
 pnpm scene marina-flood-sim --bake-live
-pnpm render dist/marina-flood-sim.vim3d --camera overview --frames 0-300:100 --out dist/marina-flood-overview
+pnpm render dist/marina-flood-sim.c3d --camera overview --frames 0-300:100 --out dist/marina-flood-overview
 ```

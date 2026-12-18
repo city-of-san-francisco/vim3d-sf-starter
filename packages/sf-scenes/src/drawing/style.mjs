@@ -4,7 +4,7 @@ import {
   createOutlinePlugin,
   createSectionCutPlugin,
   createStudioLightingPlugin,
-} from '@vim3d/threejs';
+} from '@constructive-3d/threejs';
 import { Color, DoubleSide, Mesh, MeshLambertMaterial, Plane, Vector3 } from 'three';
 
 /** Built-in architectural drawing presets. */
@@ -117,7 +117,7 @@ export function resolveDrawingPreset(preset = 'architectural') {
 
 function isSceneFurniture(object) {
   for (let node = object; node; node = node.parent) {
-    if (node.userData?.vim3dHelper || node.userData?.vim3dWorld) return true;
+    if (node.userData?.constructive3dHelper || node.userData?.constructive3dWorld) return true;
   }
   return false;
 }
@@ -163,7 +163,7 @@ export function buildSectionPlanes({ cutY = null, clip = [] } = {}) {
 }
 
 /**
- * Native Vim3DRenderPlugin that swaps visible scene meshes to matte paper-tone Lambert materials
+ * Native Constructive3DRenderPlugin that swaps visible scene meshes to matte paper-tone Lambert materials
  * during rendering and restores original materials in `afterScene`.
  */
 export function createPaperTonePlugin(options = {}) {
@@ -241,7 +241,7 @@ export function createPaperTonePlugin(options = {}) {
 }
 
 /**
- * Composes `@vim3d/threejs`'s native studio lighting, paper-tone override, section-cut, and
+ * Composes `@constructive-3d/threejs`'s native studio lighting, paper-tone override, section-cut, and
  * object-ID outline plugins into a single configurable architectural drawing style.
  */
 export function createDrawingStyle(options = {}) {
@@ -378,8 +378,8 @@ export function createDrawingStyle(options = {}) {
 }
 
 /**
- * Creates a native `@vim3d/threejs` `ComposedFrameRenderer` configured with the section-cut
- * drawing style, ready to pass directly to `new Vim3DPlayer(scene, { renderer })`.
+ * Creates a native `@constructive-3d/threejs` `ComposedFrameRenderer` configured with the section-cut
+ * drawing style, ready to pass directly to `new Constructive3DPlayer(scene, { renderer })`.
  */
 export function createDrawingRenderer(webglRenderer, options = {}) {
   const style = createDrawingStyle(options);

@@ -1,4 +1,4 @@
-name: Vim3D scene checks
+name: Constructive3D scene checks
 
 on:
   pull_request:

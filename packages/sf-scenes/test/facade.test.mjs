@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
-import { updateProceduralGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { updateProceduralGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { Group, MeshBasicMaterial } from 'three';
 import { facadeGeometry, facadeLayout, wallFrame } from '../src/facade.mjs';
 import { victorianParts } from '../src/victorian.mjs';
-import { countGeometryNodes, serializeObjects } from '../src/vim3d.mjs';
+import { countGeometryNodes, serializeObjects } from '../src/c3d.mjs';
 
 const triangles = ({ positions, indices }) => Array.from({ length: indices.length / 3 }, (_, i) =>
   indices.slice(i * 3, i * 3 + 3).map(vertex => positions.slice(vertex * 3, vertex * 3 + 3)));
@@ -102,13 +102,13 @@ test('Victorian frontage and projecting bay both remove their backing at window 
     .flatMap(({ geometry }) => triangles(geometry));
   const named = cut.map(part => ({ ...part, name: part.suffix }));
   const scene = serializeObjects(named, {});
-  assert.equal(countGeometryNodes(named), scene.match(/^node /gm).length);
+  assert.equal(countGeometryNodes(named), scene.match(/^add \/geo\//gm).length);
   assert.equal(scene.match(/^connect .* \/obj\//gm).length, cut.length);
-  assert.match(scene, /node \/geo\/facade geo:openings\nset floors 0\nset mode "cut"/);
+  assert.match(scene, /add \/geo\/facade geo:openings\nset floors 0\nset mode "cut"/);
   assert.match(scene, /geo:merge/);
   assert.match(scene, /connect \/geo\/facade--input-base\/geometry \/geo\/belt-1--input-path\/target/);
-  assert.match(scene, /node \/geo\/belt-1 geo:sweep/);
-  const compiled = compileScene({ path: 'cut.vim3d', text: `vim3d 2\n${scene}` });
+  assert.match(scene, /add \/geo\/belt-1 geo:sweep/);
+  const compiled = compileScene({ path: 'cut.c3d', text: scene });
   assert.ok(compiled.value, JSON.stringify(compiled.diagnostics));
   const frame = evaluateFrame(compiled.value, 0);
   assert.ok(frame.value, JSON.stringify(frame.diagnostics));
@@ -178,7 +178,7 @@ test('projected belt course stays on the street facade after serialization round
     streets: [[[-20, -9], [50, -9]]], options: { facade: { mode: 'cut' } },
   });
   const scene = serializeObjects(parts.map(part => ({ ...part, name: part.suffix })), {});
-  const compiled = compileScene({ path: 'rounded-course.vim3d', text: `vim3d 2\n${scene}` });
+  const compiled = compileScene({ path: 'rounded-course.c3d', text: scene });
   assert.ok(compiled.value, JSON.stringify(compiled.diagnostics));
   const frame = evaluateFrame(compiled.value, 0);
   assert.ok(frame.value, JSON.stringify(frame.diagnostics));

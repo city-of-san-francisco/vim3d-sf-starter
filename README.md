@@ -81,7 +81,7 @@ DataSF [building footprint heights](packages/sf-scenes/src/sources.mjs) (`hgt_me
 
 Follow [Build a live San Francisco scene](docs/sf-city.md) for a walkthrough of
 loading terrain and city data, previewing it in Three.js, and rendering it in
-Blender. The starter uses [Vim3D](https://github.com/pyramation/vim3d/tree/master/examples)
+Blender. The starter uses [Constructive3D](https://github.com/constructive-io/constructive-3d)
 to turn that data into scenes; you can also use the data sources independently.
 
 Use Node.js 22 and pnpm (see `packageManager` in `package.json`).
@@ -92,10 +92,10 @@ cd sf-3d
 pnpm install --frozen-lockfile
 pnpm scene --list
 pnpm scene alamo-square --flat
-pnpm run view dist/alamo-square.vim3d
+pnpm run view dist/alamo-square.c3d
 pnpm scene sf-neighborhoods --flat
 pnpm scene twin-peaks
-pnpm render dist/twin-peaks.vim3d --frames 0-0 --out dist/twin-peaks-render
+pnpm render dist/twin-peaks.c3d --frames 0-0 --out dist/twin-peaks-render
 ```
 
 Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for streamed DataSF layers: `source:tiles` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Recipes that bake DataSF layers instead fetch during `pnpm scene`. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
@@ -135,7 +135,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | [`sf-route-tween`](packages/sf-scenes/scenes/sf-route-tween/) | Standalone SF Route Lab: teleport, hop above the skyline, or fast-forward through real streets between downtown landmarks |
 | `golden-gate-bridge` | Procedural bridge with stepped Art Deco towers, public elevation for the approaches, and a 12-second top-down flyover in the same scene |
 | `golden-hour`, `golden-hour-gate`, `golden-hour-headlands`, `golden-hour-bay`, `golden-hour-ocean-beach` | A late-July evening with Karl the Fog: a physically based sky written as an HDR environment, a fog bank shaped by how easily ocean air reaches each point, and views of the bridge towers standing out of the fog, the Gate from Battery Spencer, the bay at six and Ocean Beach at sunset |
-| `sf-explore` | The whole city to fly over through Fly for Fog's renderer, with 19 places at their own hours; open with `pnpm run view dist/sf-explore.vim3d --explore` |
+| `sf-explore` | The whole city to fly over through Fly for Fog's renderer, with 19 places at their own hours; open with `pnpm run view dist/sf-explore.c3d --explore` |
 | `architecture-terrain`, `city-builder`, `city-builder-architectural` | Synthetic terrain, five attribute-driven window profiles, draped double yellow road paint and a terrain apron |
 | `character-lineup`, `character-lineup-closeup`, `character-lineup-rear` | Reusable early-2000s PS2-style low-poly character templates, variations, and showcase lineup |
 | `vehicle-lineup`, `vehicle-lineup-closeup`, `vehicle-lineup-rear` | Reusable PS2-era low-poly vehicles (convertible, lowrider, sedan, muscle car, DeLorean DMC-12, taxi, van, motorcycle, high-roof cargo van) and showcase lineup |
@@ -161,9 +161,9 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 
 ```sh
 pnpm scene street-tree-canopy
-pnpm run view dist/street-tree-canopy.vim3d
-pnpm render dist/street-tree-canopy.vim3d --frames 0-0 --out dist/street-tree-canopy-render
-pnpm render dist/street-tree-canopy.vim3d --camera Canopy-Close --frames 0-0 --out dist/street-tree-canopy-close
+pnpm run view dist/street-tree-canopy.c3d
+pnpm render dist/street-tree-canopy.c3d --frames 0-0 --out dist/street-tree-canopy-render
+pnpm render dist/street-tree-canopy.c3d --camera Canopy-Close --frames 0-0 --out dist/street-tree-canopy-close
 ```
 
 Each build fetches up to 3,000 geocoded trees from the [DataSF Street Tree Inventory](https://data.sf.gov/d/tkzw-k3nq) in a fixed window (`-122.437, 37.773, -122.426, 37.781`, WGS84 west/south/east/north). Crown size is a procedural estimate based on diameter at breast height, falling back to planting-plot width or a default. This is an inventory visualization, not a survey of canopy coverage or tree height. `--offline` builds the base ground without network requests.
@@ -225,7 +225,7 @@ See the [zoning guide](.agents/skills/sf-zoning-envelope/SKILL.md) for how to bu
 pnpm run view sf-seismic-liquefaction
 ```
 
-The named recipe fetches the Marina and Cow Hollow data when the viewer opens. To view an existing build or local edits instead, pass `dist/sf-seismic-liquefaction.vim3d`. Amber terrain is a mapped CGS liquefaction zone. Teal buildings are marked work complete (Certificate of Final Completion issued), red are non-compliant, lavender are newly added, and pale yellow is an unrecognized or missing status. Gray buildings have no matching published record in the loaded area; gray does not mean safe or compliant. This is a planning map, not an earthquake simulation or a site-specific assessment.
+The named recipe fetches the Marina and Cow Hollow data when the viewer opens. To view an existing build or local edits instead, pass `dist/sf-seismic-liquefaction.c3d`. Amber terrain is a mapped CGS liquefaction zone. Teal buildings are marked work complete (Certificate of Final Completion issued), red are non-compliant, lavender are newly added, and pale yellow is an unrecognized or missing status. Gray buildings have no matching published record in the loaded area; gray does not mean safe or compliant. This is a planning map, not an earthquake simulation or a site-specific assessment.
 
 Modified from California Geological Survey, Webservice of Official Map of Seismic Hazard Zones (2018).
 
@@ -235,7 +235,7 @@ Modified from California Geological Survey, Webservice of Official Map of Seismi
 
 ```sh
 pnpm scene civic-pulse
-pnpm run view dist/civic-pulse.vim3d
+pnpm run view dist/civic-pulse.c3d
 ```
 
 The PS2-style scene covers a fixed window of SoMa (WGS84 west/south/east/north: `-122.413, 37.777, -122.393, 37.791`). It fetches a fresh snapshot **each time you build**; the viewer does not poll. Rebuild to refresh the data, or use `--offline` for just the base ground without network requests.
@@ -254,7 +254,7 @@ The point layers use bounded SODA GeoJSON queries. The demo is not a complete in
 
 ```sh
 pnpm scene sf-311-pulse
-pnpm run view dist/sf-311-pulse.vim3d
+pnpm run view dist/sf-311-pulse.c3d
 ```
 
 The viewer fetches [DataSF 311 Cases](https://data.sf.gov/d/vw6y-z8j6) (PDDL) when it opens or moves into new map cells. Queries are limited to geocoded cases requested in the past seven days in the Mission, Tenderloin, and South of Market, up to 2,000 cases per visible cell. Neighborhood outlines come from [DataSF Analysis Neighborhoods](https://data.sf.gov/d/j2bu-swwd). Reload to refresh published data; the viewer does not poll.
@@ -284,7 +284,7 @@ Each marker represents a cluster in a 160 m grid, grouped by neighborhood, categ
 
 ```sh
 pnpm scene bay-wheels
-pnpm run view dist/bay-wheels.vim3d
+pnpm run view dist/bay-wheels.c3d
 ```
 
 The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-soma`) covers Downtown, SoMa, Mission Bay, and the Embarcadero (`-122.422, 37.768, -122.386, 37.798`). It fetches live Bay Wheels [GBFS 2.3](https://gbfs.lyft.com/gbfs/2.3/bay/gbfs.json) `station_information` and `station_status` feeds alongside DataSF buildings, streets, and green bikeways **each time you build**; rebuild to refresh the live snapshot, or use `--offline` for the base ground with no network calls. See the [Bay Wheels guide](.agents/skills/sf-bay-wheels/SKILL.md) for render commands and package structure.
@@ -319,8 +319,8 @@ The PS2-style scene family (`bay-wheels`, `bay-wheels-embarcadero`, `bay-wheels-
 
 ```sh
 pnpm scene bart-market-street
-pnpm run view dist/bart-market-street.vim3d
-pnpm render dist/bart-market-street.vim3d --frames 0-1800:900 --out dist/bart-frames
+pnpm run view dist/bart-market-street.c3d
+pnpm render dist/bart-market-street.c3d --frames 0-1800:900 --out dist/bart-frames
 ```
 
 Press **Space** in the viewer to play. The train models carry BART line colors. Gold markers identify Civic Center, Powell, Montgomery, Embarcadero and West Oakland, and small mint markers sit at mapped entrances. The first four stations are shared with Muni Metro; the scene shows **BART trains only**. The turquoise rails and trains are raised and widened for readability; they trace BART's published horizontal alignment, not engineering depths or exact track separation.
@@ -361,7 +361,7 @@ The flat basemap uses generalized U.S. Census shoreline and bounded DataSF build
 
 ```sh
 pnpm scene sf-permits-housing sf-permits-housing-soma sf-permits-housing-mission sf-permits-housing-hero sf-permits-housing-waterfront
-pnpm run view dist/sf-permits-housing.vim3d
+pnpm run view dist/sf-permits-housing.c3d
 ```
 
 The five views share one FBP scene graph: central SF, SoMa, the Mission around Valencia and 16th, the downtown skyline from SoMa, and the corridor toward Mission Bay. The PS2 gradient backdrop sits behind a coarse elevation apron around the detailed district terrain. Build a fresh scene to fetch current DataSF records and elevation; the viewer does not poll. Use `--offline` to compile without fetching data.
@@ -376,7 +376,7 @@ Each layer uses a square-root scale based on its own unit measure. Markers sit o
 
 ```sh
 pnpm scene sf-public-safety-pulse
-pnpm run view dist/sf-public-safety-pulse.vim3d
+pnpm run view dist/sf-public-safety-pulse.c3d
 ```
 
 | Marker | DataSF layer |
@@ -403,8 +403,8 @@ Taller columns mean more distinct events at the same published intersection, not
 
 ```sh
 pnpm scene corridor-health corridor-health-corridor
-pnpm render dist/corridor-health.vim3d --frames 0-0 --out dist/corridor-health-aerial
-pnpm render dist/corridor-health-corridor.vim3d --frames 0-0 --out dist/corridor-health-street
+pnpm render dist/corridor-health.c3d --frames 0-0 --out dist/corridor-health-aerial
+pnpm render dist/corridor-health-corridor.c3d --frames 0-0 --out dist/corridor-health-street
 ```
 
 The scene spans roughly 16th to 24th Street in the Mission. Each build queries the
@@ -494,12 +494,12 @@ See the [Mission Creek and Marina flood simulation guide](.agents/skills/mission
 
 ```sh
 pnpm scene prop-k-park-shadows
-pnpm run view dist/prop-k-park-shadows.vim3d
+pnpm run view dist/prop-k-park-shadows.c3d
 ```
 
 The scene loops from one hour after sunrise to one hour before sunset in Pacific local time, following the [study window](https://sfplanning.org/resource/shadow-analysis-procedures-and-scope-requirements) used for San Francisco's Sunlight Ordinance (Proposition K, Planning Code Section 295). **Green** is direct sun and **indigo** is modeled building shade. The file includes Overview, Salesforce, Yerba-Buena and Union-Square cameras. The default date is March 20, 2026; the `-summer`, `-fall` and `-winter` recipes cover June 21, September 22 and December 21.
 
-Each build fetches bounded [DataSF building footprints](https://data.sf.gov/d/ynuv-fyni) with measured median LiDAR heights, the [DataSF Union Square boundary](https://data.sf.gov/d/gtr9-ntp6), and the [Salesforce Park](https://www.openstreetmap.org/relation/8524888) and [Yerba Buena Gardens](https://www.openstreetmap.org/way/28842443) boundaries from OpenStreetMap. Vim3D's solar-position calculation drives an animated directional light. The scene casts rays through building prisms on a clipped 5 m park grid at intervals of up to 15 minutes, then replays the shadow cells as geometry rather than using shadow maps. Each generated file lists the day's sampled fraction of park area-time in shadow; this is **not** an official annual shadow load or Theoretical Annual Available Sunlight calculation. `--offline` builds the sun and ground only.
+Each build fetches bounded [DataSF building footprints](https://data.sf.gov/d/ynuv-fyni) with measured median LiDAR heights, the [DataSF Union Square boundary](https://data.sf.gov/d/gtr9-ntp6), and the [Salesforce Park](https://www.openstreetmap.org/relation/8524888) and [Yerba Buena Gardens](https://www.openstreetmap.org/way/28842443) boundaries from OpenStreetMap. A solar-position calculation drives an animated directional light. The scene casts rays through building prisms on a clipped 5 m park grid at intervals of up to 15 minutes, then replays the shadow cells as geometry rather than using shadow maps. Each generated file lists the day's sampled fraction of park area-time in shadow; this is **not** an official annual shadow load or Theoretical Annual Available Sunlight calculation. `--offline` builds the sun and ground only.
 
 This is an educational model, not a Section 295 determination. Union Square illustrates a Rec and Park property; Salesforce Park and Yerba Buena Gardens are included for comparison, not as claims of ordinance jurisdiction. The model assumes flat local grade and a roughly [21 m Salesforce Park deck](https://www.tjpa.org/salesforce-transit-center/salesforce-park). Cells sampled inside building volumes are excluded from the display and the area-time calculation. It omits terrain, vegetation, cloud cover, and buildings not captured in DataSF's LiDAR-height inventory, including later construction.
 
@@ -507,7 +507,7 @@ This is an educational model, not a Section 295 determination. Union Square illu
 
 ```sh
 pnpm scene bay-bridge-cable-wave --offline
-pnpm run view dist/bay-bridge-cable-wave.vim3d
+pnpm run view dist/bay-bridge-cable-wave.c3d
 ```
 
 The stylized crossing runs west to east (left to right in the default waterfront view). One procedural oscillator lights 71 vertical hangers, with a two-frame `chf()` delay between neighbors. Each delayed sample is applied to its hanger's emissive RGB ports using `ref`. No audio, downloads, or live data are needed. See the [demo skill](.agents/skills/bay-bridge-cable-wave/SKILL.md) for frame captures and the evaluator test.
@@ -518,7 +518,7 @@ Build with public elevation and render the northbound `Deck-Flyover` camera. The
 
 ```sh
 pnpm scene golden-gate-bridge
-pnpm render dist/golden-gate-bridge.vim3d --camera Deck-Flyover --fps 24 --frames 0-288:72 --out dist/golden-gate-flyover
+pnpm render dist/golden-gate-bridge.c3d --camera Deck-Flyover --fps 24 --frames 0-288:72 --out dist/golden-gate-flyover
 ```
 
 ### Golden Gate Bridge pixel art
@@ -531,12 +531,12 @@ These scenes light the city with a sky computed for the scene's date and place, 
 
 ```sh
 pnpm scene golden-hour golden-hour-gate
-pnpm render dist/golden-hour-gate.vim3d --frames 0-0 --out dist/golden-hour-gate-render
+pnpm render dist/golden-hour-gate.c3d --frames 0-0 --out dist/golden-hour-gate-render
 ```
 
 The sky follows sunlight through the atmosphere, scattered by air and haze, with two decks of cloud each lit by the sun at its own height, so they stay red after the ground has gone dark. `pnpm scene` writes it beside the scene as `dist/skies/<scene>.hdr`, and the scene reads it with `world environment hdr`. In the browser renderer it is the background and lights physical materials, which is why the water mirrors it. A district asks for it with `"environment": { "mode": "atmosphere" }` in `sceneLighting`, with optional `intensity`, `cloud` (cover from 0 to 1) and `murk`. When the lighting also sets `haze`, its colour defaults to the horizon at that moment.
 
-Karl comes from a map of how hard it is for ocean air to reach each point of the terrain while keeping to low ground. Air reaches the sea and the Golden Gate most easily, then the western avenues, and downtown last; Twin Peaks is too high for it. The fog covers everything easier to reach than a front that follows the solar hour: it clears from the beach in the early afternoon and is back through the Gate by sunset. A district turns it on with `"karl": {}`. `front` sets it by hand (Ocean Beach is about 0.1, the Golden Gate 0.24, the Marina 0.44 and downtown 0.66), and `late: true` keeps it offshore at sunset, as `golden-hour-ocean-beach` does. The fog is a mesh, so every Vim3D renderer draws it, and its top glows in the colour of the low sun. Buildings stream into these scenes in `pnpm run view`; the render command leaves out live layers, so stills show the terrain, the bridge, the water and the fog.
+Karl comes from a map of how hard it is for ocean air to reach each point of the terrain while keeping to low ground. Air reaches the sea and the Golden Gate most easily, then the western avenues, and downtown last; Twin Peaks is too high for it. The fog covers everything easier to reach than a front that follows the solar hour: it clears from the beach in the early afternoon and is back through the Gate by sunset. A district turns it on with `"karl": {}`. `front` sets it by hand (Ocean Beach is about 0.1, the Golden Gate 0.24, the Marina 0.44 and downtown 0.66), and `late: true` keeps it offshore at sunset, as `golden-hour-ocean-beach` does. The fog is a mesh, so every renderer draws it, and its top glows in the colour of the low sun. Buildings stream into these scenes in `pnpm run view`; the render command leaves out live layers, so stills show the terrain, the bridge, the water and the fog.
 
 ### Explore San Francisco
 
@@ -544,9 +544,9 @@ The explorer is the whole city to fly over, drawn by the renderer of Fly for Fog
 
 ```sh
 pnpm scene sf-explore
-pnpm run view dist/sf-explore.vim3d --explore
+pnpm run view dist/sf-explore.c3d --explore
 # Open directly at Sutro Tower:
-pnpm run view dist/sf-explore.vim3d --explore --place sutro-tower-dusk
+pnpm run view dist/sf-explore.c3d --explore --place sutro-tower-dusk
 # Every place in the panel as a 1600 by 900 PNG in dist/explore-shots:
 pnpm shots
 ```
@@ -571,7 +571,7 @@ Everything is drawn with the game's materials and passes:
 
 The Palace of Fine Arts, the two windmills of Golden Gate Park and the western crossing of the Bay Bridge come from the game's model kit.
 
-These shaders need the browser. A `.vim3d` file cannot carry GLSL, so the native renderer and the Blender bridge draw `sf-explore` as the plain scene it is; the golden-hour scenes above are the part that works in every renderer. The explorer plugs into Vim3D as a different renderer for the player (`src/explore/stage.mjs`). City drive gained hooks that let a host reshape the terrain, supply the ground material, ask for more DataSF layers with each tile and draw the buildings itself.
+These shaders need the browser. A `.c3d` file cannot carry GLSL, so the native renderer and the Blender bridge draw `sf-explore` as the plain scene it is; the golden-hour scenes above are the part that works in every renderer. The explorer uses a custom renderer (`src/explore/stage.mjs`). City drive gained hooks that let a host reshape the terrain, supply the ground material, ask for more DataSF layers with each tile and draw the buildings itself.
 
 Still missing: the far parks have no trees, the parks have no footpaths, Alcatraz has no buildings, and the Painted Ladies are plain blocks.
 
@@ -579,13 +579,13 @@ Still missing: the far parks have no trees, the parks have no footpaths, Alcatra
 
 ```sh
 pnpm scene golden-gate-bridge --offline
-pnpm run view dist/golden-gate-bridge.vim3d --game
+pnpm run view dist/golden-gate-bridge.c3d --game
 # Full-city free roam, starting near Civic Center on Market Street:
 pnpm scene sf-city-drive
-pnpm run view dist/sf-city-drive.vim3d --game --radius 420
+pnpm run view dist/sf-city-drive.c3d --game --radius 420
 # The original downtown-only scene:
 pnpm scene market-street --flat
-pnpm run view dist/market-street.vim3d --game
+pnpm run view dist/market-street.c3d --game
 ```
 
 Drive with **WASD** or the **arrow keys**. Hold **Space** to charge a jump and
@@ -611,7 +611,7 @@ Streetlights glow brighter after dark, and car headlights, tail lights and
 cabin lights come on with it: traffic headlights follow the sky, and your car's
 **Headlights** and **Interior** menus pick Auto, On or Off (**L** and **I**
 toggle them, also in the command palette). Start at a given local time with
-`--time HH:MM`, for example `pnpm run view dist/sf-city-drive.vim3d --game --time 19:10`.
+`--time HH:MM`, for example `pnpm run view dist/sf-city-drive.c3d --game --time 19:10`.
 The north-up minimap follows the car (or the free-fly camera), shows your recent
 path, and maps nearby streets and buildings in `sf-city-drive`. The Mode menu
 switches between your car and the free-fly camera.
@@ -633,7 +633,7 @@ Press **E** again to get out. The driver's side door gives you manual control di
 Add `--fog` to play through Fly for Fog's renderer, the one `sf-explore` uses:
 
 ```sh
-pnpm run view dist/sf-city-drive.vim3d --game --fog
+pnpm run view dist/sf-city-drive.c3d --game --fog
 ```
 
 The car, cameras, traffic, minimap, palette and Mode menu are the game's; the sky, Karl the Fog, the swelling sea,
@@ -709,7 +709,7 @@ cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,
 `parent Chase Car`, then `position 0 3 -6` and `camera lookat 0 2 15` (one
 command per line) make a working car-relative camera. Moving `Car` in the
 scene moves `Chase`. The browser game keymap flies the view camera.
-The stock `vim3d-cli view` host exposes no vehicle controller or
+The stock `constructive-3d view` host exposes no vehicle controller or
 hook for mapping held keys to a scene object's live transform and switching
 among cameras attached to it. Try WASD in the stock viewer with that rig: it
 does not move `Car`. The starter's opt-in host supplies that input and
@@ -719,12 +719,12 @@ controller using the existing player, adapter and tile loaders.
 
 Camera moves, pulsing lights and walk cycles in these scenes are driven by expressions: formulas evaluated every frame that can read time (`$F`, `$T`) and channels (`ch()`, `chf()`, `cht()`, `chramp()`).
 
-```vim3d
+```c3d
 expr /obj/hero/ty "2 + 8 * ch('/ch/ramp')"
 expr /obj/hero/tx "cos($T * $TAU)"
 ```
 
-The [channel expressions skill](.agents/skills/vim3d-channel-expressions/SKILL.md) covers the functions, the `/ch` channel context and its operators, audio and plugin channels, per-point expressions and the diagnostics. The [scene format specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC.md) is the normative reference, and the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) documents the graph format the district recipes and compiled scenes are stored in.
+The [channel expressions skill](.agents/skills/constructive-3d-channel-expressions/SKILL.md) covers the functions, the `/ch` channel context and its operators, audio and plugin channels, per-point expressions and the diagnostics. The [scene format specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md) is the normative reference, and the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) documents the graph format the district recipes and compiled scenes are stored in.
 
 Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKILL.md) for a standalone demo: one tide channel raises the water, colours it by depth and triggers pump-station warning lights, while object refs keep two callout cameras on the waterline.
 
@@ -736,7 +736,7 @@ Try the [Bayview rising-tide controller](.agents/skills/bayview-rising-tide/SKIL
 - [`@sf-starter/zoning`](packages/sf-zoning/) parses SF Planning zoning and height and bulk districts and classifies roof headroom, with no renderer dependencies.
 - [`@sf-starter/street-trees`](packages/sf-street-trees/) classifies street tree inventory records and estimates seeded crown dimensions without renderer dependencies.
 - [Reusable source modules](packages/sf-scenes/src/) cover data, terrain, landmark meshes, architecture, and scene generation.
-- [Agent skills](.agents/skills/) include upstream scene skills plus local guides for [SF geodata](.agents/skills/sf-geodata/SKILL.md), [SF scenes](.agents/skills/sf-scenes/SKILL.md), [SF zoning envelopes](.agents/skills/sf-zoning-envelope/SKILL.md) and [channel expressions](.agents/skills/vim3d-channel-expressions/SKILL.md).
+- [Agent skills](.agents/skills/) include upstream scene skills plus local guides for [SF geodata](.agents/skills/sf-geodata/SKILL.md), [SF scenes](.agents/skills/sf-scenes/SKILL.md), [SF zoning envelopes](.agents/skills/sf-zoning-envelope/SKILL.md) and [channel expressions](.agents/skills/constructive-3d-channel-expressions/SKILL.md).
 - [Hunters Point Shipyard research](research/hunters-point-shipyard/) collects plans, room layouts, crane and Navy building facts, and textures for realistic Shipyard scenes.
 - [Attribution](ATTRIBUTION.md) lists data and modeling sources and the terms that apply to them.
 
@@ -746,7 +746,7 @@ To preview Frontier Tower's City of Awe neon with live building and street layer
 
 ```sh
 pnpm scene frontier-tower
-pnpm run view dist/frontier-tower.vim3d
+pnpm run view dist/frontier-tower.c3d
 ```
 
 Use an alternate scene name in the same commands to play the helicopter, street hero, rooftop rise, or 18-second drive-through.
@@ -755,19 +755,19 @@ For stills with the same DataSF geometry included, bake the bounded layers at sc
 
 ```sh
 pnpm scene frontier-tower --bake-live
-pnpm render dist/frontier-tower.vim3d --fps 24 --frames 0-192:48 --out dist/frontier-stills
+pnpm render dist/frontier-tower.c3d --fps 24 --frames 0-192:48 --out dist/frontier-stills
 ```
 
 For the street-level hero with bloom, bake its DataSF geometry and generated blue-hour HDR sky, then render it in Blender Cycles (set `BLENDER` if Blender 4.2+ isn't on your PATH):
 
 ```sh
 pnpm scene frontier-tower-street-hero --bake-live
-pnpm dlx @vim3d/blender@0.7.2 packages/sf-scenes/dist/frontier-tower-street-hero.vim3d \
+pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender packages/sf-scenes/dist/frontier-tower-street-hero.c3d \
   -o frontier-city-of-awe.png --frame 0 --width 1920 --height 1080 --samples 96 --bloom 0.38
 ```
 
 To preview the animated neon pulse and drifting sky with real-time GLSL bloom, run
-`pnpm run view dist/frontier-tower-street-hero.vim3d --neon` after baking (or use `frontier-tower-drive-through` for the longer shot). Add
+`pnpm run view dist/frontier-tower-street-hero.c3d --neon` after baking (or use `frontier-tower-drive-through` for the longer shot). Add
 `--shots /absolute/path/to/frames` to capture its timeline at 30 fps, then encode the numbered PNGs:
 
 ```sh
@@ -778,8 +778,8 @@ ffmpeg -framerate 30 -i /absolute/path/to/frames/frame-%04d.png -c:v libx264 -pi
 
 ```sh
 pnpm scene alamo-square-ps2 alamo-square-ps2-wide
-pnpm render dist/alamo-square-ps2.vim3d --ps2 --out dist/alamo-picnic
-pnpm render dist/alamo-square-ps2-wide.vim3d --ps2 --out dist/alamo-park
+pnpm render dist/alamo-square-ps2.c3d --ps2 --out dist/alamo-picnic
+pnpm render dist/alamo-square-ps2-wide.c3d --ps2 --out dist/alamo-park
 ffmpeg -i packages/sf-scenes/dist/alamo-picnic/shot-0001.png -vf scale=iw*2:ih*2:flags=neighbor -frames:v 1 alamo-picnic.png
 ```
 
@@ -789,10 +789,10 @@ This recipe fetches six bounded DataSF footprint extrudes when built and adds au
 
 ```sh
 pnpm scene civic-center embarcadero --style ps2
-pnpm render dist/civic-center.ps2.vim3d --ps2 --out dist/civic-ps2
+pnpm render dist/civic-center.ps2.c3d --ps2 --out dist/civic-ps2
 ```
 
-Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and built-in haze. The flag writes `<scene>.ps2.vim3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.vim3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
+Use `--style ps2` (or set `"look": "ps2"` in a district config) for matte materials, sunset lighting and built-in haze. The flag writes `<scene>.ps2.c3d`, leaving regular outputs and named recipes such as `alamo-square-ps2.c3d` untouched. `--ps2` on the render command captures one 480×270 still with shadow maps and AO off; FFmpeg is optional for nearest-neighbor upscaling.
 
 Alamo Square and other PS2 scenes build their crowds from walkable surfaces: sitters, dogs and picnics on lawns; walkers and joggers on paths; and standing groups in plazas. The generator uses the scene's seed (override with `--seed`), fits the figures to the surface under their feet, and avoids building footprints. PS2 builds bake eligible live layers for placement. Scenes with only streamed geometry or no mapped walkable surfaces get the look without a crowd.
 
@@ -817,18 +817,18 @@ using Spec 2 channels. The FBP node's `time` sets the starting phase (default
 Hosts can call `sample(seconds)` for position, heading and pose without building
 meshes, and inject their own factories through the asset's `behaviors` option.
 
-**CLI viewport-size limitation (0.16.3):** run `vim3d-cli render scene.vim3d --frames 0-0 --out shots --width 480 --height 270`; the CLI rejects `--width`. Its headless capture implementation already accepts a framebuffer `size`, which the starter calls for `--ps2`. Exposing viewport size on the CLI would remove this wrapper path. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
+For a smaller still, run `constructive-3d render scene.c3d --frames 0-0 --out shots --size 480x270`. The `--ps2` wrapper sets its own capture size and rendering options. The scene's sunset gradient is geometry because the built-in sky offers no authorable horizon/zenith color stops.
 
-The architectural city selects each lot's window profile from `layerOptions.lots.attributesByLot` (explicit `windowStyle`, then `zone`, then seeded position). Its scene declares a Nishita environment and Cycles bounce/clamp settings for the [Blender renderer](https://www.npmjs.com/package/@vim3d/blender):
+The architectural city selects each lot's window profile from `layerOptions.lots.attributesByLot` (explicit `windowStyle`, then `zone`, then seeded position). Its scene declares a Nishita environment and Cycles bounce/clamp settings for the [Blender renderer](https://www.npmjs.com/package/@constructive-3d/blender):
 
 ```sh
 pnpm scene city-builder-architectural --offline
-pnpm dlx @vim3d/blender@0.4.0 packages/sf-scenes/dist/city-builder-architectural.vim3d -o city.png
+pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender packages/sf-scenes/dist/city-builder-architectural.c3d -o city.png
 ```
 
 ## Section-cut architectural drawing mode
 
-Any `.vim3d` scene can be viewed or rendered as a technical architectural drawing using `@vim3d/threejs`'s native render plugin pipeline (`createFrameRenderer`, `composeRenderPlugins`, `createStudioLightingPlugin`, `createSectionCutPlugin`, `createOutlinePlugin`) paired with a reusable paper-tone plugin (`packages/sf-scenes/src/drawing/`):
+Any `.c3d` scene can be viewed or rendered as a technical architectural drawing using `@constructive-3d/threejs`'s native render plugin pipeline (`createFrameRenderer`, `composeRenderPlugins`, `createStudioLightingPlugin`, `createSectionCutPlugin`, `createOutlinePlugin`) paired with a reusable paper-tone plugin (`packages/sf-scenes/src/drawing/`):
 
 <table>
   <tr>
@@ -849,24 +849,24 @@ Any `.vim3d` scene can be viewed or rendered as a technical architectural drawin
 
 ```sh
 # Interactive drawing viewer (viewpoints, presets, live horizontal/vertical section cuts, PNG export)
-pnpm run view dist/city-builder.vim3d --drawing
-pnpm run view dist/city-builder.vim3d --drawing --preset blueprint --cut 12
+pnpm run view dist/city-builder.c3d --drawing
+pnpm run view dist/city-builder.c3d --drawing --preset blueprint --cut 12
 
 # Headless multi-view drawing renders (default views: axon-cut, plan, cutaway, elevation, scene)
-pnpm render dist/city-builder.vim3d --drawing --out dist/city-drawing
-pnpm render dist/city-builder.vim3d --drawing --preset blueprint --view axon-cut,plan --size 1200x675 --dpr 2 --out dist/city-blueprint
+pnpm render dist/city-builder.c3d --drawing --out dist/city-drawing
+pnpm render dist/city-builder.c3d --drawing --preset blueprint --view axon-cut,plan --size 1200x675 --dpr 2 --out dist/city-blueprint
 ```
 
 Built-in presets are `architectural` (warm drafting paper, graphite section poché, charcoal outlines), `blueprint` (Prussian blue cyanotype, crisp white linework), and `ink` (bright white paper, high-contrast black linework). Pass `--modelled` to keep the scene's original materials while retaining studio lighting, section cuts, and object-ID outlines.
 
 ## Update the upstream scene skills
 
-From the repository root, run `npx skills add pyramation/vim3d` and select the three skills below, or use the non-interactive equivalent:
+From the repository root, run `npx skills add constructive-io/constructive-3d` and select the three skills below, or use the non-interactive equivalent:
 
 ```sh
-npx skills add pyramation/vim3d --skill vim3d-scenes vim3d-public-data vim3d-city-gis --agent codex --yes
+npx skills add constructive-io/constructive-3d --skill constructive-3d-scenes constructive-3d-public-data constructive-3d-city-gis --agent codex --yes
 ```
 
-The installer puts the generic skills in `.agents/skills/` and records their source and hashes in [`skills-lock.json`](skills-lock.json). Commit both together; keep the generic skills unchanged and edit the SF skills separately. See [the upstream install guide](https://github.com/pyramation/vim3d/blob/master/.agents/skills/README.md).
+The installer puts the generic skills in `.agents/skills/` and records their source and hashes in [`skills-lock.json`](skills-lock.json). Commit both together; keep the generic skills unchanged and edit the SF skills separately. See [the upstream install guide](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/README.md).
 
-This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/san-francisco-data/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); the installed scene skills retain their [upstream license](.agents/VIM3D-LICENSE.txt). Separate terms apply to third-party data and materials.
+This pnpm workspace and its main-branch CI/README structure are adapted from [sf-boilerplates](https://github.com/san-francisco-data/sf-boilerplates/tree/1f48a3ab174c0efc233801e706cb8a8b8f657db0/default/workspace). It needs no Postgres or Docker. Starter code uses [The San Francisco License](LICENSE); the installed scene skills retain their [upstream license](.agents/CONSTRUCTIVE-3D-LICENSE.txt). Separate terms apply to third-party data and materials.

@@ -1,5 +1,5 @@
-import { compileScene, evaluateFrame } from '@vim3d/core';
-import { Vim3DThreeScene } from '@vim3d/threejs';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { Constructive3DThreeScene } from '@constructive-3d/threejs';
 import { Color, Vector2, WebGLRenderer } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -23,8 +23,8 @@ async function run() {
     if (!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
     return response.text();
   };
-  const [text, landmarks] = await Promise.all([load('skyline.vim3d'), load('landmarks.inc')]);
-  const scene = unwrap(compileScene({ path: 'skyline.vim3d', text }, {
+  const [text, landmarks] = await Promise.all([load('skyline.c3d'), load('landmarks.inc')]);
+  const scene = unwrap(compileScene({ path: 'skyline.c3d', text }, {
     fps, frameCount, readFile: path => path === 'landmarks.inc' ? landmarks : null,
   }));
   const fixed = new URLSearchParams(location.search).get('frame');
@@ -35,7 +35,7 @@ async function run() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const halfFloatTargets = supportsHalfFloatTargets(renderer.extensions);
   let refresh = true;
-  const adapter = new Vim3DThreeScene({ onEnvironmentChange: () => { refresh = true; } });
+  const adapter = new Constructive3DThreeScene({ onEnvironmentChange: () => { refresh = true; } });
   adapter.scene.background = new Color(...scene.view.backgroundColor);
   const water = createWater(halfFloatTargets);
   adapter.scene.add(water);

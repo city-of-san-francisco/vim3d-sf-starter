@@ -20,12 +20,12 @@ import { file } from '../files.mjs';
 
 const { values } = parseArgs({ options: {
   only: { type: 'string' }, out: { type: 'string', default: 'dist/explore-shots' }, size: { type: 'string', default: '1600x900' },
-  browser: { type: 'string', default: process.env.VIM3D_BROWSER ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' },
+  browser: { type: 'string', default: process.env.CONSTRUCTIVE_3D_BROWSER ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' },
 } });
 const [width, height] = values.size.split('x').map(Number);
 if (!(width > 0 && height > 0)) throw new Error('Expected --size as WIDTHxHEIGHT');
 
-const viewer = spawn(process.execPath, [fileURLToPath(file('src/view.mjs')), fileURLToPath(file('dist/sf-explore.vim3d')),
+const viewer = spawn(process.execPath, [fileURLToPath(file('src/view.mjs')), fileURLToPath(file('dist/sf-explore.c3d')),
   '--explore', '--shots', values.out, '--port', '0', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
 const url = await new Promise((resolve, reject) => {
   viewer.once('exit', code => reject(new Error(`The viewer stopped before it started (exit ${code}); run pnpm scene sf-explore first`)));

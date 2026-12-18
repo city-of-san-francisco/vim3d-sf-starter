@@ -1,5 +1,5 @@
-import { fromStorageGraph } from '@vim3d/core';
-import { createBloomPlugin, Vim3DPlayer } from '@vim3d/threejs';
+import { fromStorageGraph } from '@constructive-3d/core';
+import { createBloomPlugin, Constructive3DPlayer } from '@constructive-3d/threejs';
 import { SRGBColorSpace, TextureLoader, WebGLRenderer } from 'three';
 
 function value(result) {
@@ -17,7 +17,7 @@ async function start(canvas) {
   const renderer = new WebGLRenderer({ canvas, preserveDrawingBuffer: capture });
   renderer.setSize(960, 540);
   const textures = new TextureLoader(), pending = [];
-  const player = new Vim3DPlayer(scene, {
+  const player = new Constructive3DPlayer(scene, {
     renderer, plugins: [createBloomPlugin({ threshold: 1.15, intensity: 0.52, radius: 0.64 })],
     loadTexture(asset) {
       let resolve, reject;

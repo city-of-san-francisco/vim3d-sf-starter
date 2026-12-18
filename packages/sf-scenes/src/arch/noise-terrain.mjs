@@ -1,4 +1,4 @@
-import { sampleNoise2D } from '@vim3d/core';
+import { sampleNoise2D } from '@constructive-3d/core';
 
 export function noiseHeightfield({ columns, rows, origin, spacing, gain = 0.5, ...noise } = {}) {
   if (!Number.isInteger(columns) || columns < 2 || !Number.isInteger(rows) || rows < 2 ||

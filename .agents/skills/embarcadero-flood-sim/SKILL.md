@@ -1,6 +1,6 @@
 ---
 name: embarcadero-flood-sim
-description: Run, render, or extend the Embarcadero & Ferry Building 3D flood and sea-level rise simulation driven by Vim3D Spec 2 channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat) over real SF Terrarium terrain and DataSF footprints.
+description: Run, render, or extend the Embarcadero & Ferry Building 3D flood and sea-level rise simulation driven by channels (ch:ramp, ch:lag, ch:spring, expr, ref, lookat) over real SF Terrarium terrain and DataSF footprints.
 ---
 
 # Run the Embarcadero 3D flood and sea-level rise simulation
@@ -9,7 +9,7 @@ From the repository root:
 
 ```sh
 pnpm scene embarcadero-flood-sim
-pnpm run view dist/embarcadero-flood-sim.vim3d
+pnpm run view dist/embarcadero-flood-sim.c3d
 ```
 
 The scene opens on `overview` looking southwest across San Francisco Bay toward the Ferry Building, Embarcadero promenade, and Financial District skyline. Play the timeline or seek to frames `0`, `100`, `200`, and `300` at 30 fps.
@@ -46,7 +46,7 @@ The scene opens on `overview` looking southwest across San Francisco Bay toward 
 
 ## Spec 2 channel network
 
-Edit [the scene source](../../../packages/sf-scenes/scenes/embarcadero-flood-sim.vim3d), not the copy in `dist/`:
+Edit [the scene source](../../../packages/sf-scenes/scenes/embarcadero-flood-sim.c3d), not the copy in `dist/`:
 
 - `/ch/surge` sweeps elevation from `0.95 m` to `4.60 m` MSL over 10 s (`fit($T, 0, 10, 0.95, 4.60)`).
 - `/ch/wave` adds storm-swell harmonics (`sin`, `$TAU`, `smoothstep`, and deterministic `noise()`) into `/ch/water-msl`.
@@ -61,6 +61,6 @@ Add `--offline` for schematic Embarcadero terrain without network calls. Before 
 
 ```sh
 pnpm scene embarcadero-flood-sim --bake-live
-pnpm render dist/embarcadero-flood-sim.vim3d --camera overview --frames 0-300:100 --out dist/embarcadero-flood-overview
-pnpm render dist/embarcadero-flood-sim.vim3d --camera ferry-plaza --frames 0-200:200 --out dist/embarcadero-flood-plaza
+pnpm render dist/embarcadero-flood-sim.c3d --camera overview --frames 0-300:100 --out dist/embarcadero-flood-overview
+pnpm render dist/embarcadero-flood-sim.c3d --camera ferry-plaza --frames 0-200:200 --out dist/embarcadero-flood-plaza
 ```

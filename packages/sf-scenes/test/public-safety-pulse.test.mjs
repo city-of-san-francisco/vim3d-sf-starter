@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { mapFrame } from '../src/map-graph.mjs';
 import { buildSafetyMarkers } from '../src/public-safety-pulse.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -82,9 +82,9 @@ test('SoMa pulse renders deduplicated, animated layers on real-footprint geometr
   });
   checkScene(name, text);
   assert.match(text, /view bgcolor 0.016 0.026 0.048/);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
   const extrude = id => {
-    const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ([^\\n]+)\\nset base ([^\\n]+)`));
+    const match = text.match(new RegExp(`add /geo/${id} geo:extrude\\nset footprint .+\\nset height ([^\\n]+)\\nset base ([^\\n]+)`));
     assert.ok(match, `Missing extrude ${id}`);
     return match.slice(1).map(Number);
   };
@@ -98,7 +98,7 @@ test('SoMa pulse renders deduplicated, animated layers on real-footprint geometr
   assert.match(text, /https:\/\/data.sf.gov\/d\/nuek-vuh3/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/wg3w-h783/);
   assert.doesNotMatch(text, /ems--2|pd--2|call-1|report-1|source:tiles/);
-  const compiled = compileScene({ path: `${name}.vim3d`, text }).value;
+  const compiled = compileScene({ path: `${name}.c3d`, text }).value;
   const emissionAt = (frame, path) => evaluateFrame(compiled, frame).value.objects
     .find(object => object.path === path).material.emission;
   for (const path of ['/obj/ems--1', '/obj/pd--1']) {

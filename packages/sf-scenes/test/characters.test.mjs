@@ -232,7 +232,7 @@ test('PS2 lineup cameras share exactly the same seeded character geometry', asyn
     buildScene(name, entries.get(name), { offline: true, style: 'ps2', seed: 'shared' })));
   const cameras = variants.map(text => text.match(/^view camera (.+)$/m)[1]);
   assert.equal(new Set(cameras).size, variants.length);
-  const casts = variants.map(text => text.match(/^node \/geo\/ped-\d+--[^\n]+ geo:mesh\nset positions .+$/gm));
+  const casts = variants.map(text => text.match(/^add \/geo\/ped-\d+--[^\n]+ geo:mesh\nset positions .+$/gm));
   assert.ok(casts[0]?.length);
   for (const cast of casts.slice(1)) assert.deepEqual(cast, casts[0]);
 });

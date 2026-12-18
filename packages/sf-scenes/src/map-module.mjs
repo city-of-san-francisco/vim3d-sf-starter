@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { definitionHash } from './map-graph.mjs';
-import { serializeObjects } from './vim3d.mjs';
+import { serializeObjects } from './c3d.mjs';
 
 const marker = '# FBP ';
 const digest = text => createHash('sha256').update(text).digest('hex');

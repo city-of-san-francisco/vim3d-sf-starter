@@ -10,7 +10,7 @@ import { withLiveTiles } from '../scene-tiles.mjs';
 import { loadDataSf, sources } from '../sources.mjs';
 import { placeTerrainLayers } from '../terrain-preview.mjs';
 import { districtTileCommands } from '../tile-scenes.mjs';
-import { serializeObjects } from '../vim3d.mjs';
+import { serializeObjects } from '../c3d.mjs';
 import { buildInundationBuildings, EMBARCADERO_STAGES } from './inundation.mjs';
 
 const node = (name, type, values = {}) => ({
@@ -127,7 +127,7 @@ export async function buildCoastalFloodSim(config, options = {}) {
   } = config;
   const { offline, flat, style, fetchTile, fetchPage } = options;
   const bakeLive = !offline && Boolean(options.bakeLive ?? options['bake-live']);
-  const source = await readFile(file(`scenes/${name}.vim3d`), 'utf8');
+  const source = await readFile(file(`scenes/${name}.c3d`), 'utf8');
 
   const flatTerrain = {
     ...fallbackTerrain,

@@ -1,4 +1,4 @@
-import { Heightfield } from '@vim3d/core';
+import { Heightfield } from '@constructive-3d/core';
 import { clipRing, extent, scanline } from '../geometry.mjs';
 import { openRing, ringArea } from '../meshes.mjs';
 
