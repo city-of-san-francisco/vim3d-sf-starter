@@ -1,4 +1,4 @@
-import { toSceneFills, toScenePoints, toSceneRibbons } from '@vim3d/geojson';
+import { toSceneFills, toScenePoints, toSceneRibbons } from '@constructive-3d/geojson';
 import { extent, localProjection } from './geometry.mjs';
 import { clipSurfaceMesh, geometryBounds } from './meshes.mjs';
 import { layerMeshNamer } from './mesh-names.mjs';

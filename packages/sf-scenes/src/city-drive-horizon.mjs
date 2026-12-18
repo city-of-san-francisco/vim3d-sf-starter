@@ -1,5 +1,5 @@
-import { Heightfield } from '@vim3d/core';
-import { readTerrarium } from '@vim3d/tiles';
+import { Heightfield } from '@constructive-3d/core';
+import { readTerrarium } from '@constructive-3d/tiles';
 import {
   BufferGeometry, Color, DataTexture, EqualStencilFunc, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
   PlaneGeometry, RedFormat, ReplaceStencilOp, Vector4,
@@ -92,7 +92,7 @@ export function createCityDriveHorizon(scene, { flat, onChange, onError, config 
   load = readCityDriveHorizon } = {}) {
   const group = new Group();
   group.name = 'city-drive-horizon';
-  group.userData.vim3dHelper = true;
+  group.userData.constructive3dHelper = true;
   group.renderOrder = 1;
   const local = createLocalCoverage(cityDriveBounds);
   const span = 2 * (config.cameraFar + config.extent);

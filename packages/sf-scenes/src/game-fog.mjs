@@ -2,10 +2,10 @@
  * Driving through Fly for Fog's renderer: the game's car, cameras, traffic and HUD, drawn by the explorer's `Stage` over
  * the explorer's city (`explore/fog-city.mjs`), with the game's time of day placing the sun, the fog and the lamps.
  *
- * `pnpm run view dist/sf-city-drive.vim3d --game --fog` turns it on; `?renderer=fog` or `?renderer=plain` in the address
+ * `pnpm run view dist/sf-city-drive.c3d --game --fog` turns it on; `?renderer=fog` or `?renderer=plain` in the address
  * overrides what the viewer chose.
  */
-import { solarPosition } from '@vim3d/core';
+import { solarPosition } from '@constructive-3d/core';
 import { cityDriveOrigin } from './city-drive-config.mjs';
 import { createFogCity } from './explore/fog-city.mjs';
 import { Stage } from './explore/stage.mjs';

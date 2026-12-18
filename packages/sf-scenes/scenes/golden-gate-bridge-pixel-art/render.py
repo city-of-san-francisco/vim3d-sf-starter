@@ -1,4 +1,4 @@
-"""Render the Vim3D passes: python3 render.py build | frames F1,F2 | all [passes]"""
+"""Render the Constructive3D passes: python3 render.py build | frames F1,F2 | all [passes]"""
 import subprocess, sys, os, shutil
 from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory
@@ -13,7 +13,7 @@ def render_range(pas, a, b):
     with TemporaryDirectory(prefix='ggr_') as temp:
         for k in range(5):
             tmp = os.path.join(temp, str(k))
-            r = subprocess.run(['node', D + '/lib/render_v2.js', 'gg_%s_embedded.vim3d' % pas, '--frames', '%d-%d' % (a, b), '--out', tmp, '--camera', 'Cam',
+            r = subprocess.run(['node', D + '/lib/render_v2.js', 'gg_%s_embedded.c3d' % pas, '--frames', '%d-%d' % (a, b), '--out', tmp, '--camera', 'Cam',
                                 '--size', SIZE[pas], '--frame-count', str(NF)] + (['--shadow-map-size', '4096'] if pas == 'lit' else []), cwd=W, capture_output=True, text=True)
             if r.returncode == 0 and os.path.isdir(tmp) and len(os.listdir(tmp)) == b - a + 1: break
             print('retry', pas, a, r.stderr[-800:], flush=True)

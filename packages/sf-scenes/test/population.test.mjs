@@ -106,6 +106,6 @@ test('PS2 build outputs cannot overwrite a named scene recipe', async () => {
   const entries = await sceneEntries();
   const paths = [...entries.keys()].flatMap(name => [sceneFilename(name), sceneFilename(name, 'ps2')]);
   assert.equal(new Set(paths).size, paths.length);
-  assert.ok(paths.includes('alamo-square.ps2.vim3d'));
-  assert.ok(paths.includes('alamo-square-ps2.vim3d'));
+  assert.ok(paths.includes('alamo-square.ps2.c3d'));
+  assert.ok(paths.includes('alamo-square-ps2.c3d'));
 });

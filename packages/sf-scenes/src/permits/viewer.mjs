@@ -1,11 +1,11 @@
-import { fromStorageGraph } from '@vim3d/core';
-import { mountVim3DOverlay, Vim3DCommandPalette, Vim3DPlayer, Vim3DViewControls } from '@vim3d/threejs';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
-import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
+import { fromStorageGraph } from '@constructive-3d/core';
+import { mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls } from '@constructive-3d/threejs';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/esm/builders.js';
+import { attachTileBuilders } from '@constructive-3d/tiles/esm/three.js';
 import { Color, WebGLRenderer } from 'three';
 
-export class HousingViewControls extends Vim3DViewControls {
+export class HousingViewControls extends Constructive3DViewControls {
   constructor(player, ...options) {
     super(player, ...options);
     this.adapter = player.adapter;
@@ -47,10 +47,10 @@ export async function start(canvas) {
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
   const renderer = new WebGLRenderer({ canvas, antialias: true });
-  const player = new Vim3DPlayer(scene, { renderer, loop: true, camera: payload.view?.camera, onDiagnostics: console.error });
+  const player = new Constructive3DPlayer(scene, { renderer, loop: true, camera: payload.view?.camera, onDiagnostics: console.error });
   if (payload.view?.backgroundColor) player.adapter.scene.background = new Color(...payload.view.backgroundColor);
   const controls = new HousingViewControls(player, canvas, { keyTarget: window });
-  const overlay = mountVim3DOverlay(canvas.parentElement, controls, new Vim3DCommandPalette({ controls }));
+  const overlay = mountConstructive3DOverlay(canvas.parentElement, controls, new Constructive3DCommandPalette({ controls }));
   const resize = () => {
     renderer.setPixelRatio(window.devicePixelRatio || 1);
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);

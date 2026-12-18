@@ -1,12 +1,12 @@
 /**
  * The light, and the passes that make a frame: Fly for Fog's renderer, implemented as a
- * `Vim3DRenderPlugin` (`stage.plugin`) over Vim3D's shared HDR + reversed-depth pipeline.
+ * `Constructive3DRenderPlugin` (`stage.plugin`) over Constructive3D's shared HDR + reversed-depth pipeline.
  *
  * A frame is drawn in these steps:
  *
  *  1. `beforeScene`: the picture of the sky is brought up to date if the sun has moved
  *     (`sky.mjs`), and the light the sky gives to walls and roofs is baked from it.
- *  2. Vim3D draws the scene into its shared floating-point HDR target with float depth.
+ *  2. Constructive3D draws the scene into its shared floating-point HDR target with float depth.
  *  3. `pre-composite`: Karl, the fog, is drawn at half size from that depth (`fog.mjs`),
  *     then one pass adds shade in corners, water and haze, and lays the fog over (`air.mjs`).
  *  4. `hdr`: shafts of light round the sun are drawn at quarter size (`rays.mjs`), bloom
@@ -14,7 +14,7 @@
  *  5. `tone-map`: the grade turns HDR light into colours on the screen at the exposure the
  *     meter asks for (`grade.mjs`).
  *
- * Vim3D's own sky, lights, haze and tone mapping are disabled via plugin `overrides`, and
+ * Constructive3D's own sky, lights, haze and tone mapping are disabled via plugin `overrides`, and
  * any material named `water` is swapped to the seabed via `onMaterial`.
  */
 import * as THREE from 'three';
@@ -103,7 +103,7 @@ export class Stage {
     this.resize();
   }
 
-  /** Returns the `Vim3DRenderPlugin` adapter driving Vim3D's shared HDR + depth pipeline. */
+  /** Returns the `Constructive3DRenderPlugin` adapter driving Constructive3D's shared HDR + depth pipeline. */
   createPlugin() {
     return {
       name: 'sf-explore-stage',
@@ -254,7 +254,7 @@ export class Stage {
     scene.traverse(object => {
       if (this.seen.has(object)) return;
       this.seen.add(object);
-      // City Drive's flat water meshes are replaced by the stage's screen-space sea; Vim3D's @world is disabled by overrides.
+      // City Drive's flat water meshes are replaced by the stage's screen-space sea; Constructive3D's @world is disabled by overrides.
       if (object.name === 'bay-water' || object.name === 'horizon-seam-fill') object.visible = false;
       if (!object.isMesh || object === this.dome) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];

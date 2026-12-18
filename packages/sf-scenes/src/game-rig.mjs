@@ -1,10 +1,10 @@
-import { compileScene, toStorageGraph } from '@vim3d/core';
+import { compileScene, toStorageGraph } from '@constructive-3d/core';
 import goldenGate from '../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
 import market from '../districts/market-street.json' with { type: 'json' };
 import { cityDriveName, cityDriveRoute } from './city-drive-config.mjs';
 import { CAR_CAMERAS } from './driving.mjs';
 import { localProjection } from './geometry.mjs';
-import { serializeObjects } from './vim3d.mjs';
+import { serializeObjects } from './c3d.mjs';
 import { CarAsset, PLAYER_CAR } from './vehicles/car-asset.mjs';
 
 export function driveRoute(name) {
@@ -41,7 +41,6 @@ export function driveRoute(name) {
 export function carRigSource({ includeBody = true } = {}) {
   const meshes = includeBody ? new CarAsset(PLAYER_CAR).model.meshes : [];
   return [
-    'vim3d 2',
     serializeObjects(meshes, {}, { root: 'car-rig' }),
     ...CAR_CAMERAS.flatMap(({ id, position, target, up, fovy }) => [
       'add camera', `name car-${id}`, `parent /obj/car-${id} /obj/car-rig`,
@@ -54,7 +53,7 @@ export function carRigSource({ includeBody = true } = {}) {
 
 export function driveSetup(name) {
   const route = driveRoute(name);
-  const rig = compileScene({ path: 'car-camera-rig.vim3d', text: carRigSource({ includeBody: false }) });
+  const rig = compileScene({ path: 'car-camera-rig.c3d', text: carRigSource({ includeBody: false }) });
   if ('diagnostics' in rig) throw new Error(rig.diagnostics.map(({ message }) => message).join('\n'));
   return { route, rig: toStorageGraph(rig.value) };
 }

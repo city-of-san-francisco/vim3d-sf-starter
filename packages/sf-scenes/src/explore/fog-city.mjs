@@ -7,7 +7,7 @@
  * as `update` moves round the camera. The explorer (`explore.mjs`) and the game's driving mode (`../game-fog.mjs`) both
  * mount it. Heights it reports are metres above the sea; the streamed city sits `datum` metres up, so the sea is at nought.
  */
-import { readTerrarium } from '@vim3d/tiles';
+import { readTerrarium } from '@constructive-3d/tiles';
 import { Group, Mesh, Vector3 } from 'three';
 import { cityDriveBounds, cityDriveOrigin } from '../city-drive-config.mjs';
 import { isStreamedLandmarkFootprint } from '../city-drive-landmarks.mjs';

@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { compileScene, evaluateFrame } from '@vim3d/core';
-import { openQueryTiles } from '@vim3d/tiles/query-tiles.js';
-import { attachTileBuilders } from '@vim3d/tiles/three.js';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { openQueryTiles } from '@constructive-3d/tiles/query-tiles.js';
+import { attachTileBuilders } from '@constructive-3d/tiles/three.js';
 import { Group, PerspectiveCamera } from 'three';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
 import { createDemLoader, terrariumUrl } from '../src/dem.mjs';
@@ -19,7 +19,7 @@ import { executeDistrict } from '../src/map-graph.mjs';
 import { loadDataSf } from '../src/sources.mjs';
 import { withoutLiveTiles } from '../src/scene-tiles.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
-import { serializeScene } from '../src/vim3d.mjs';
+import { serializeScene } from '../src/c3d.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 const bbox = [-122.434, 37.777, -122.433, 37.778];
@@ -65,7 +65,7 @@ test('terrain fetch delegates to upstream and uses origin-relative metres', asyn
 });
 
 function streamScene(name, text) {
-  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  const compiled = compileScene({ path: `${name}.c3d`, text }, { contexts: tileBuilders.contexts() });
   assert.equal(compiled.diagnostics, undefined);
   return compiled.value;
 }
@@ -141,7 +141,7 @@ test('Frontier Tower puts the neon City of Awe badge high on the live façade fa
   }
   const { parts } = frontierTowerModel({ rings: [ring.slice(0, -1)], base: 0, height: 57 });
   const badge = parts.filter(({ suffix }) => suffix.startsWith('badge-')).map(part => ({ ...part, name: part.suffix }));
-  const baked = streamScene(name, serializeScene(entry.config, badge, camera, [], { commands: ['vim3d 2'] }));
+  const baked = streamScene(name, serializeScene(entry.config, badge, camera, [], { commands: [] }));
   const glow = frame => evaluateFrame(baked, frame).value.objects.find(({ path }) => path === '/obj/badge-ring').material.emission;
   const bright = glow(0), dim = glow(Math.round(baked.fps / (2 * badge[0].emission.pulseHz)));
   assert.ok(dim[0] < bright[0] * 0.66 && dim[0] > bright[0] * 0.62);
@@ -284,7 +284,7 @@ test('static render can compile a streamed scene without its live tile bindings'
   const name = 'alamo-square';
   const entries = await sceneEntries();
   const text = await buildScene(name, entries.get(name), { flat: true });
-  const path = `${name}.vim3d`;
+  const path = `${name}.c3d`;
   assert.ok(compileScene({ path, text }).diagnostics);
   const result = compileScene({ path, text: withoutLiveTiles(text) });
   assert.equal(result.diagnostics, undefined);
@@ -297,16 +297,16 @@ test('static render recognizes a streamed scene after render options', async t =
   const text = await buildScene(name, entries.get(name), { flat: true });
   const dir = await mkdtemp(join(tmpdir(), 'sf-render-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const scene = join(dir, `${name}.vim3d`);
+  const scene = join(dir, `${name}.c3d`);
   await writeFile(scene, text);
-  const result = spawnSync(process.execPath, [renderScript, '--frames', '0-0', '--camera', 'label.vim3d', scene],
+  const result = spawnSync(process.execPath, [renderScript, '--frames', '0-0', '--camera', 'label.c3d', scene],
     { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /render requires --out/);
 });
 
-test('static render forwards help and missing scene arguments to Vim3D', () => {
-  const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+test('static render forwards help and missing scene arguments to Constructive3D', () => {
+  const cli = createRequire(import.meta.url).resolve('constructive-3d/cli.js');
   for (const args of [['--help'], []]) {
     const { status, stdout, stderr } = spawnSync(process.execPath, [cli, 'render', ...args], { encoding: 'utf8' });
     const wrapped = spawnSync(process.execPath, [renderScript, ...args], { encoding: 'utf8' });

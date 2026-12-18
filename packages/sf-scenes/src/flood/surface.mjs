@@ -1,4 +1,4 @@
-import { toSceneFills, toSceneRibbons } from '@vim3d/geojson';
+import { toSceneFills, toSceneRibbons } from '@constructive-3d/geojson';
 import { localProjection } from '../geometry.mjs';
 import { clipSurfaceMesh, geometryBounds, surfaceMesh } from '../meshes.mjs';
 import { mergedGeometry } from '../landmark-shapes.mjs';

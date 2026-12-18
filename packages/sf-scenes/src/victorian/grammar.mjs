@@ -1,5 +1,5 @@
-import { architecturalPositions } from '@vim3d/core';
-import { evaluateGeoNode } from '../vim3d-nodes.mjs';
+import { architecturalPositions } from '@constructive-3d/core';
+import { evaluateGeoNode } from '../c3d-nodes.mjs';
 
 /**
  * A small parametric rewriting grammar, in the spirit of an L-system: each
@@ -69,7 +69,7 @@ export function offsetRing(ring, distance) {
 }
 
 /**
- * Traces a closed turtle outline with Vim3D's native `geo:lsystem`, then
+ * Traces a closed turtle outline with Constructive3D's native `geo:lsystem`, then
  * places it on the facade: the turtle starts at `[u, v]` heading `heading`
  * degrees from +u, and `+` turns towards the street.
  */

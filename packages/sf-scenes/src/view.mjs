@@ -26,10 +26,10 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
 } });
 const [scene] = positionals;
 if (positionals.length !== 1) {
-  throw new Error('Usage: pnpm run view dist/NAME.vim3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] | --drawing [--preset NAME] [--cut METRES|off] [--view ID] [--modelled] | --neon] [--shots DIR] [--time HH:MM] [--port PORT] [--no-open]');
+  throw new Error('Usage: pnpm run view dist/NAME.c3d [--game [--radius METRES] [--flat] [--traffic COUNT] [--no-streetlights] [--seed SEED] [--fog]] [--explore [--place ID] | --drawing [--preset NAME] [--cut METRES|off] [--view ID] [--modelled] | --neon] [--shots DIR] [--time HH:MM] [--port PORT] [--no-open]');
 }
 if (!/^\d+$/.test(values.port) || Number(values.port) > 65535) throw new Error('Invalid viewer port');
-const name = basename(scene, '.vim3d').replace(/\.ps2$/, '');
+const name = basename(scene, '.c3d').replace(/\.ps2$/, '');
 const city = name === cityDriveName;
 if (city && !values.game) throw new Error(`${cityDriveName} requires --game to stream city geometry`);
 if ((!city || !values.game) && (values.radius !== undefined || values.flat
@@ -146,7 +146,7 @@ if (values.game) {
 }
 const assets = new Map(Object.values(materials).map(({ baseColorTexture }) =>
   [`/materials/${baseColorTexture}`, file(`materials/${baseColorTexture}`)]));
-const cli = createRequire(import.meta.url).resolve('@vim3d/cli/cli.js');
+const cli = createRequire(import.meta.url).resolve('constructive-3d/cli.js');
 const seismic = await prepareSeismicView(scene);
 if (seismic) process.once('exit', seismic.cleanup);
 const viewer = spawn(process.execPath, [
@@ -154,7 +154,7 @@ const viewer = spawn(process.execPath, [
   '--host', '127.0.0.1', '--port', '0', '--no-open',
 ], { stdio: ['ignore', 'pipe', 'inherit'] });
 
-// The Vim3D viewer underneath stops with this one, however this one stops.
+// The Constructive3D viewer underneath stops with this one, however this one stops.
 process.once('exit', () => viewer.kill());
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(0));
 
@@ -168,7 +168,7 @@ for await (const line of lines) {
   }
   console.error(line);
 }
-if (!upstreamPort) throw new Error('Vim3D viewer did not start');
+if (!upstreamPort) throw new Error('Constructive3D viewer did not start');
 
 const server = createServer(async (incoming, outgoing) => {
   if (!/^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(incoming.headers.host ?? '')) {

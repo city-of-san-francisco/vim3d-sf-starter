@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { ps2Sunset } from '../src/ps2-style.mjs';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 
@@ -20,7 +20,7 @@ function assertRgb(actual, expected, label) {
 test('one channel sends the emissive crest eastward across the western crossing', async () => {
   const entry = (await sceneEntries()).get(name);
   const text = await buildScene(name, entry, { offline: true });
-  const scene = resultValue(compileScene({ path: `${name}.vim3d`, text }));
+  const scene = resultValue(compileScene({ path: `${name}.c3d`, text }));
   const sample = frame => resultValue(evaluateFrame(scene, frame, { deterministic: true })).objects
     .filter(({ path }) => path.startsWith('/obj/Hanger-Light-'))
     .sort((a, b) => a.parameters.tx - b.parameters.tx);
@@ -44,7 +44,7 @@ test('one channel sends the emissive crest eastward across the western crossing'
 test('the PS2 switch applies the sunset display style without changing the cable-light wave', async () => {
   const entry = (await sceneEntries()).get(name);
   const builds = await Promise.all([undefined, 'ps2'].map(style => buildScene(name, entry, { offline: true, style })));
-  const [regular, ps2] = builds.map(text => resultValue(compileScene({ path: `${name}.vim3d`, text })));
+  const [regular, ps2] = builds.map(text => resultValue(compileScene({ path: `${name}.c3d`, text })));
   assert.equal(regular.view.transform, 'agx');
   assert.equal(ps2.view.transform, ps2Sunset.lighting.viewTransform);
   assert.notDeepEqual(ps2.view.backgroundColor, regular.view.backgroundColor);

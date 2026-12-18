@@ -1,4 +1,4 @@
-import { TileBuilders } from '@vim3d/tiles/builders.js';
+import { TileBuilders } from '@constructive-3d/tiles/builders.js';
 import { sourceRequest, sources } from './sources.mjs';
 import registrations, { districtTileType, neighborhoodTileType } from './tile-builders.mjs';
 
@@ -12,7 +12,7 @@ function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) 
   const { requestUrl: url, publisher, license } = sourceRequest(dataset, { where, tiles: true });
   const { id: idField, geometry, pointColumns, maxFeaturesPerTile } = sources[dataset];
   return [
-    `node /geo/${id}-tiles source:tiles`,
+    `add /geo/${id}-tiles source:tiles`,
     `set config ${JSON.stringify({ kind: 'socrata', url, bounds: bbox, origin: { lon, lat, elevation: 0 },
       minZoom: 12, maxZoom: 17, idField, geomField: pointColumns ? 'location' : geometry,
       ...(maxFeaturesPerTile && { maxFeatures: maxFeaturesPerTile }),
@@ -24,7 +24,7 @@ function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) 
 export function neighborhoodTileCommands({ bbox, origin, style, terrain }) {
   return [
     ...sourceCommands('neighborhoods', { dataset: 'analysis-neighborhoods', bbox }, origin),
-    `node /geo/neighborhoods ${neighborhoodTileType}`,
+    `add /geo/neighborhoods ${neighborhoodTileType}`,
     `set settings ${JSON.stringify({ style, terrain })}`,
     'connect /geo/neighborhoods-tiles/source /geo/neighborhoods/source',
   ];
@@ -80,7 +80,7 @@ export function districtTileCommands(graph, target, origin, terrain) {
     return [
       ...sourceCommands(path, primary, origin),
       ...(secondary ? sourceCommands(`${path}-auxiliary`, secondary, origin, frontageMargin) : []),
-      `node /geo/${path} ${districtTileType}`,
+      `add /geo/${path} ${districtTileType}`,
       `set settings ${JSON.stringify({ subgraph, target: tileTarget, primary, secondary, terrain })}`,
       `connect /geo/${path}-tiles/source /geo/${path}/source`,
       ...(secondary ? [`connect /geo/${path}-auxiliary-tiles/source /geo/${path}/auxiliary`] : []),

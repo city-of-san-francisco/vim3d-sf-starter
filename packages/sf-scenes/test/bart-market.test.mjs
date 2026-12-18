@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 
 const name = 'bart-market-street';

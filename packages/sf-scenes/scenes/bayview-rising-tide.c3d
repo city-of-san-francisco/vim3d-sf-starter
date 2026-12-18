@@ -1,4 +1,3 @@
-vim3d 2
 # San Francisco Data | Bayview rising-tide controller
 # Schematic station models and elevations, not a flood forecast.
 world origin 37.74605 -122.3896 0
@@ -18,11 +17,11 @@ expr /ch/tide/value "fit($T, 0, 8, 0, 6)"
 range /ch/tide/value 0 6
 
 # Colour vs depth over the zero-metre datum: blue, turquoise, then deep bay blue.
-node /ch/depth-red ch:ramp
+add /ch/depth-red ch:ramp
 set stops [{"pos":0,"value":0.02},{"pos":0.5,"value":0.02},{"pos":1,"value":0.008}]
-node /ch/depth-green ch:ramp
+add /ch/depth-green ch:ramp
 set stops [{"pos":0,"value":0.14},{"pos":0.5,"value":0.48},{"pos":1,"value":0.075}]
-node /ch/depth-blue ch:ramp
+add /ch/depth-blue ch:ramp
 set stops [{"pos":0,"value":0.50},{"pos":0.5,"value":0.50},{"pos":1,"value":0.24}]
 
 add cube

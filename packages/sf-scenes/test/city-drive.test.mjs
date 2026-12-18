@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { Heightfield, evaluateFrame, fromStorageGraph } from '@vim3d/core';
+import { Heightfield, evaluateFrame, fromStorageGraph } from '@constructive-3d/core';
 import { Color, Euler, Raycaster, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three';
 import { cityDriveName, cityDriveOrigin } from '../src/city-drive-config.mjs';
 import { createCityDriveMaterials } from '../src/city-drive-materials.mjs';

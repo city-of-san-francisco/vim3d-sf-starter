@@ -1,4 +1,4 @@
-import { daylight, solarPosition } from '@vim3d/core';
+import { daylight, solarPosition } from '@constructive-3d/core';
 
 export const MINUTES_PER_DAY = 1440;
 const MINUTE_MS = 60_000;

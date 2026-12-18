@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene } from '@vim3d/core';
+import { compileScene } from '@constructive-3d/core';
 import { analyzeInundation, classifyAssetRisk, FLOOD_SCENARIOS, resolveFloodScenario, SF_MHHW_ABOVE_MSL_M } from '../src/flood/scenarios.mjs';
 import { analyzeParcelFloodImpact, buildParcelOutlines } from '../src/flood/parcels.mjs';
 import { buildShipyardLandmarks } from '../src/flood/shipyard.mjs';
@@ -12,7 +12,7 @@ import { tileBuilders } from '../src/tile-scenes.mjs';
 import { terrariumTile } from './fixtures/terrarium.mjs';
 
 function streamScene(name, text) {
-  const compiled = compileScene({ path: `${name}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+  const compiled = compileScene({ path: `${name}.c3d`, text }, { contexts: tileBuilders.contexts() });
   assert.equal(compiled.diagnostics, undefined);
   return compiled.value;
 }

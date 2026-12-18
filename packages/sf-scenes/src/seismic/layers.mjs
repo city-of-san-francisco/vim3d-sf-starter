@@ -1,4 +1,4 @@
-import { toSceneFills } from '@vim3d/geojson';
+import { toSceneFills } from '@constructive-3d/geojson';
 import { buildLayers } from '../layers.mjs';
 import { clipSurfaceMesh } from '../meshes.mjs';
 import { sources } from '../sources.mjs';

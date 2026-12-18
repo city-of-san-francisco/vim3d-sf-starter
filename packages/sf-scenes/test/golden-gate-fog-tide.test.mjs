@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
+import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { viewportFov } from '../scenes/golden-gate-fog-tide/framing.mjs';
 import { assembleScene } from '../scenes/golden-gate-fog-tide/landscape.mjs';
 
-const path = '../scenes/golden-gate-fog-tide/golden-gate-fog-tide.vim3d';
+const path = '../scenes/golden-gate-fog-tide/golden-gate-fog-tide.c3d';
 
 function unwrap(result) {
   assert.equal(result.diagnostics, undefined, JSON.stringify(result.diagnostics));

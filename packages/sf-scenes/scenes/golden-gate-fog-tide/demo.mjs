@@ -1,5 +1,5 @@
-import { compileScene, evaluateFrame } from '@vim3d/core';
-import { Vim3DPresentation, Vim3DThreeScene } from '@vim3d/threejs';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { Constructive3DPresentation, Constructive3DThreeScene } from '@constructive-3d/threejs';
 import { WebGLRenderer } from 'three';
 import { createAtmospherePlugin } from './atmosphere.mjs';
 import { viewportFov } from './framing.mjs';
@@ -17,13 +17,13 @@ function showError(message) {
 }
 
 try {
-  const result = compileScene({ path: 'golden-gate-fog-tide.vim3d', text: GOLDEN_GATE_SCENE }, { frameCount: endFrame + 1 });
+  const result = compileScene({ path: 'golden-gate-fog-tide.c3d', text: GOLDEN_GATE_SCENE }, { frameCount: endFrame + 1 });
   if (result.diagnostics) throw new Error(result.diagnostics.map(({ message }) => message).join('\n'));
   const compiled = result.value;
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const adapter = new Vim3DThreeScene();
-  const presentation = new Vim3DPresentation(adapter, renderer, {
+  const adapter = new Constructive3DThreeScene();
+  const presentation = new Constructive3DPresentation(adapter, renderer, {
     shadows: false,
     plugins: [createAtmospherePlugin(adapter, compiled.view.camera)],
   });

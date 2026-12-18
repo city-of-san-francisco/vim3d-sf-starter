@@ -1,12 +1,12 @@
 ---
-name: vim3d-scenes
-description: Author, edit, and check Vim3D scenes (.vim3d) with the JavaScript toolchain. Use for scene objects, cameras, materials, channels, timed animation, and preview or rendering.
+name: constructive-3d-scenes
+description: Author, edit, and check Constructive3D scenes (.c3d) with the JavaScript toolchain. Use for scene objects, cameras, materials, channels, timed animation, and preview or rendering.
 ---
 
-# Use Vim3D
+# Use Constructive3D
 
-Follow the [Vim3D specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC.md).
-Use [`vim3d-cli`](https://github.com/pyramation/vim3d/blob/master/js/packages/cli/README.md)
+Follow the [Constructive3D specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md).
+Use [`constructive-3d`](https://github.com/constructive-io/constructive-3d/blob/main/packages/cli/README.md)
 to check, evaluate, preview, or render a scene. Installing this skill does
 not install the CLI.
 
@@ -30,7 +30,7 @@ not install the CLI.
    start at zero, and edits persist until changed. Events cannot create
    or reparent objects.
 
-Example, `scene.vim3d`:
+Example, `scene.c3d`:
 
 ```text
 s Cam0
@@ -55,16 +55,16 @@ at 24 position 2 1 0
 For textures, use `texture ASSET` with a built-in map such as
 `builtin:brick` or a host-resolved asset. For camera-scoped terrain and
 live GIS data, use the companion
-[`vim3d-city-gis`](https://github.com/pyramation/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md)
+[`constructive-3d-city-gis`](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-city-gis/SKILL.md)
 skill.
 
 ## Run and check it
 
-- Run `vim3d-cli check scene.vim3d` and fix the reported diagnostics.
-- Use `vim3d-cli eval scene.vim3d --frames 0:24` to inspect snapshots and
-  catch frame-time errors. Use `vim3d-cli view scene.vim3d` to preview.
-- Render numbered PNGs with `vim3d-cli render scene.vim3d --frames 0-24 --out out`,
-  or use [`vim3d-blender`](https://github.com/pyramation/vim3d/blob/master/js/packages/blender/README.md)
+- Run `constructive-3d check scene.c3d` and fix the reported diagnostics.
+- Use `constructive-3d eval scene.c3d --frames 0:24` to inspect snapshots and
+  catch frame-time errors. Use `constructive-3d view scene.c3d` to preview.
+- Render numbered PNGs with `constructive-3d render scene.c3d --frames 0-24 --out out`,
+  or use [`constructive-3d-blender`](https://github.com/constructive-io/constructive-3d/blob/main/packages/blender/README.md)
   for a Cycles render.
 - Inspect the resulting frames for framing, light, and motion. Report the
   output paths and anything you could not check.

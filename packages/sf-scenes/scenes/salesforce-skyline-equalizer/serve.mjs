@@ -9,12 +9,12 @@ const load = name => readFile(new URL(name, import.meta.url));
 const [{ outputFiles: [bundle] }, page, scene] = await Promise.all([
   build({ entryPoints: [fileURLToPath(new URL('viewer.mjs', import.meta.url))], bundle: true, format: 'esm', write: false }),
   load('index.html'),
-  load('skyline.vim3d'),
+  load('skyline.c3d'),
 ]);
 const assets = new Map([
   ['/', ['text/html; charset=utf-8', page]],
   ['/viewer.js', ['text/javascript; charset=utf-8', bundle.contents]],
-  ['/skyline.vim3d', ['text/plain; charset=utf-8', scene]],
+  ['/skyline.c3d', ['text/plain; charset=utf-8', scene]],
   ['/landmarks.inc', ['text/plain; charset=utf-8', skylineLandmarks()]],
   ['/twilight.hdr', ['image/vnd.radiance', atmosphereHdr({
     latitude: 37.789794, longitude: -122.396907, datetime: '2026-10-04T19:14:00-07:00',

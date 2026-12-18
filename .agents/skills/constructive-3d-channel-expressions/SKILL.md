@@ -1,17 +1,17 @@
 ---
-name: vim3d-channel-expressions
-description: Drive Vim3D Spec 2 parameters with channel expressions. Use for `expr`, `$F`/`$T`/`$TAU`, `ch()`, `chf()`, `cht()`, `chramp()`, `/ch` channel nodes and operators, `range`, audio-reactive or plugin channels, point expressions (`@name`), and the diagnostics they raise.
+name: constructive-3d-channel-expressions
+description: Drive scene parameters with channel expressions. Use for `expr`, `$F`/`$T`/`$TAU`, `ch()`, `chf()`, `cht()`, `chramp()`, `/ch` channel nodes and operators, `range`, audio-reactive or plugin channels, point expressions (`@name`), and the diagnostics they raise.
 ---
 
-# Vim3D channel expressions
+# Channel expressions
 
-An expression is a formula that sets one number every frame: a position, an angle, a colour component, a channel input. The normative text is the [Vim3D specification](https://github.com/pyramation/vim3d/blob/master/docs/SPEC.md): §1 for paths, §3 for the expression language, §4 for evaluation order, §5 and §7 for audio, plugin contexts and point attributes. When this skill and the spec disagree, the spec wins.
+An expression is a formula that sets one number every frame: a position, an angle, a colour component, a channel input. The normative text is the [Constructive3D specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md): §1 for paths, §3 for the expression language, §4 for evaluation order, §5 and §7 for audio, plugin contexts and point attributes. When this skill and the spec disagree, the spec wins.
 
-Use [Vim3D Scenes](../vim3d-scenes/SKILL.md) for general scene syntax and [SF Scenes](../sf-scenes/SKILL.md) for this repository's recipes. District graphs here are stored and run as [FBP](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) graphs; see [Expressions and FBP](#expressions-and-fbp) for how the two meet.
+Use [Scene authoring](../constructive-3d-scenes/SKILL.md) for general scene syntax and [SF Scenes](../sf-scenes/SKILL.md) for this repository's recipes. District graphs here are stored and run as [FBP](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) graphs; see [Expressions and FBP](#expressions-and-fbp) for how the two meet.
 
 ## The shape of it
 
-```vim3d
+```c3d
 load channel ramp.chan
 name ramp
 add sphere 4
@@ -96,11 +96,11 @@ Scalar ports: every transform has `tx ty tz`, `rx ry rz`, `sx sy sz`. Materials 
 | `load channel FILE.chan` | One `value` output from a table of `x y` rows, one row per frame, `step` sampled and wrapping by default. |
 | `load channel FILE.json` | Named outputs from `{"sampleRate":30,"boundary":"clamp","interpolation":"linear","channels":{"bass":[0,1],"onset":[0,0]}}`. |
 | `add channel` | An empty channel whose `value` you drive: `expr /ch/wave/value "$F + ch('../ramp')"`. |
-| `node /ch/NAME ch:ramp` | A curve read with `chramp`. `set stops [{"pos":0,"value":0,"interp":"smooth"},{"pos":1,"value":1}]`; `interp` is `linear`, `smooth` or `constant`. |
-| `node /ch/NAME ch:limit` | Clamp, `loop` or `zigzag` between `min` and `max`, with optional `quantize`. |
-| `node /ch/NAME ch:lag` | Ease toward the input with `lagUp` and `lagDown` time constants in seconds. |
-| `node /ch/NAME ch:spring` | A damped spring that follows the input (`stiffness`, `damping`, `mass`). |
-| `node /ch/NAME ch:filter` | A `gaussian` or `box` average over `width` seconds. |
+| `add /ch/NAME ch:ramp` | A curve read with `chramp`. `set stops [{"pos":0,"value":0,"interp":"smooth"},{"pos":1,"value":1}]`; `interp` is `linear`, `smooth` or `constant`. |
+| `add /ch/NAME ch:limit` | Clamp, `loop` or `zigzag` between `min` and `max`, with optional `quantize`. |
+| `add /ch/NAME ch:lag` | Ease toward the input with `lagUp` and `lagDown` time constants in seconds. |
+| `add /ch/NAME ch:spring` | A damped spring that follows the input (`stiffness`, `damping`, `mass`). |
+| `add /ch/NAME ch:filter` | A `gaussian` or `box` average over `width` seconds. |
 
 Name a channel right after creating it (`name ramp`); unnamed ones are `ch1`, `ch2`, …. Feed an operator with `connect /ch/SOURCE /ch/NAME/value` or `expr /ch/NAME/value "..."`, and read it as `ch('/ch/NAME')`. `set extend hold|cycle` changes what a channel does outside its samples (`cycle` needs a configured frame count on procedural channels).
 
@@ -112,7 +112,7 @@ Lag, spring and filter are computed from the scene's inputs from frame zero, not
 
 - **Recorded features (portable).** Analyse the audio ahead of time and load a JSON track with ports such as `loudness`, `bass`, `mid`, `treble`, `onset`, `travel`. This is the deterministic route and supports `chf`/`cht`.
 
-  ```vim3d
+  ```c3d
   load channel features.json
   name music
   add cube
@@ -130,8 +130,8 @@ Lag, spring and filter are computed from the scene's inputs from frame zero, not
 
 `geo:attribute-set` evaluates an expression once per point rather than once per frame. It uses the same operators and functions, with `@` references in place of channels:
 
-```vim3d
-node /geo/heights geo:attribute-set
+```c3d
+add /geo/heights geo:attribute-set
 set attributes [{"name":"height","expression":"@floors * 3 + @distance / 10"}]
 connect /geo/lots/points /geo/heights/points
 ```
@@ -143,9 +143,9 @@ connect /geo/lots/points /geo/heights/points
 
 ## Patterns used in this repository
 
-Scenes here are generated, so expressions are emitted by JavaScript in [`src/vim3d.mjs`](../../../packages/sf-scenes/src/vim3d.mjs) and [`src/characters/animation.mjs`](../../../packages/sf-scenes/src/characters/animation.mjs). Edit the recipe or the emitter, not the output in `dist/`.
+Scenes here are generated, so expressions are emitted by JavaScript in [`src/c3d.mjs`](../../../packages/sf-scenes/src/c3d.mjs) and [`src/characters/animation.mjs`](../../../packages/sf-scenes/src/characters/animation.mjs). Edit the recipe or the emitter, not the output in `dist/`.
 
-```vim3d
+```c3d
 # Camera orbit that eases to a stop after 8 s
 expr /obj/Orbit/tx "120 + 300 * cos(0.4 + 1.2 * clamp($T / 8, 0, 1))"
 expr /obj/Orbit/tz "-40 + 300 * sin(0.4 + 1.2 * clamp($T / 8, 0, 1))"
@@ -154,7 +154,7 @@ expr /obj/Orbit/tz "-40 + 300 * sin(0.4 + 1.2 * clamp($T / 8, 0, 1))"
 expr /obj/lamp3/ambr "0.9 * (0.06 + 0.94 * pow(0.5 + 0.5 * cos($TAU * (0.3 - $T * 0.5)), 3))"
 
 # Walk cycle: a ramp per joint axis, replayed every 1.2 s with a per-character phase
-node /ch/hip-rx ch:ramp
+add /ch/hip-rx ch:ramp
 set stops [{"pos":0,"value":-20},{"pos":0.5,"value":20},{"pos":1,"value":-20}]
 expr /obj/hip/rx "chramp('/ch/hip-rx', ($T / 1.2 + 0.25) % 1)"
 ```
@@ -163,7 +163,7 @@ Keep `$T` nonnegative when using `%` for a loop, or use `modulo`.
 
 ## Expressions and FBP
 
-Vim3D stores a compiled scene as an FBP graph in the `@fbp/spec` storage schema (spec §2), and this starter builds each district from FBP graphs in [`districts/`](../../../packages/sf-scenes/districts/) with `@fbp/evaluator`. Read the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) and its [types](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-types.md), [spec](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-spec.md), [evaluator](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-evaluator.md) and [graph editor](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-graph-editor.md) references before editing graph structure.
+Constructive3D stores a compiled scene as an FBP graph in the `@fbp/spec` storage schema (spec §2), and this starter builds each district from FBP graphs in [`districts/`](../../../packages/sf-scenes/districts/) with `@fbp/evaluator`. Read the [FBP skill](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/SKILL.md) and its [types](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-types.md), [spec](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-spec.md), [evaluator](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-evaluator.md) and [graph editor](https://github.com/constructive-io/fbp/blob/main/.agents/skills/fbp/references/fbp-graph-editor.md) references before editing graph structure.
 
 - Every reference in an expression, including one inside a `chf`/`cht` time argument, becomes a dependency edge in the graph. That is what orders evaluation and what cycle detection walks.
 - The FBP graph editor recognises `ch("...")` and `$VAR` in property values and shows them as connected parameters. Both quote styles are valid in the expression grammar; scene text needs single quotes only because the whole expression is already inside double quotes.
@@ -180,6 +180,6 @@ Vim3D stores a compiled scene as an FBP graph in the `@fbp/spec` storage schema 
 | `overlapping-drivers` | Two drivers active on one port. |
 | `expression-syntax` | Unknown function or variable, an `@` reference outside a point expression, or a computed path. |
 
-1. Compile and evaluate a few frames far apart with `@vim3d/core` (`compileScene`, then `evaluateFrame`), and read `channels` and each object's parameters in the snapshot. Pass `fps` and `frameCount` if the scene uses `$NFRAMES` or `cycle`.
-2. Compare against the upstream [conformance cases](https://github.com/pyramation/vim3d/tree/master/conformance/v2/cases) (`channels`, `ch-operators`, `ranges-and-fit`, `audio`) and their [expected snapshots](https://github.com/pyramation/vim3d/tree/master/conformance/v2/expected) when behaviour is unclear.
-3. In this repository, run `pnpm build && pnpm check && pnpm test`, then render frames from the start, middle and end of the motion: `pnpm render dist/<name>.vim3d --frames 0-120:60 --out dist/<name>-render`.
+1. Compile and evaluate a few frames far apart with `@constructive-3d/core` (`compileScene`, then `evaluateFrame`), and read `channels` and each object's parameters in the snapshot. Pass `fps` and `frameCount` if the scene uses `$NFRAMES` or `cycle`.
+2. Compare against the upstream [conformance cases](https://github.com/constructive-io/constructive-3d/tree/main/conformance/v2/cases) (`channels`, `ch-operators`, `ranges-and-fit`, `audio`) and their [expected snapshots](https://github.com/constructive-io/constructive-3d/tree/main/conformance/v2/expected) when behaviour is unclear.
+3. In this repository, run `pnpm build && pnpm check && pnpm test`, then render frames from the start, middle and end of the motion: `pnpm render dist/<name>.c3d --frames 0-120:60 --out dist/<name>-render`.

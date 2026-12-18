@@ -596,7 +596,7 @@ function buildTote(addPart, handM, H) {
 }
 
 /**
- * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Vim3D mesh descriptors.
+ * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Constructive3D mesh descriptors.
  * Feet (or skateboard wheels) are automatically grounded cleanly at `baseY`.
  */
 export function buildCharacter(options = {}, rigged = false) {

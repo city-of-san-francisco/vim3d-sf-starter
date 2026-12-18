@@ -1,6 +1,6 @@
-import { Heightfield } from '@vim3d/core';
-import { createExtrudeGeometry, createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
-import { readTerrarium } from '@vim3d/tiles';
+import { Heightfield } from '@constructive-3d/core';
+import { createExtrudeGeometry, createMeshGeometry } from '@constructive-3d/threejs/esm/geometry.js';
+import { readTerrarium } from '@constructive-3d/tiles';
 import { Color, Float32BufferAttribute, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cityDriveBbox, cityDriveBounds, cityDriveOrigin } from './city-drive-config.mjs';

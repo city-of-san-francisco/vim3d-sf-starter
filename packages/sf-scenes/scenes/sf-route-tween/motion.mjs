@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { arrivalOrbit, sampleRail } from './route.mjs';
 
 const axes = ['x', 'y', 'z'];
@@ -16,7 +16,7 @@ function value(result) {
 export function compileRig(text, { rail }) {
   const points = rail.length === 1 ? [...rail, [rail[0][0] + 0.1, ...rail[0].slice(1)]] : rail;
   const route = ['begin', ...points.map(point => point.join(' ')), 'end', 'name route'].join('\n');
-  return value(compileScene({ path: 'sf-route-tween.vim3d', text }, {
+  return value(compileScene({ path: 'sf-route-tween.c3d', text }, {
     liveChannels, readFile: path => path === 'route.inc' ? route : null,
   }));
 }

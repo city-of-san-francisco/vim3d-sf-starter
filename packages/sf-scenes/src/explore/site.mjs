@@ -27,7 +27,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(join(out, 'materials'), { recursive: true });
 
 // The scene exactly as the viewer gives it to the page, without the tile builders, which the explorer does not use.
-const viewer = spawn(process.execPath, [fileURLToPath(file('src/view.mjs')), fileURLToPath(file('dist/sf-explore.vim3d')),
+const viewer = spawn(process.execPath, [fileURLToPath(file('src/view.mjs')), fileURLToPath(file('dist/sf-explore.c3d')),
   '--explore', '--port', '0', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'] });
 try {
   const url = await new Promise((resolve, reject) => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene } from '@vim3d/core';
+import { compileScene } from '@constructive-3d/core';
 import { FEET_TO_METRES, HEADROOM_CLASSES } from '@sf-starter/zoning';
 import { localProjection } from '../src/geometry.mjs';
 import { executeDistrict } from '../src/map-graph.mjs';
@@ -125,7 +125,7 @@ test('downtown zoning scenes stream zoning, height limits, footprints and street
   ]) {
     const text = await buildScene(variant, entries.get(variant), { fetchTile });
     checkScene(variant, text);
-    const compiled = compileScene({ path: `${variant}.vim3d`, text }, { contexts: tileBuilders.contexts() });
+    const compiled = compileScene({ path: `${variant}.c3d`, text }, { contexts: tileBuilders.contexts() });
     assert.equal(compiled.diagnostics, undefined);
     const bindings = tileBuilders.bindings(compiled.value);
     const datasets = [...new Set(bindings.map(({ config }) => new URL(config.url).pathname))].sort();

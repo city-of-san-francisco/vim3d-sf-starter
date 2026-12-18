@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { assembleScene } from './landscape.mjs';
 
-const text = assembleScene(await readFile(new URL('./golden-gate-fog-tide.vim3d', import.meta.url), 'utf8'));
+const text = assembleScene(await readFile(new URL('./golden-gate-fog-tide.c3d', import.meta.url), 'utf8'));
 if (process.argv[2] === '--scene') process.stdout.write(text);
 else await serve();
 

@@ -7,7 +7,7 @@
 // ground, to reach each point. The fog covers everything easier to reach than a front that
 // comes in with the evening and goes out with the midday sun. Ported from Fly for Fog,
 // where the same map drives a ray-marched volume; here it shapes the top of the layer as a
-// surface, which every Vim3D renderer can draw.
+// surface, which every Constructive3D renderer can draw.
 import { noiseTexture, sampleNoise } from './noise.mjs';
 
 /** The game's grid spacing, which its costs were tuned on: reach is the same in metres on any grid. */
@@ -45,7 +45,7 @@ export function frontAt(hour, { late = false } = {}) {
   return DAY[1];
 }
 
-/** Local apparent solar time, in hours, from the same solar terms Vim3D uses for the sun. */
+/** Local apparent solar time, in hours, from the same solar terms Constructive3D uses for the sun. */
 export function solarHour(epochMs, longitude) {
   const DEG = Math.PI / 180, sin = v => Math.sin(v * DEG), cos = v => Math.cos(v * DEG);
   const t = (epochMs / 86400000 + 2440587.5 - 2451545) / 36525;
@@ -62,7 +62,7 @@ export function solarHour(epochMs, longitude) {
 /**
  * For every point of a terrain grid, how hard it is for air from the grid's western edge to get there, from 0 to 1.
  * Each step costs more the higher the ground it crosses, so the cheap ways in are the sea, the Golden Gate and the
- * low passes. `grid` is a Vim3D heightfield descriptor in scene metres: columns run east (+x), rows run south (+z).
+ * low passes. `grid` is a Constructive3D heightfield descriptor in scene metres: columns run east (+x), rows run south (+z).
  */
 export function reachMap({ columns, rows, spacing: [dx, dy], heights }) {
   const n = columns * rows, cost = new Float64Array(n).fill(Infinity), done = new Uint8Array(n);

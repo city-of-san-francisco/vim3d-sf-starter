@@ -7,9 +7,9 @@ import { buildSeismicScene, seismicSceneName } from './scene.mjs';
 export async function prepareSeismicView(scene, build = buildSeismicScene) {
   if (scene !== seismicSceneName) return;
   const text = await build();
-  const directory = await mkdtemp(join(tmpdir(), 'vim3d-seismic-'));
+  const directory = await mkdtemp(join(tmpdir(), 'sf-seismic-'));
   const cleanup = () => rmSync(directory, { recursive: true, force: true });
-  const path = join(directory, `${seismicSceneName}.vim3d`);
+  const path = join(directory, `${seismicSceneName}.c3d`);
   try {
     await writeFile(path, text);
     return { path, cleanup };

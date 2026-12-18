@@ -1,7 +1,7 @@
 import { evaluate } from '@fbp/evaluator';
 import { GRAPH_INPUT, GRAPH_OUTPUT, GRAPH_PROP, SUBNET, definitionType, hashOf, parseType, subnetToDefinition } from '@fbp/spec';
 import { BAY_WHEELS_SOURCE, loadGbfsStations } from '@sf-starter/bikeshare';
-import { applyTerrainEdits } from '@vim3d/core';
+import { applyTerrainEdits } from '@constructive-3d/core';
 import { architectureLayers } from './arch/nodes.mjs';
 import { alamoLayers } from './alamo-ps2.mjs';
 import { bikeshareLayers } from './bikeshare/nodes.mjs';

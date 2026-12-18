@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
-import { Vim3DThreeScene, Vim3DViewControls, Vim3DWorld } from '@vim3d/threejs';
+import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
+import { Constructive3DThreeScene, Constructive3DViewControls, Constructive3DWorld } from '@constructive-3d/threejs';
 import { Box3 } from 'three';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
@@ -17,7 +17,7 @@ function value(result) {
 
 async function compile(options) {
   const text = await buildScene(name, (await sceneEntries()).get(name), options);
-  return value(compileScene({ path: `${name}.vim3d`, text }, { contexts }));
+  return value(compileScene({ path: `${name}.c3d`, text }, { contexts }));
 }
 
 function closeTo(actual, expected) {
@@ -72,17 +72,17 @@ test('the PS2 build applies the shared sunset look without changing the tide', a
   assert.ok(ps2.world.haze.density > 0);
   assert.deepEqual(ps2Scene.view.backgroundColor, [0.66, 0.32, 0.23]);
   assert.deepEqual(ps2.channels, standard.channels);
-  const world = new Vim3DWorld();
+  const world = new Constructive3DWorld();
   world.apply(ps2.world);
   assert.ok(world.group.getObjectByName('@world/ambient').intensity > 0);
 });
 
 test('the first overview drag orbits the creek rather than the sky', async () => {
   const scene = await compile({ offline: true });
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const element = Object.assign(new EventTarget(), { style: {}, clientHeight: 540, focus() {} });
-  const controls = new Vim3DViewControls({
+  const controls = new Constructive3DViewControls({
     adapter,
     addRenderHook: () => () => {},
     getRenderCamera: () => adapter.getCamera('/obj/overview'),

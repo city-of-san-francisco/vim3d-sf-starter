@@ -76,10 +76,10 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
   });
 
   checkScene('bay-wheels', text);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
 
   const extrudeBase = id => {
-    const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ([^\\n]+)\\nset base ([^\\n]+)`));
+    const match = text.match(new RegExp(`add /geo/${id} geo:extrude\\nset footprint .+\\nset height ([^\\n]+)\\nset base ([^\\n]+)`));
     assert.ok(match, `Expected ${id} extrude`);
     return { height: Number(match[1]), base: Number(match[2]) };
   };
@@ -97,14 +97,14 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
   assert.ok(Math.abs(docks.base - (ebike.base + ebike.height)) < 1e-4);
 
   // Full, empty, and offline states emit their dedicated segments; out-of-bbox stations are excluded.
-  assert.match(text, /node \/geo\/station--ferry--full geo:extrude/);
-  assert.match(text, /node \/geo\/station--empty-dock--empty geo:extrude/);
-  assert.match(text, /node \/geo\/station--offline-dock--offline geo:extrude/);
+  assert.match(text, /add \/geo\/station--ferry--full geo:extrude/);
+  assert.match(text, /add \/geo\/station--empty-dock--empty geo:extrude/);
+  assert.match(text, /add \/geo\/station--offline-dock--offline geo:extrude/);
   assert.doesNotMatch(text, /station--outside/);
 
   // Green bikeway ribbons clear street ribbons along shared centerlines (no z-fighting).
   const minY = id => {
-    const match = text.match(new RegExp(`node /geo/${id} geo:mesh\\nset positions \\[([^\\]]+)\\]`));
+    const match = text.match(new RegExp(`add /geo/${id} geo:mesh\\nset positions \\[([^\\]]+)\\]`));
     assert.ok(match, `Expected ${id} mesh`);
     const nums = match[1].split(',').map(Number);
     let lowest = Infinity;

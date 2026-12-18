@@ -5,8 +5,8 @@ trees, and analysis neighborhoods as separate layers. The same local geometry
 can be previewed in Three.js and baked into a scene for Blender Cycles. The
 data comes from the public sources at runtime; no city dump is needed.
 
-For an agent, use the [`vim3d-city-gis` skill](https://github.com/vim3d/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md).
-This workflow uses the JavaScript toolchain described in the [Vim3D specification](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md).
+For an agent, use the [`constructive-3d-city-gis` skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-city-gis/SKILL.md).
+This workflow uses the JavaScript toolchain described in the [Constructive3D specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md).
 
 ## Start with one view
 
@@ -14,25 +14,25 @@ Use Node.js 22+, pnpm 10.12.2, and, for the final render, Blender 4.2 LTS or
 newer. Build from the checkout so the CLI and data plugins match this guide.
 
 ~~~sh
-git clone git@github.com:vim3d/vim3d.git
-cd vim3d
+git clone git@github.com:constructive-io/constructive-3d.git
+cd constructive-3d
 pnpm install --frozen-lockfile
-pnpm --filter @vim3d/cli... --filter @vim3d/blender... -r build
+pnpm --filter constructive-3d... --filter @constructive-3d/blender... -r build
 cd packages/cli
 export SF_OUT="$(mktemp -d)"
 ~~~
 
 Run this from `packages/cli`. It fetches one Civic Center / Market Street
 view, uses one terrain grid for the ground and building bases, and writes a
-disposable local `.vim3d` file. The small building budget and simple-ring filter
+disposable local `.c3d` file. The small building budget and simple-ring filter
 make this a massing preview, not a complete building survey.
 
 ~~~sh
 node --input-type=commonjs <<'JS'
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { geodeticToScene } = require('@vim3d/core');
-const { readTerrarium, socrataGeoJSON } = require('@vim3d/tiles');
+const { geodeticToScene } = require('@constructive-3d/core');
+const { readTerrarium, socrataGeoJSON } = require('@constructive-3d/tiles');
 
 async function main() {
   const bbox = [-122.424, 37.771, -122.415, 37.778];
@@ -47,14 +47,13 @@ async function main() {
     pageSize: 200, maxFeatures: 400,
   });
   const scene = [
-    'vim3d 2',
     `world origin ${origin.lat} ${origin.lon} ${origin.elevation}`,
     'world datetime 2026-06-15T16:00:00-07:00',
     'world sky lighting on',
     'view transform agx',
     'add camera', 'name city_camera', 'position 550 460 650',
     'camera lookat 0 0 0', 'fovy 55', 'zfar 5000', 'view camera city_camera',
-    'node /geo/ground geo:heightfield', `set grid ${JSON.stringify(dem.grid)}`,
+    'add /geo/ground geo:heightfield', `set grid ${JSON.stringify(dem.grid)}`,
     'add geo', 'name ground', 'diffuse 0.28 0.35 0.24 1',
     'connect /geo/ground/geometry /obj/ground/geometry',
   ];
@@ -78,7 +77,7 @@ async function main() {
         if (!measured) estimated++;
         const name = `building_${++drawn}`;
         scene.push(
-          `node /geo/${name} geo:extrude`, `set footprint ${JSON.stringify(footprint)}`,
+          `add /geo/${name} geo:extrude`, `set footprint ${JSON.stringify(footprint)}`,
           `set height ${measured ? height : 10}`, `set base ${Math.min(...ground)}`,
           'add geo', `name ${name}`, 'diffuse 0.50 0.39 0.29 1',
           `connect /geo/${name}/geometry /obj/${name}/geometry`,
@@ -87,7 +86,7 @@ async function main() {
     }
   }
   if (!drawn) throw new Error('No building massing in this view');
-  const output = join(process.env.SF_OUT, 'sf.vim3d');
+  const output = join(process.env.SF_OUT, 'sf.c3d');
   writeFileSync(output, scene.join('\n') + '\n');
   console.log(`${output}: ${dem.tileCount} DEM tiles; ${fetched} footprint records, ${drawn} polygon parts drawn (${estimated} with estimated height)`);
   if (fetched === 400) console.warn('Building query reached its 400-record cap; coverage may be incomplete.');
@@ -99,8 +98,8 @@ JS
 Check the generated scene, then orbit, pan, and zoom it:
 
 ~~~sh
-node dist/cli.js check "$SF_OUT/sf.vim3d"
-node dist/cli.js view "$SF_OUT/sf.vim3d"
+node dist/cli.js check "$SF_OUT/sf.c3d"
+node dist/cli.js view "$SF_OUT/sf.c3d"
 ~~~
 
 This first preview navigates the baked slice; it does not fetch at new camera
@@ -161,11 +160,11 @@ async function* queryTrees([west, south, east, north], { signal, maxFeatures = 6
 ~~~
 
 Pass batches as a GeoJSON `{ type: 'FeatureCollection', features }` to
-[`@vim3d/geojson`](https://github.com/vim3d/vim3d/blob/master/packages/geojson/README.md). Use `toScenePoints` to
+[`@constructive-3d/geojson`](https://github.com/constructive-io/constructive-3d/blob/main/packages/geojson/README.md). Use `toScenePoints` to
 place tree markers, `toSceneCurves` for boundaries, and `toSceneFills` for
 flat park polygons including holes. To drape points or curves, pass
 `{ drape: { heightfield: new Heightfield(dem.grid), onMissing: 'omit' } }`
-(`Heightfield` is from `@vim3d/core`). For boundaries, clip crossing segments
+(`Heightfield` is from `@constructive-3d/core`). For boundaries, clip crossing segments
 to the available grid first if you want to retain partial paths. Fill interiors
 do not drape; triangulate and conform a mesh explicitly if you need that.
 For buildings with interior rings, use a hole-aware mesh rather than feeding
@@ -189,12 +188,12 @@ the rings to `geo:extrude` as independent solids.
   views and a consistent DEM reference when switching zooms. The DEM query
   also needs the origin sample and interpolation neighbors; cap tiles and
   coarsen or narrow requests instead of raising the budget. If you use the
-  [`geo:terrarium` scene binding](https://github.com/vim3d/vim3d/blob/master/packages/tiles/README.md#bind-elevation-in-a-scene),
+  [`geo:terrarium` scene binding](https://github.com/constructive-io/constructive-3d/blob/main/packages/tiles/README.md#bind-elevation-in-a-scene),
   its declared bbox is loaded once; for moving terrain the host must request a
   new bounded grid and update or replace the rendered terrain.
 - **Wire a reusable graph, not a downloader in frame evaluation.**
-  [geometry nodes](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md#geometry-nodes) and the
-  [FBP storage graph](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md#2-storing-the-graph) preserve typed ports and
+  [geometry nodes](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#geometry-nodes) and the
+  [FBP storage graph](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#2-storing-the-graph) preserve typed ports and
   connections. Connect `geo:heightfield.heightfield` to `geo:height-sample`
   or `geo:drape`, and a height sample to `geo:extrude.base`. Keep data readers,
   schema mappings and view/cancellation policy in the host. Share the projected
@@ -203,24 +202,24 @@ the rings to `geo:extrude` as independent solids.
 ### Stream vector tiles in the CLI or your own viewer
 
 For the CLI, register a host builder type (here `geo:sf-buildings`, not a
-built-in). Wire a bounded descriptor to it in a `.vim3d` scene:
+built-in). Wire a bounded descriptor to it in a `.c3d` scene:
 
-~~~vim3d
-node /geo/buildings-data source:tiles
+~~~c3d
+add /geo/buildings-data source:tiles
 set config {"kind":"socrata","url":"https://data.sf.gov/resource/ynuv-fyni.geojson","geomField":"shape","idField":"sf16_bldgid","properties":["hgt_median_m"],"bounds":[-122.53,37.70,-122.35,37.84],"origin":{"lat":37.7745,"lon":-122.4195,"elevation":0},"minZoom":13,"maxZoom":17,"pageSize":200,"maxFeatures":400}
-node /geo/buildings geo:sf-buildings
+add /geo/buildings geo:sf-buildings
 connect /geo/buildings-data/source /geo/buildings/source
 ~~~
 
-Run `node dist/cli.js view path/to/live.vim3d --builders path/to/builders.mjs`
+Run `node dist/cli.js view path/to/live.c3d --builders path/to/builders.mjs`
 from `packages/cli`. The
-[builder module](https://github.com/vim3d/vim3d/blob/master/packages/cli/README.md#streamed-geometry-in-the-threejs-viewer)
+[builder module](https://github.com/constructive-io/constructive-3d/blob/main/packages/cli/README.md#streamed-geometry-in-the-threejs-viewer)
 must be a self-contained ES module for both Node and the browser. Default-export
 an array of registrations like `{ type: 'geo:sf-buildings', build }`.
 `build({ features }, { origin, props })` maps a tile's features to a fresh
 Three.js object or a promise for one. Use the same footprint projection as in
 the quickstart and `createExtrudeGeometry(footprint, height, base)` from
-`@vim3d/threejs` to make meshes. The builder context does not supply
+`@constructive-3d/threejs` to make meshes. The builder context does not supply
 terrain. For a fixed DEM in the CLI, register a prop such as
 `{ name: 'grid', type: 'object' }`, set it on the builder with the same
 grid JSON as the ground, and sample `new Heightfield(props.grid)` for
@@ -232,10 +231,10 @@ requests and owns the returned render resources. Named secondary
 when the builder needs them. Use the host tree reader for the numeric
 coordinate endpoint; it is not a built-in `kind: 'socrata'` spatial binding.
 
-In an embedded viewer, use [`Vim3DPlayer` and `Vim3DViewControls`](https://github.com/vim3d/vim3d/blob/master/packages/threejs/README.md).
+In an embedded viewer, use [`Constructive3DPlayer` and `Constructive3DViewControls`](https://github.com/constructive-io/constructive-3d/blob/main/packages/threejs/README.md).
 Pass `builders.contexts()` to `compileScene` (or `fromStorageGraph`) and call
 `attachTileBuilders(player, scene, builders)` from
-[`@vim3d/tiles/three`](https://github.com/vim3d/vim3d/blob/master/packages/tiles/README.md#threejs-player).
+[`@constructive-3d/tiles/three`](https://github.com/constructive-io/constructive-3d/blob/main/packages/tiles/README.md#threejs-player).
 For host-managed layers, use `TileLoader.fromSource` /
 `updateSourceView([{ bbox, zoom }])` or call the readers directly; don't run
 both request paths for the same layer. Dispose the controls, player, and
@@ -246,9 +245,9 @@ enforces the same bbox and budgets.
 ## Render the chosen view in Cycles
 
 Keep the camera, terrain, building base heights and world time from the chosen
-view. Bake its bounded geometry to a local `.vim3d` scene (as in the quickstart):
+view. Bake its bounded geometry to a local `.c3d` scene (as in the quickstart):
 `geo:heightfield` for the grid, `geo:extrude` or `geo:mesh` for buildings,
-and ordinary geo objects for the other layers. `vim3d-blender` does not run
+and ordinary geo objects for the other layers. `constructive-3d-blender` does not run
 the interactive tile host, fetch a `geo:terrarium` binding, or see attached
 Three.js objects. It evaluates the baked geometry via core and renders with
 Cycles; the sun casts traced shadows and bounce light, and
@@ -258,20 +257,20 @@ From `packages/cli`, render a small frame, verify framing, shadows and terrain
 contact, and only then increase size and samples:
 
 ~~~sh
-node ../blender/dist/cli.js "$SF_OUT/sf.vim3d" -o "$SF_OUT/preview.png" \
+pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/preview.png" \
   --frame 0 --width 640 --height 360 --samples 16
-node ../blender/dist/cli.js "$SF_OUT/sf.vim3d" -o "$SF_OUT/final.png" \
+pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender "$SF_OUT/sf.c3d" -o "$SF_OUT/final.png" \
   --frame 0 --width 1600 --height 900 --samples 128
 ~~~
 
 Set `BLENDER` or pass `--blender PATH` if Blender isn't on `PATH`.
 Use geometry and solid materials for matching previews:
-[`@vim3d/blender`](https://github.com/vim3d/vim3d/blob/master/packages/blender/README.md) does not render textures yet.
+[`@constructive-3d/blender`](https://github.com/constructive-io/constructive-3d/blob/main/packages/blender/README.md) does not render textures yet.
 Keep the generated scene and fetched data out of git.
 
 ## Ready-to-paste agent brief
 
-> Use the [city GIS skill](https://github.com/vim3d/vim3d/blob/master/.agents/skills/vim3d-city-gis/SKILL.md)
+> Use the [city GIS skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-city-gis/SKILL.md)
 > and the [3D San Francisco walkthrough](https://github.com/san-francisco-data/sf-3d/blob/main/docs/sf-city.md)
 > to build me a small interactive 3D San Francisco app. Start at Civic Center
 > and fetch only the current view: AWS Terrarium elevation and DataSF building

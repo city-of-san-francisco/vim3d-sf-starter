@@ -1,4 +1,4 @@
-import { EXTRUDE_TILE } from '@vim3d/threejs/esm/geometry.js';
+import { EXTRUDE_TILE } from '@constructive-3d/threejs/esm/geometry.js';
 import { characterAnimationLines } from './characters/animation.mjs';
 import { groundMeshName } from './mesh-names.mjs';
 
@@ -85,7 +85,7 @@ export function serializeObjects(meshes, materials, options) {
 }
 
 export function geometryCommands(name, { primitive, ...props }) {
-  return [`node /geo/${name} geo:${primitive}`, ...Object.entries(props).map(([prop, value]) =>
+  return [`add /geo/${name} geo:${primitive}`, ...Object.entries(props).map(([prop, value]) =>
     `set ${prop} ${primitive === 'heightfield' ? JSON.stringify(value)
       : JSON.stringify(value, (_, item) => typeof item === 'number' ? round(item) : item)}`)];
 }

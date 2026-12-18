@@ -1,8 +1,8 @@
-import { evaluateFrame, fromStorageGraph } from '@vim3d/core';
-import { Vim3DPlayer, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/esm/builders.js';
-import { attachTileBuilders } from '@vim3d/tiles/esm/three.js';
+import { evaluateFrame, fromStorageGraph } from '@constructive-3d/core';
+import { Constructive3DPlayer, Constructive3DThreeScene, Constructive3DViewControls } from '@constructive-3d/threejs';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/esm/builders.js';
+import { attachTileBuilders } from '@constructive-3d/tiles/esm/three.js';
 import { Color, Group, Vector3, WebGLRenderer } from 'three';
 import { cityDriveHorizon } from './city-drive-config.mjs';
 import { createCityDriveWorld } from './city-drive-world.mjs';
@@ -34,7 +34,7 @@ import { attachTimeOfDay } from './game-time-of-day.mjs';
 import { carFootprintRadius, carLocal, clearResetPose, createOnFootView, DOOR_SECONDS, doorApproach, doorTransition, exitAt, nearbyVehicle, walkStep } from './game-on-foot.mjs';
 import { advanceFixedWaymo, attachWaymoCabin, WAYMO } from './game-waymo.mjs';
 
-const STORAGE_KEY = 'vim3d-sf-drive-params:v1';
+const STORAGE_KEY = 'sf-drive-params:v1';
 
 const canvas = document.querySelector('#world');
 const ride = document.querySelector('#ride');
@@ -110,7 +110,7 @@ function formatParamValue(spec, val) {
 function makeCar(graph) {
   const rig = value(fromStorageGraph(graph));
   const frame = value(evaluateFrame(rig, 0));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(frame);
   const root = new Group();
   for (const { path, parent } of frame.objects) {
@@ -134,7 +134,7 @@ async function start() {
   await elevation.load(scene, { signal: AbortSignal.timeout(45_000) });
 
   const renderer = stage?.renderer ?? new WebGLRenderer({ canvas, antialias: true, stencil: Boolean(route.city) });
-  const player = new Vim3DPlayer(scene, {
+  const player = new Constructive3DPlayer(scene, {
     renderer, plugins: stage ? [stage.plugin] : [], loop: true, camera: payload.view?.camera, shadows: false, ambientOcclusion: false,
     onDiagnostics: diagnostics => notice(diagnostics.map(({ message }) => message).join('\n')),
   });
@@ -154,7 +154,7 @@ async function start() {
   let seatCar = seatCityDrive;
   let lastTrafficFrame;
   player.adapter.scene.add(root, exteriorRig);
-  const controls = new Vim3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
+  const controls = new Constructive3DViewControls(player, canvas, { preset: 'game', keyTarget: window, enabled: false });
   const fog = stage ? await mountFogDrive(player, stage, {
     streaming, notice: text => notice(String(text)), onProgress: text => notice(text),
   }) : undefined;

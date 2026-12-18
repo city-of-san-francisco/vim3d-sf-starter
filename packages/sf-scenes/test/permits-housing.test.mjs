@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vim3DCommandPalette, Vim3DThreeScene, Vim3DViewControls } from '@vim3d/threejs';
+import { Constructive3DCommandPalette, Constructive3DThreeScene, Constructive3DViewControls } from '@constructive-3d/threejs';
 import { Vector3 } from 'three';
 import { HousingViewControls } from '../src/permits/viewer.mjs';
 import { buildScene, checkScene, sceneEntries } from '../src/scene.mjs';
@@ -53,11 +53,11 @@ test('the housing scene loads bounded snapshots and seats both marker types on r
   });
   checkScene(name, text);
   assert.equal(requests.size, 4);
-  assert.match(text, /node \/geo\/district-ground geo:heightfield/);
-  assert.match(text, /node \/geo\/sf-horizon geo:mesh/);
-  assert.match(text, /node \/geo\/sunset geo:mesh/);
+  assert.match(text, /add \/geo\/district-ground geo:heightfield/);
+  assert.match(text, /add \/geo\/sf-horizon geo:mesh/);
+  assert.match(text, /add \/geo\/sunset geo:mesh/);
   function base(id, height) {
-    const match = text.match(new RegExp(`node /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
+    const match = text.match(new RegExp(`add /geo/${id} geo:extrude\\nset footprint .+\\nset height ${height}\\nset base ([^\\n]+)`));
     assert.ok(match, `Expected ${id} extrude with height ${height}`);
     return Number(match[1]);
   }
@@ -94,7 +94,7 @@ test('Downtown Hero navigation ignores the backdrop without hiding it', async ()
     fetchTile: async () => new Response(tile),
     fetchPage: async ({ pathname }) => pathname.endsWith('.json') ? Response.json([]) : collection([]),
   });
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(checkScene(hero, text));
   assert.ok(adapter.getObject('/obj/sunset').visible);
   assert.ok(adapter.getObject('/obj/sf-horizon').visible);
@@ -109,7 +109,7 @@ test('Downtown Hero navigation ignores the backdrop without hiding it', async ()
     addRenderHook: hook => { renderHook = hook; return () => { renderHook = undefined; }; },
     redraw: () => renderHook?.beforeRender(),
   };
-  const stockControls = new Vim3DViewControls(player, element, { keyTarget: element });
+  const stockControls = new Constructive3DViewControls(player, element, { keyTarget: element });
   try {
     assert.equal(stockControls.pick(480, 80), '/obj/sunset');
     assert.equal(stockControls.pick(480, 265), '/obj/sf-horizon');
@@ -133,7 +133,7 @@ test('Downtown Hero navigation ignores the backdrop without hiding it', async ()
     const moved = new Vector3(...view.position).sub(camera.position).dot(forward);
     assert.ok(moved > 0 && moved < camera.position.distanceTo(stop), `dolly distance: ${moved}`);
     assert.ok(new Vector3(...view.target).distanceTo(stop) < 350, `orbit target: ${view.target}`);
-    const palette = new Vim3DCommandPalette({ controls, history: null });
+    const palette = new Constructive3DCommandPalette({ controls, history: null });
     for (const name of ['sunset', 'sf-horizon']) {
       const object = adapter.getObject(`/obj/${name}`);
       assert.ok(object.visible);

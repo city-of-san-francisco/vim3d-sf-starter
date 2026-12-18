@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
-import { Heightfield } from '@vim3d/core';
-import { Vim3DViewControls } from '@vim3d/threejs/esm/controls.js';
-import { readTerrarium } from '@vim3d/tiles';
+import { Heightfield } from '@constructive-3d/core';
+import { Constructive3DViewControls } from '@constructive-3d/threejs/esm/controls.js';
+import { readTerrarium } from '@constructive-3d/tiles';
 import { Box3, BoxGeometry, EqualStencilFunc, KeepStencilOp, Mesh, PerspectiveCamera, ReplaceStencilOp, Scene, ShaderLib } from 'three';
 import { cityDriveBounds, defaultDriveRadius } from '../src/city-drive-config.mjs';
 import { createCityDriveHorizon, readCityDriveHorizon } from '../src/city-drive-horizon.mjs';
@@ -163,7 +163,7 @@ test('Free Fly frames local scenery at Nob Hill without fitting the horizon or d
   assert.equal(bridge.children[0].name, 'distant');
   assert.equal(bridge.visible, true);
   const element = Object.assign(new EventTarget(), { style: {} });
-  const controls = new Vim3DViewControls({
+  const controls = new Constructive3DViewControls({
     adapter: { scene, world: {} },
     addRenderHook: () => () => {},
     getRenderCamera: () => camera,

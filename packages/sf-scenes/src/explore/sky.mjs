@@ -98,7 +98,7 @@ export class SkyState {
         this.setSun([0, 1, 0], 0);
     }
     /**
-     * Puts the sun where `direction` says (x east, y up, z south, as Vim3D's solar model gives it) and works out
+     * Puts the sun where `direction` says (x east, y up, z south, as Constructive3D's solar model gives it) and works out
      * everything that follows from that: the colour of its light, the moon, the night and the lamps.
      */
     setSun(direction, murk = this.murk) {

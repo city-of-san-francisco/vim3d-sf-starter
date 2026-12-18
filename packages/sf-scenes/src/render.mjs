@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { file } from './files.mjs';
 import { ps2Sunset } from './ps2-style.mjs';
 import { withoutLiveTiles } from './scene-tiles.mjs';
@@ -25,16 +25,15 @@ const { tokens, values } = parseArgs({
 const positionals = tokens.filter(({ kind }) => kind === 'positional');
 const scene = positionals.length === 1 ? positionals[0] : undefined;
 const require = createRequire(import.meta.url);
-const cli = require.resolve('@vim3d/cli/cli.js');
+const cli = require.resolve('constructive-3d/cli.js');
 
-// The Vim3D capture API supports a framebuffer size that its CLI does not expose.
 async function renderPs2() {
   const { values: { out, camera, browser, frame = '0' } } = parseArgs({
     args, allowPositionals: true, options: { ps2: { type: 'boolean' },
       ...Object.fromEntries(['out', 'camera', 'browser', 'frame'].map(key => [key, options[key]])) },
   });
   if (!scene || !out || !/^\d+$/.test(frame) || !Number.isSafeInteger(Number(frame))) {
-    throw new Error('Usage: pnpm render <scene.vim3d> --ps2 --out <directory> [--frame <n>] [--camera <name>] [--browser <path>]');
+    throw new Error('Usage: pnpm render <scene.c3d> --ps2 --out <directory> [--frame <n>] [--camera <name>] [--browser <path>]');
   }
   const path = resolve(scene.value);
   const directory = dirname(path);
@@ -51,7 +50,7 @@ async function renderPs2() {
   if (result.diagnostics) throw new Error(result.diagnostics.map(({ message }) => message).join('\n'));
   const compiled = result.value;
   const name = camera ?? compiled.view?.camera ?? 'Cam0';
-  const { renderPngs } = require('@vim3d/cli/render.js');
+  const { renderPngs } = require('constructive-3d/render.js');
   const diagnostics = await renderPngs({
     count: 1, camera: name.startsWith('/') ? name : `/obj/${name}`,
     background: compiled.view?.backgroundColor, ...ps2Sunset.capture,
@@ -67,7 +66,7 @@ async function renderDrawing() {
     },
   });
   if (!scene || !out) {
-    throw new Error('Usage: pnpm render <scene.vim3d> --drawing --out <directory> [--preset architectural|blueprint|ink] [--view ID[,ID]|all] [--cut METRES|off] [--modelled] [--size WxH] [--dpr N] [--browser PATH]');
+    throw new Error('Usage: pnpm render <scene.c3d> --drawing --out <directory> [--preset architectural|blueprint|ink] [--view ID[,ID]|all] [--cut METRES|off] [--modelled] [--size WxH] [--dpr N] [--browser PATH]');
   }
   const [width, height] = size.split('x').map(Number);
   if (!(width > 0 && height > 0)) throw new Error('Expected --size as WIDTHxHEIGHT');
@@ -91,7 +90,7 @@ async function renderDrawing() {
     });
   });
 
-  const chromeBin = browser ?? process.env.VIM3D_BROWSER
+  const chromeBin = browser ?? process.env.CONSTRUCTIVE_3D_BROWSER
     ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
   const profile = await mkdtemp(join(tmpdir(), 'sf-drawing-render-'));
   const chromeArgs = [
@@ -153,11 +152,11 @@ try {
   } else if (values.ps2) {
     await renderPs2();
   } else {
-    if (scene?.value.endsWith('.vim3d')) {
+    if (scene?.value.endsWith('.c3d')) {
       const text = await readFile(scene.value, 'utf8');
       const staticText = withoutLiveTiles(text);
       if (staticText !== text) {
-        const input = join(dirname(scene.value), `.render-${randomUUID()}.vim3d`);
+        const input = join(dirname(scene.value), `.render-${randomUUID()}.c3d`);
         await writeFile(input, staticText, { flag: 'wx' });
         temporary = input;
         args[scene.index] = input;

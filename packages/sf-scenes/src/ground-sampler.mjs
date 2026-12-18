@@ -1,4 +1,4 @@
-import { Heightfield, drapeFeature } from '@vim3d/core';
+import { Heightfield, drapeFeature } from '@constructive-3d/core';
 import { clipRing, extent, scanline } from './geometry.mjs';
 import { ringArea } from './meshes.mjs';
 

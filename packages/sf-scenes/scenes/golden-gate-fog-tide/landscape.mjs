@@ -1,7 +1,7 @@
 import graph from '../../districts/golden-gate-bridge.fbp.json' with { type: 'json' };
 import { bridgeModel } from '../../src/bridges.mjs';
 import { localProjection } from '../../src/geometry.mjs';
-import { serializeObjects } from '../../src/vim3d.mjs';
+import { serializeObjects } from '../../src/c3d.mjs';
 
 const { origin, options } = Object.fromEntries(graph.nodes.find(({ name }) => name === 'bridge').props
   .map(({ name, value }) => [name, value]));
@@ -73,5 +73,5 @@ export function landscape() {
 }
 
 export function assembleScene(text) {
-  return text.replace('include landscape.vim3d', () => landscape());
+  return text.replace('include landscape.c3d', () => landscape());
 }

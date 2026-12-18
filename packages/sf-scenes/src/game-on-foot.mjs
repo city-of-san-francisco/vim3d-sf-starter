@@ -1,5 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
-import { createMeshGeometry } from '@vim3d/threejs/esm/geometry.js';
+import { createMeshGeometry } from '@constructive-3d/threejs/esm/geometry.js';
 import { buildCharacter } from './characters/character.mjs';
 import { seededCharacterOptions } from './characters/character-asset.mjs';
 

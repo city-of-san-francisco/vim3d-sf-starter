@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
+import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
 import { buildScene, sceneEntries } from '../src/scene.mjs';
 import { tileBuilders } from '../src/tile-scenes.mjs';
 import {
@@ -20,7 +20,7 @@ function value(result) {
 
 async function compile(options) {
   const text = await buildScene(name, (await sceneEntries()).get(name), options);
-  return value(compileScene({ path: `${name}.vim3d`, text }, { contexts }));
+  return value(compileScene({ path: `${name}.c3d`, text }, { contexts }));
 }
 
 test('classifyElevationTier and classifyBuildingInundation bucket footprints by MSL terrain elevation', () => {
