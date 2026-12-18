@@ -66,7 +66,7 @@ test('the housing scene loads bounded snapshots and seats both marker types on r
   assert.equal(base('permit--first', 54), roof);
   assert.equal(base('permit--first--base', 2.5), roof);
   assert.equal(base('housing--site', 108), roof);
-  assert.doesNotMatch(text, /permit--(?:repeat|small)|source:tiles/);
+  assert.doesNotMatch(text, /permit--(?:repeat|small)|geo:tileSource/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/p4e4-a5a7/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/aaxw-2cb8/);
 });
@@ -81,7 +81,7 @@ test('all five views compile offline without fetching source data or terrain', a
     });
     checkScene(scene, text);
     assert.match(text, new RegExp(`^view camera ${camera}$`, 'm'));
-    assert.doesNotMatch(text, /permit--|housing--|sf-horizon|source:tiles/);
+    assert.doesNotMatch(text, /permit--|housing--|sf-horizon|geo:tileSource/);
   }
 });
 

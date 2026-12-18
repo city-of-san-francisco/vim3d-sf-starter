@@ -12,7 +12,7 @@ function sourceCommands(id, { dataset, bbox, where }, [lon, lat], marginMeters) 
   const { requestUrl: url, publisher, license } = sourceRequest(dataset, { where, tiles: true });
   const { id: idField, geometry, pointColumns, maxFeaturesPerTile } = sources[dataset];
   return [
-    `add /geo/${id}-tiles source:tiles`,
+    `add /geo/${id}-tiles geo:tileSource`,
     `set config ${JSON.stringify({ kind: 'socrata', url, bounds: bbox, origin: { lon, lat, elevation: 0 },
       minZoom: 12, maxZoom: 17, idField, geomField: pointColumns ? 'location' : geometry,
       ...(maxFeaturesPerTile && { maxFeatures: maxFeaturesPerTile }),

@@ -45,7 +45,7 @@ test('soundtrack clock compensates for output and base latency without going bef
   assert.equal(audibleScoreTime({ currentTime: 10.5, outputLatency: -0.1 }, 10, 2), 2.5);
 });
 
-test('Spec 2 audio ports drive crown bands, Ohana Floor and Transamerica beacon', () => {
+test('Audio ports drive crown bands, Ohana Floor and Transamerica beacon', () => {
   const sample = snapshot(0, {
     '/audio/spectrum': { bass: 0.6, mid: 0.2, high: 0.3 },
     '/audio/level': { rms: 0.5 },

@@ -22,7 +22,7 @@ Set `PORT=4318` for a fixed port. Pick an origin, destination, and camera mode, 
 ## How it works
 
 - The local route planner runs distance-weighted shortest paths over DataSF centerline junction IDs and honors one-way directions. It snaps access points to nearby drivable junctions. This is a camera demo, not navigation: local paths do not model turn restrictions, closures, or lane-level detail.
-- The browser supplies the draped route as a Spec 2 polyline and feeds normalized distance to `/ch/progress`. `cameraProgress` samples the street camera position by distance. The viewer uses the evaluated `ref` look-ahead target for orientation because Spec 2 does not allow `camera follow` and `lookat` on the same camera. The skyline camera uses Spec 2 expressions and `lookat` directly.
+- The browser supplies the draped route as a polyline and feeds normalized distance to `/ch/progress`. `cameraProgress` samples the street camera position by distance. The viewer uses the evaluated `ref` look-ahead target for orientation because does not allow `camera follow` and `lookat` on the same camera. The skyline camera uses expressions and `lookat` directly.
 - The speed ramp integrates time along the rail with lower speed near sharp bends, nearby landmarks, and endpoints. The arrival orbit blends continuously from the final street pose.
 - `map.json` is a bounded, projected snapshot of DataSF street centerlines, DataSF building footprints, and Mapzen Terrarium elevation. The viewer reuses the starter’s procedural landmark models. To refresh the extract intentionally, run `node packages/sf-scenes/scenes/sf-route-tween/refresh-map.mjs`; regular builds, tests and offline playback do not contact those services.
 

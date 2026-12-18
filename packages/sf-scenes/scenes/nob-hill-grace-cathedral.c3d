@@ -1,3 +1,4 @@
+use @constructive-3d/core
 world origin 37.79217 -122.41217 0
 world timezone America/Los_Angeles
 world sky on

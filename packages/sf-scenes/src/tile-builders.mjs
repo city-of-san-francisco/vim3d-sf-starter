@@ -8,15 +8,15 @@ import { executeDistrict } from './map-graph.mjs';
 import { evaluateGeometry } from './native-geometry.mjs';
 import { placeTerrainLayers } from './terrain-preview.mjs';
 
-export const districtTileType = 'geo:sf-datasf-layer';
-export const neighborhoodTileType = 'geo:sf-neighborhoods';
+export const districtTileType = 'sf::datasfLayer';
+export const neighborhoodTileType = 'sf::neighborhoods';
 
 function geometryDescriptor({ primitive, inputs, bounds, ...props }, ground) {
   if (['mesh', 'extrude', 'curve', 'points'].includes(primitive)) return { primitive, ...props };
   const resolved = Object.fromEntries(Object.entries(inputs ?? {}).map(([port, input]) =>
     [port, geometryDescriptor(input, ground)]));
-  if (primitive === 'projection-map' && !resolved.heightfield && ground) resolved.heightfield = ground;
-  return evaluateGeometry(`geo:${primitive}`, resolved, props).geometry;
+  if (primitive === 'projectionMap' && !resolved.heightfield && ground) resolved.heightfield = ground;
+  return evaluateGeometry(primitive, resolved, props).geometry;
 }
 
 function meshGroup(meshes, ground) {

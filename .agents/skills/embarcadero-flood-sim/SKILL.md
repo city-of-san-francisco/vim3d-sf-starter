@@ -44,7 +44,7 @@ The scene opens on `overview` looking southwest across San Francisco Bay toward 
 | 200 | 6.7 s | +3.70 m | 66" SLR + 100-Yr Storm | Deep storm teal-blue | Seawall breach orange, Embarcadero & Market flooded |
 | 300 | 10.0 s | +4.60 m | Extreme Coastal Surge | Deep bay indigo | Seawall crimson, deep bay-fill inundation |
 
-## Spec 2 channel network
+## channel network
 
 Edit [the scene source](../../../packages/sf-scenes/scenes/embarcadero-flood-sim.c3d), not the copy in `dist/`:
 

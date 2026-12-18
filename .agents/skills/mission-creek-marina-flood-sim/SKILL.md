@@ -55,7 +55,7 @@ Both scenes open on `overview` and sweep through four coastal surge milestones a
 | 200 | 6.7 s | +3.70 m | 66" SLR + 100-Yr Storm | Mission Bay North & South flooded | Marina Green & Palace Lagoon submerged |
 | 300 | 10.0 s | +4.60 m | Extreme Coastal Surge | Deep bay-fill inundation across Mission Bay | 1915 bay-fill flooded up to Cow Hollow slope |
 
-## Spec 2 channel network
+## channel network
 
 Edit [the Mission Creek scene](../../../packages/sf-scenes/scenes/mission-creek-flood-sim.c3d) or [the Marina scene](../../../packages/sf-scenes/scenes/marina-flood-sim.c3d), not the copies in `dist/`:
 

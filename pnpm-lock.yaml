@@ -29,17 +29,17 @@ importers:
   packages/sf-scenes:
     dependencies:
       '@constructive-3d/core':
-        specifier: 0.24.1
-        version: 0.24.1
+        specifier: 0.25.0
+        version: 0.25.0
       '@constructive-3d/geojson':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: 0.13.0
+        version: 0.13.0
       '@constructive-3d/threejs':
-        specifier: 0.28.1
-        version: 0.28.1(three@0.187.0)
+        specifier: 0.29.0
+        version: 0.29.0(three@0.187.0)
       '@constructive-3d/tiles':
-        specifier: 0.12.1
-        version: 0.12.1(three@0.187.0)
+        specifier: 0.13.0
+        version: 0.13.0(three@0.187.0)
       '@constructive-io/command-palette':
         specifier: ^0.7.7
         version: 0.7.7(react@19.3.1)
@@ -80,8 +80,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       constructive-3d:
-        specifier: 0.21.1
-        version: 0.21.1(three@0.187.0)
+        specifier: 0.22.0
+        version: 0.22.0(three@0.187.0)
       esbuild:
         specifier: 0.25.12
         version: 0.25.12
@@ -123,57 +123,57 @@ packages:
   '@bokuweb/zstd-wasm@0.0.27':
     resolution: {integrity: sha512-GDm2uOTK3ESjnYmSeLQifJnBsRCWajKLvN32D2ZcQaaCIJI/Hse9s74f7APXjHit95S10UImsRGkTsbwHmrtmg==}
 
-  '@constructive-3d/assets@0.22.1':
-    resolution: {integrity: sha512-Oly5MnjHFK2WP7rumWL82WGIQzzK60Qv2CjeZhFwMh/G3HQoXzmFS6lIPOlLjxIfkfI70iA9E0TU0/Evqi/WdQ==}
+  '@constructive-3d/assets@0.23.0':
+    resolution: {integrity: sha512-Ut5dnXNCDQKtBWTLxb80OuUTk3YNqV2MOx3Yykm8zctDA+ILPzYpV2DxcIoIJyT1Hg2OFmSs9S2G4t4sg4kirA==}
 
-  '@constructive-3d/buildings@0.22.1':
-    resolution: {integrity: sha512-aqhnqlHG3+x+o2nsxVQ2uhZEVNn6j2c1eyxi6IbzhqJe7gg0LZ7vYk8u9rqbEhOuFwQc020myv9OEcjFQ2wbUg==}
+  '@constructive-3d/buildings@0.23.0':
+    resolution: {integrity: sha512-CEeb5TjIh37BFO7U7vOcZdiYqw5FXX04MVYgaqveMrEShI2831SA1eEW6EURgqfiSH5Uu5E/Rc3c5gj8yOu+YA==}
 
-  '@constructive-3d/core@0.24.1':
-    resolution: {integrity: sha512-FXRT65bfBC0z7xurb30KKStK/l8QUOtjZUHdCn/HFMPm5E+Pq4PphjDKbbHnbj/j0iWhLEqgnGJ7j8OtNP8Y5g==}
+  '@constructive-3d/core@0.25.0':
+    resolution: {integrity: sha512-S8gcETIurPrnIJUXKnsd6oksC6yLzP2sYBJKVHWQaPnMdHWGZbgZn50RndLrQDTfHneap2LWFJ936/SALgV9Gg==}
 
-  '@constructive-3d/geojson@0.12.1':
-    resolution: {integrity: sha512-nA3Oj1lrl+hU2pvKWUKAmRIA1N5SXVv+OwXBjm5MWFmC86LtLsH6F2a8rEEP3fqzpLnOwrqbse5c1hWrK4WdWQ==}
+  '@constructive-3d/geojson@0.13.0':
+    resolution: {integrity: sha512-PXQ9BvWLrs75rA8q25BXcwYUFfCsPqOiqPtoiYHn93xmbrjLM4Z14XamAegMmrhUbJlfL58r32j3nPlycvA2qg==}
 
-  '@constructive-3d/kit@0.22.1':
-    resolution: {integrity: sha512-hCIuRLTFsto1Rrt7XEJ0IunTuEsR5elVuN1SunjPUIUfyFtueojzFENFTOb0y2Vs1RhsXb6hmbl582Fc/Z5l/Q==}
+  '@constructive-3d/kit@0.23.0':
+    resolution: {integrity: sha512-dxVsvBwLa8HUr58TXYZ2ustsovh9BqeDBmgEMsI2OX48JAFInEKjl2OA4Ko7k8YN6gq8vxB9ynPUtwTDlqBfpw==}
 
-  '@constructive-3d/parks@0.22.1':
-    resolution: {integrity: sha512-8M9c0zFYp7yGd5Hch+t9FFVpdZuaJFayIkS4fTt1YZbOSLrXk9rgZlDikI6Oal3C3zbo5toREpGiKldKP7tSeA==}
+  '@constructive-3d/parks@0.23.0':
+    resolution: {integrity: sha512-12vLfs4c6ipZCjn45U6OoxMIKud5/QJTIBf7lpTQ//MJI7Bfp2Har53Xkeh6sVph946CsZLUXIJOQhR0mE/+Cw==}
 
-  '@constructive-3d/parser@0.10.1':
-    resolution: {integrity: sha512-C+68bdd8kA2wWoiasmEp/rYut+C2flJhhVJvyTys276r0UQwj/3AwLF8khmRGNpqd7JvboHdpFl6AiI00XWoug==}
+  '@constructive-3d/parser@0.11.0':
+    resolution: {integrity: sha512-2Ohc9mdatuFRbtxp2SwoU7fb6IQ3nJBegz/FOioVgghARuB70EvNxPbumz0/8p6+LFIFIFhN957ssjvpxjVoJQ==}
 
-  '@constructive-3d/patterns@0.22.1':
-    resolution: {integrity: sha512-wxqJEBeT/zTY2Fw6JGVKM/He+KqAwWYfBzfhXsZuoEllKyLI15DXy/Kt37rSYkTo6xx1Nb8sdmeJ0aQEYfXKMg==}
+  '@constructive-3d/patterns@0.23.0':
+    resolution: {integrity: sha512-itP7BUE3TOl+yzQuqbxm6OLl4H74oaVY1GNaOHeuLygEw/CQ+zOgL0qP7GWoUxvwb/7e5q+udZQkjqOa8gXE8w==}
 
-  '@constructive-3d/people@0.22.1':
-    resolution: {integrity: sha512-qAqWfT6Zd0+pbCtW59tJtNI6TYpCLhUNVaxKcL6rPOtyMBsjIIqvCLFlX4VPYHISwfvkoX82NvBB8mEWnPy+Rg==}
+  '@constructive-3d/people@0.23.0':
+    resolution: {integrity: sha512-n3YNTrHl0s/dN2QAS0c1BgmZveiChT4WSDjBEqN/xRCCZ2bWbYrz0eNAms07K9M/j7gowxh/PrSKEZgBlekeoA==}
 
-  '@constructive-3d/plants@0.22.1':
-    resolution: {integrity: sha512-kgit9HvF++0oNKPX1seIg6zzlB82/uMDXJaXnO346T3/tY04DfpO+TAaRAQkTUaexslEhqO5F14BaSkGAqW/RA==}
+  '@constructive-3d/plants@0.23.0':
+    resolution: {integrity: sha512-XBgSXJbzgpTrnWmlLzXnLbwtYEoPyi9s91wHE3xxMuYstxVyha++CeZQT4mFhFVDdHLkGTmALCgswhV+WhQtWw==}
 
-  '@constructive-3d/streets@0.22.1':
-    resolution: {integrity: sha512-9oNE2jmjMOK8jRJYp5TOA4zbk+EjNJ76JAKzo8BLxLQUkWtVwXGBMym2ve3kWAt9JjbX0ZKFiNY4gnwAFczAIw==}
+  '@constructive-3d/streets@0.23.0':
+    resolution: {integrity: sha512-niZoneFtAL8rWICSyY2wE4l+ipmke0lbqGS5m0BirIEfjNg/zen117ZoDAPA0D8TWelJQENDnBU58CalsBz1GA==}
 
-  '@constructive-3d/structures@0.22.1':
-    resolution: {integrity: sha512-gdl9a1b/iIGr+y3ppDVFw17RKtiwqdJWfNMI6hb//1FsrckSZWMD+vKofrn6e3rCxLn9uELE1DNLxD4QUymD5A==}
+  '@constructive-3d/structures@0.23.0':
+    resolution: {integrity: sha512-6obv09IF7Zth/+XxKP4hyjipE/L9etGhMq12j3/eSNiAzvBN4Wf53SpjDLRC9nkej0gQj1Iss4PY/o6tYWkgLA==}
 
-  '@constructive-3d/threejs@0.28.1':
-    resolution: {integrity: sha512-wHSQNNJoFnhSP5T/e8uu8BTMdg+Sf4I/tWCBVrYnQW/Qy58/7/0S0k5mjOkUBdWX75TRLRS+wZ6vOE1YwMbmvQ==}
+  '@constructive-3d/threejs@0.29.0':
+    resolution: {integrity: sha512-z1JV+pewe6mvrFwHKH2dW6RivSVQ6CIyONbIcY8JEce2r4WEiArxDyOb4Fm/+xstaELC4PY6x5SsS7rvrseVeg==}
     peerDependencies:
       three: '>=0.170.0 <1.0.0'
 
-  '@constructive-3d/tiles@0.12.1':
-    resolution: {integrity: sha512-ZDq5LmlGX8TN3wrv0ZVwBOOmQHp6nfPo1WLxdftOAWXtcCcRUqY7j8Z1a6xm+5E8qUhjoQg1UXon9uJ9TyY4lg==}
+  '@constructive-3d/tiles@0.13.0':
+    resolution: {integrity: sha512-HZjxpOvc5FKALtMu4RLgXONDK2E2ReDnM1cceKScdz9z81w/Pd9e5HCQEXBx7G38245uscZTeGgJbWsfNklykQ==}
     peerDependencies:
       three: '>=0.170.0 <1.0.0'
     peerDependenciesMeta:
       three:
         optional: true
 
-  '@constructive-3d/vehicles@0.22.1':
-    resolution: {integrity: sha512-ZYc79/d+YY1KjF1HzEV7L6ekwqcYstdQpDfxdzQ+N5BblKT5hLDRHsUgFJZSCXn5FvCqQdGajLzp2iEiVyExNg==}
+  '@constructive-3d/vehicles@0.23.0':
+    resolution: {integrity: sha512-a7Ir7yKDhfQYvvwfiOQ1C9rkZS+ooDT5qS9SjXQTt5i/72HdHX4ykyLzCLFlTYnzEKr+lXnnGFGYEw7i5tyPkQ==}
 
   '@constructive-io/command-palette@0.7.7':
     resolution: {integrity: sha512-EqjFX89jtE/NMyexgNnpD+pkIUBmZxFYnzEuASvRPDnSRZRupAeBeCl0vBEWFoNqyj2ilK5lkMOm6t0QAyf5sw==}
@@ -632,8 +632,8 @@ packages:
   confstash@0.1.7:
     resolution: {integrity: sha512-AaXEH4Jobk781anTKPYiUCcBU9kyBeM7S1eE5dD4/RtTPcndRL3szo0PkeaeAA7ozv+oS+WBu7QNN5YMSYSzcQ==}
 
-  constructive-3d@0.21.1:
-    resolution: {integrity: sha512-xyGCEJ1y/uacF9qEplAzptQbIE2DkwYYZ5xeZSKE99tGt7PqwYBQIorvOYNDgRKL6kc/TUFUokDdwOYf3TkzRw==}
+  constructive-3d@0.22.0:
+    resolution: {integrity: sha512-LHZgXo45adol4oiVP/BBLlo0L03NL+gYfpohSfTKboKTqMcG63xPYTwW7R6ZpPDFV3IHm3wyOKls+OR1ekSqIg==}
     hasBin: true
 
   csv-parse@7.0.3:
@@ -1012,84 +1012,84 @@ snapshots:
 
   '@bokuweb/zstd-wasm@0.0.27': {}
 
-  '@constructive-3d/assets@0.22.1':
+  '@constructive-3d/assets@0.23.0':
     dependencies:
-      '@constructive-3d/buildings': 0.22.1
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
-      '@constructive-3d/parks': 0.22.1
-      '@constructive-3d/patterns': 0.22.1
-      '@constructive-3d/people': 0.22.1
-      '@constructive-3d/plants': 0.22.1
-      '@constructive-3d/streets': 0.22.1
-      '@constructive-3d/structures': 0.22.1
-      '@constructive-3d/vehicles': 0.22.1
+      '@constructive-3d/buildings': 0.23.0
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
+      '@constructive-3d/parks': 0.23.0
+      '@constructive-3d/patterns': 0.23.0
+      '@constructive-3d/people': 0.23.0
+      '@constructive-3d/plants': 0.23.0
+      '@constructive-3d/streets': 0.23.0
+      '@constructive-3d/structures': 0.23.0
+      '@constructive-3d/vehicles': 0.23.0
 
-  '@constructive-3d/buildings@0.22.1':
+  '@constructive-3d/buildings@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
 
-  '@constructive-3d/core@0.24.1':
+  '@constructive-3d/core@0.25.0':
     dependencies:
-      '@constructive-3d/parser': 0.10.1
+      '@constructive-3d/parser': 0.11.0
       earcut: 2.2.4
 
-  '@constructive-3d/geojson@0.12.1':
+  '@constructive-3d/geojson@0.13.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
+      '@constructive-3d/core': 0.25.0
       '@constructive-io/fetch': 1.2.2
       earcut: 2.2.4
 
-  '@constructive-3d/kit@0.22.1':
+  '@constructive-3d/kit@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
+      '@constructive-3d/core': 0.25.0
 
-  '@constructive-3d/parks@0.22.1':
+  '@constructive-3d/parks@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
-      '@constructive-3d/people': 0.22.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
+      '@constructive-3d/people': 0.23.0
 
-  '@constructive-3d/parser@0.10.1': {}
+  '@constructive-3d/parser@0.11.0': {}
 
-  '@constructive-3d/patterns@0.22.1':
+  '@constructive-3d/patterns@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
+      '@constructive-3d/core': 0.25.0
 
-  '@constructive-3d/people@0.22.1':
+  '@constructive-3d/people@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
 
-  '@constructive-3d/plants@0.22.1':
+  '@constructive-3d/plants@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
+      '@constructive-3d/core': 0.25.0
 
-  '@constructive-3d/streets@0.22.1':
+  '@constructive-3d/streets@0.23.0':
     dependencies:
-      '@constructive-3d/buildings': 0.22.1
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
-      '@constructive-3d/people': 0.22.1
-      '@constructive-3d/vehicles': 0.22.1
+      '@constructive-3d/buildings': 0.23.0
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
+      '@constructive-3d/people': 0.23.0
+      '@constructive-3d/vehicles': 0.23.0
 
-  '@constructive-3d/structures@0.22.1':
+  '@constructive-3d/structures@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
 
-  '@constructive-3d/threejs@0.28.1(three@0.187.0)':
+  '@constructive-3d/threejs@0.29.0(three@0.187.0)':
     dependencies:
-      '@constructive-3d/core': 0.24.1
+      '@constructive-3d/core': 0.25.0
       three: 0.187.0
       three-bvh-csg: 0.0.17(three-mesh-bvh@0.8.3(three@0.187.0))(three@0.187.0)
       three-mesh-bvh: 0.8.3(three@0.187.0)
 
-  '@constructive-3d/tiles@0.12.1(three@0.187.0)':
+  '@constructive-3d/tiles@0.13.0(three@0.187.0)':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/geojson': 0.12.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/geojson': 0.13.0
       '@constructive-io/fetch': 1.2.2
       '@mapbox/vector-tile': 2.0.5
       buffer: 5.7.1
@@ -1101,11 +1101,11 @@ snapshots:
     optionalDependencies:
       three: 0.187.0
 
-  '@constructive-3d/vehicles@0.22.1':
+  '@constructive-3d/vehicles@0.23.0':
     dependencies:
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/kit': 0.22.1
-      '@constructive-3d/people': 0.22.1
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/kit': 0.23.0
+      '@constructive-3d/people': 0.23.0
 
   '@constructive-io/command-palette@0.7.7(react@19.3.1)':
     dependencies:
@@ -1431,13 +1431,13 @@ snapshots:
       appstash: 0.11.0
       js-yaml: 4.3.3
 
-  constructive-3d@0.21.1(three@0.187.0):
+  constructive-3d@0.22.0(three@0.187.0):
     dependencies:
-      '@constructive-3d/assets': 0.22.1
-      '@constructive-3d/core': 0.24.1
-      '@constructive-3d/geojson': 0.12.1
-      '@constructive-3d/kit': 0.22.1
-      '@constructive-3d/tiles': 0.12.1(three@0.187.0)
+      '@constructive-3d/assets': 0.23.0
+      '@constructive-3d/core': 0.25.0
+      '@constructive-3d/geojson': 0.13.0
+      '@constructive-3d/kit': 0.23.0
+      '@constructive-3d/tiles': 0.13.0(three@0.187.0)
       blocks-schema: 0.5.7
       exifr: 7.1.3
       polygon-clipping: 0.15.7

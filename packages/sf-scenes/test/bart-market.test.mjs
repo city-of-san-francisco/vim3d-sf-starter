@@ -10,7 +10,7 @@ test('BART scene compiles offline without requesting any data', async () => {
     offline: true, fetchPage: () => assert.fail('Unexpected live request'),
     loadCorridor: () => assert.fail('Unexpected transit request'),
   });
-  assert.doesNotMatch(text, /name (tr-|rail-)|source:tiles/);
+  assert.doesNotMatch(text, /name (tr-|rail-)|geo:tileSource/);
   assert.ok(compileScene({ path: name, text }).value);
 });
 

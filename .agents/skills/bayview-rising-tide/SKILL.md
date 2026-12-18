@@ -1,6 +1,6 @@
 ---
 name: bayview-rising-tide
-description: Run the Bayview rising-tide controller, inspect its Spec 2 channels and camera refs, and render the low, middle and high tide states.
+description: Run the Bayview rising-tide controller, inspect its channels and camera refs, and render the low, middle and high tide states.
 ---
 
 # Run the Bayview rising-tide controller

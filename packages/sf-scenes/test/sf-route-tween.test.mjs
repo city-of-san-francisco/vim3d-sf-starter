@@ -50,7 +50,7 @@ test('live OSRM streets are projected and malformed, unavailable, and offline re
   assert.equal(requests, 0);
 });
 
-test('Spec 2 teleport jumps between two poses without an intermediate frame', () => {
+test('Teleport jumps between two poses without an intermediate frame', () => {
   const start = poseAt(rig, path, a, b, 'teleport', 0);
   const end = poseAt(rig, path, a, b, 'teleport', 1 / 60);
   assert.equal(start.progress, 0);
@@ -61,7 +61,7 @@ test('Spec 2 teleport jumps between two poses without an intermediate frame', ()
   assert.deepEqual(end.target, b.target);
 });
 
-test('Spec 2 skyline hop follows sin(πu), peaking at the midpoint and landing on the destination', () => {
+test('Skyline hop follows sin(πu), peaking at the midpoint and landing on the destination', () => {
   for (const u of [0, 0.25, 0.5, 0.75, 1]) {
     const { eye, progress } = poseAt(rig, path, a, b, 'hop', u);
     close(progress, u);
@@ -69,7 +69,7 @@ test('Spec 2 skyline hop follows sin(πu), peaking at the midpoint and landing o
   }
 });
 
-test('cameraProgress follows route distance and the Spec 2 ref target looks through the bend', () => {
+test('cameraProgress follows route distance and the ref target looks through the bend', () => {
   const pose = poseAt(rig, path, a, b, 'drive', 0.48);
   const [x, y, z] = sampleRail(path, 0.48);
   assert.deepEqual(pose.eye, [x, y + 8, z]);

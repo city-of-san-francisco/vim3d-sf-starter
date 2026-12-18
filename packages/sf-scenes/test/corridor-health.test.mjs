@@ -93,7 +93,7 @@ test('corridor graph renders crowns and risk halos at the enclosing roof, alongs
   assert.match(text, /add \/geo\/district-ground geo:heightfield/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/pyih-qa8i/);
   assert.match(text, /https:\/\/data.sf.gov\/d\/g8m3-pdis/);
-  assert.doesNotMatch(text, /unlocated|source:tiles|historical-inspection--sample/);
+  assert.doesNotMatch(text, /unlocated|geo:tileSource|historical-inspection--sample/);
 });
 
 test('empty live feeds stay empty and both offline cameras build from fictional records without fetching', async () => {

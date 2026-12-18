@@ -308,11 +308,11 @@ function executionHost(materials, { offline = false, offlineSamples = offline, t
       ({ layer }) => ({ geometry: { kind: 'merge', geometries: layer.meshes.map(mesh => mesh.geometry) } })),
     host('geo:place', [input('geometry', 'object'), input('point', 'object')], [input('geometry', 'object')], ['orient'],
       (inputs, props) => {
-        const { geometry } = evaluateGeometry('geo:place', inputs, props);
+        const { geometry } = evaluateGeometry('place', inputs, props);
         return { geometry: { ...geometry, lot: inputs.point.lot, attributes: inputs.point.attributes } };
       }),
     host('geo:merge', [input('items', 'array', true), input('a', 'object', true), input('b', 'object', true)],
-      [input('geometry', 'object')], [], inputs => evaluateGeometry('geo:merge', inputs)),
+      [input('geometry', 'object')], [], inputs => evaluateGeometry('merge', inputs)),
     host('source:dem', [], [input('dem', 'dem-grid')], ['bbox', 'origin', 'zoom', 'spacingM'],
       async (_, settings) => ({ dem: await loadDem({ ...settings, exaggeration }) })),
     host('terrain:terraform', [input('dem', 'dem-grid')], [input('dem', 'dem-grid')], ['edits'],

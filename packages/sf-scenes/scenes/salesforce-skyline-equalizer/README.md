@@ -25,7 +25,7 @@ Remove the parameter to play the loop again.
 
 ## Follow the flow
 
-| Feature | Spec 2 route | Visible result |
+| Feature | Scene routing | Visible result |
 | --- | --- | --- |
 | Bass, mid and high bands | `/audio/spectrum` (`audio:fft`) → `/ch/crown-*` → emission expressions | Three LED crown bands |
 | Envelope | `/audio/level` (`audio:envelope`) → `/ch/floor-glow` → emission expressions and object refs | Ohana Floor glass bands and the reveal above them |
@@ -34,8 +34,8 @@ Remove the parameter to play the loop again.
 
 `score.mjs` generates a four-second score and its normalized features from the
 same voice envelopes. These are synthetic features, not browser FFT or microphone
-measurements. The viewer supplies them to `evaluateFrame` at 30 fps. Spec 2
-audio ports are frame-local, and `ref` does not time-shift an object parameter.
+measurements. The viewer supplies them to `evaluateFrame` at 30 fps. Audio
+ports are frame-local, and `ref` does not time-shift an object parameter.
 The host therefore samples the looping score six and twelve frames back, while
 the scene uses same-frame object refs to copy and attenuate those signals.
 An alternate audio host can supply measured features and buffer the same two
@@ -44,7 +44,7 @@ builders and `twilight.hdr` from its atmospheric sky generator; no generated
 assets are checked in. With those assets but no supplied audio features, the
 scene only shows baseline lighting.
 
-Run the focused Spec 2 evaluation test:
+Run the focused evaluation test:
 
 ```sh
 node --test packages/sf-scenes/test/salesforce-skyline-equalizer.test.mjs

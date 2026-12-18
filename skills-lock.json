@@ -1,22 +1,22 @@
 {
   "skills": {
     "constructive-3d-city-gis": {
-      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
-      "computedHash": "0313bd8c5d5aa44886316cc10967dd194f478f7cf4e3c3dd52b8d8b7c1294f88",
+      "commit": "fd5c79525529dcf28e7cef3c113a4319dcbce61d",
+      "computedHash": "71da29ecec9d9873718b1368a2107f15832406613a796428d3002f5c16ae1e20",
       "skillPath": ".agents/skills/constructive-3d-city-gis/SKILL.md",
       "source": "constructive-io/constructive-3d",
       "sourceType": "github"
     },
     "constructive-3d-public-data": {
-      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
-      "computedHash": "f7d287e79fcd0fe6b5972556c64a8a8b6f7f0966b0b84977d8c0439ad3796076",
+      "commit": "fd5c79525529dcf28e7cef3c113a4319dcbce61d",
+      "computedHash": "e478811af44eff6595df2b3f47a8792eae01e3dc7f428d30cdfcf87ba093c2f6",
       "skillPath": ".agents/skills/constructive-3d-public-data/SKILL.md",
       "source": "constructive-io/constructive-3d",
       "sourceType": "github"
     },
     "constructive-3d-scenes": {
-      "commit": "cd1b67523edf437a1a46aaa8c90708a0a89c7c42",
-      "computedHash": "6ea688116fafd77dd018655901136f8f03d9ff3576e1bfab1c81026910037738",
+      "commit": "fd5c79525529dcf28e7cef3c113a4319dcbce61d",
+      "computedHash": "b60038b70fbdeecf16f2f37133379b366a41321fe17903107d96bd2eede50e8e",
       "skillPath": ".agents/skills/constructive-3d-scenes/SKILL.md",
       "source": "constructive-io/constructive-3d",
       "sourceType": "github"

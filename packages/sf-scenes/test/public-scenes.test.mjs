@@ -320,9 +320,12 @@ test('Alamo Square generates building geometry from a runtime-only feature in vi
   const entries = await sceneEntries();
   const entry = entries.get('alamo-square');
   const text = await buildScene('alamo-square', entry, { flat: true });
-  assert.match(text, /source:tiles/);
+  assert.match(text, /^use @constructive-3d\/core$/m);
+  assert.match(text, /geo:tileSource/);
   assert.doesNotMatch(text, /synthetic/);
   const scene = streamScene('alamo-square', text);
+  assert.ok(scene.graph.nodes.some(({ type }) => type === 'c3d::tileSource'));
+  assert.ok(scene.graph.nodes.some(({ type }) => type === 'sf::datasfLayer'));
   const binding = tileBuilders.bindings(scene).find(({ config }) => config.idField === 'sf16_bldgid');
   assert.equal(binding.sources.auxiliary.idField, 'cnn');
   const requests = [], hooks = [];
@@ -631,7 +634,7 @@ test('Bay Bridge winter sunset scene streams live skyline landmarks with Nishita
   const entries = await sceneEntries();
   const fetchTile = async () => new Response(terrariumTile(() => 25));
   const text = await buildScene('bay-bridge-sunset', entries.get('bay-bridge-sunset'), { fetchTile });
-  assert.doesNotMatch(text, /bay.lights|@wavegrid\/|includeIds|buildingIdsByProperty|City of San Francisco|^expr /im);
+  assert.doesNotMatch(text, /bay.lights|@wavegrid\/|includeIds|buildingIdsByProperty|City of [S]an Francisco|^expr /im);
   const frame = checkScene('bay-bridge-sunset', text);
   assert.equal(frame.world.environment.kind, 'nishita');
   assert.ok(frame.world.environment.ozone > 1, 'twilight sky uses elevated ozone');

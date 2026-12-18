@@ -114,10 +114,10 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
   assert.ok(minY('street-bw-1--seg-1') > minY('street-market-st--seg-1') + 0.3,
     'Expected green bikeway ribbon to sit cleanly above street ribbon');
 
-  // Spec 2 channel pulse expressions on e-bike / alert beacons and GBFS provenance.
+  // channel pulse expressions on e-bike / alert beacons and GBFS provenance.
   assert.match(text, /expr \/obj\/station--caltrain--ebike\/emisr/);
   assert.match(text, /https:\/\/gbfs\.lyft\.com\/gbfs\/2\.3\/bay\/gbfs\.json/);
-  assert.doesNotMatch(text, /source:tiles|world haze/);
+  assert.doesNotMatch(text, /geo:tileSource|world haze/);
 
   // Offline build makes no network calls and omits live stations.
   const unexpectedFetch = () => assert.fail('Offline scene must not fetch data');
@@ -125,5 +125,5 @@ test('bay-wheels builds terrain, buildings, green bikeways, and stacked GBFS sta
     offline: true, fetchPage: unexpectedFetch, fetchTile: unexpectedFetch,
   });
   checkScene('bay-wheels', offline);
-  assert.doesNotMatch(offline, /station--|source:tiles/);
+  assert.doesNotMatch(offline, /station--|geo:tileSource/);
 });

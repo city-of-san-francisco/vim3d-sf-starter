@@ -46,7 +46,7 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   const noFetch = () => assert.fail('Unexpected network request at scene build');
   const text = await buildScene(name, entry, { flat: true, fetchPage: noFetch, fetchTile: noFetch });
   checkScene(name, text);
-  const configFor = layer => JSON.parse(text.match(new RegExp(`add /geo/stream-${layer}-tiles source:tiles\\nset config (.+)`))[1]);
+  const configFor = layer => JSON.parse(text.match(new RegExp(`add /geo/stream-${layer}-tiles geo:tileSource\\nset config (.+)`))[1]);
   const config = configFor('clusters');
   const bbox = [-122.42, 37.76, -122.41, 37.78];
   const features = [];
@@ -70,8 +70,8 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   assert.ok(auxiliary.marginMeters > 0);
   assert.match(new URL(configFor('neighborhoods').url).searchParams.get('$where'), /nhood IN/);
   assert.doesNotMatch(text, /add \/obj\/311--/);
-  const settings = JSON.parse(text.match(/add \/geo\/stream-clusters geo:sf-datasf-layer\nset settings (.+)/)[1]);
-  const builder = registrations.find(({ type }) => type === 'geo:sf-datasf-layer');
+  const settings = JSON.parse(text.match(/add \/geo\/stream-clusters sf::datasfLayer\nset settings (.+)/)[1]);
+  const builder = registrations.find(({ type }) => type === 'sf::datasfLayer');
   const group = await builder.build({ features }, { props: { settings } });
   const intensities = [];
   const clock = performance.now;
@@ -93,6 +93,6 @@ test('viewer loads scoped 311 cells and animates their cluster materials; offlin
   assert.ok(new Set(intensities).size > 1);
   const offline = await buildScene(name, entry, { offline: true, fetchPage: noFetch, fetchTile: noFetch });
   checkScene(name, offline);
-  assert.doesNotMatch(offline, /source:tiles/);
+  assert.doesNotMatch(offline, /geo:tileSource/);
   assert.match(offline, /expr \/obj\/311--\w+\/emisr .*\$T \* 0\.125 \+ /);
 });

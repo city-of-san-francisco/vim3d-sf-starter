@@ -311,7 +311,7 @@ test('Bayview Hunters Point flood simulation scenes compile with live DataSF flo
     ['bayview-hunters-point-shipyard-parcel-b-66', ['bayview-surge-66-moderate-overlap', 'shipyard-parcel-parcel-b-outline', 'shipyard-portal-crane-dd3-steel'], true],
   ]) {
     const text = await buildScene(name, entries.get(name), { fetchTile });
-    assert.doesNotMatch(text, /@wavegrid\/|City of San Francisco/i);
+    assert.doesNotMatch(text, /@wavegrid\/|City of [S]an Francisco/i);
     const frame = checkScene(name, text);
     for (const object of expectedObjects) {
       assert.ok(frame.objects.some(({ path }) => path === `/obj/${object}`), `${name}: missing /obj/${object}`);

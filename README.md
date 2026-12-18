@@ -98,7 +98,7 @@ pnpm scene twin-peaks
 pnpm render dist/twin-peaks.c3d --frames 0-0 --out dist/twin-peaks-render
 ```
 
-Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for streamed DataSF layers: `source:tiles` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Recipes that bake DataSF layers instead fetch during `pnpm scene`. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
+Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` for streamed DataSF layers: `geo:tileSource` queries bounded cells selected by the camera, so moving the camera changes what is fetched. Recipes that bake DataSF layers instead fetch during `pnpm scene`. The render command is for static geometry and needs Chrome or Chromium. Copy `dist/materials/` and `dist/tile-builders.mjs` alongside generated scenes if you move them. `--flat` skips elevation, `--offline` skips all network sources and removes live bindings, and `--terraform` applies the illustrative terrain edits declared in recipes like Twin Peaks.
 
 | Scene or group | What it demonstrates |
 | --- | --- |
@@ -126,7 +126,7 @@ Outputs are in `packages/sf-scenes/dist/` (ignored by Git). Use `pnpm run view` 
 | `potrero-hill` | Hill and waterfront terrain, streets, parks, buildings, and the Power Station stack |
 | `bayview-hunters-point`, `bayview-hunters-point-baseline`, `bayview-hunters-point-terrain-108`, `bayview-hunters-point-storm-42`, `bayview-hunters-point-slr-66`, `bayview-hunters-point-extreme-144`, `bayview-hunters-point-treatment-plant`, `bayview-hunters-point-seawall`, `bayview-hunters-point-seawall-corridor`, `bayview-hunters-point-shipyard`, `bayview-hunters-point-shipyard-baseline`, `bayview-hunters-point-shipyard-terrain`, `bayview-hunters-point-shipyard-seawall`, `bayview-hunters-point-shipyard-42`, `bayview-hunters-point-shipyard-66`, `bayview-hunters-point-shipyard-144`, `bayview-hunters-point-shipyard-waterfront`, `bayview-hunters-point-shipyard-waterfront-baseline`, `bayview-hunters-point-shipyard-waterfront-42`, `bayview-hunters-point-shipyard-waterfront-66`, `bayview-hunters-point-shipyard-waterfront-144`, `bayview-hunters-point-shipyard-waterfront-seawall`, `bayview-hunters-point-shipyard-parcel-b`, `bayview-hunters-point-shipyard-parcel-b-baseline`, `bayview-hunters-point-shipyard-parcel-b-42`, `bayview-hunters-point-shipyard-parcel-b-66`, `bayview-hunters-point-shipyard-crane`, `bayview-hunters-point-shipyard-drydock-4`, `bayview-hunters-point-shipyard-building-101`, `bayview-hunters-point-shipyard-building-115`, `bayview-hunters-point-shipyard-wharf` | Example coastal flood & sea-level testing use case covering Bayview Hunters Point and the full Hunters Point Naval Shipyard (the 1947 Regunning gantry crane on the Gun Mole Pier, Drydocks 2–4 at their surveyed sizes with Drydock 4's 40 ft gauge portal-crane tracks and portal cranes, moored ships & tugboats, footprint-accurate Navy Buildings 101, 115, 140, 204, 205, 207, 211, 231, 253 and 281 with Shipyard-derived textures, Parcels A–G outlines & per-parcel flood impact, Southeast Treatment Plant & sewer pump stations), with reusable depth-banded surge/seawall/parcel/shipyard modules, with-buildings and terrain-only views, dry baseline (+0") through 42"/66"/108"/144" gradual flood progression, unbuilt vs built seawall scenarios, low-oblique waterfront hero angles, and close-ups of the crane, Drydock 4, Building 101 and the Wharf District shops (build with `--bake-live` to include the surrounding DataSF footprints in renders) |
 | `downtown-zoning`, `downtown-zoning-limits`, `downtown-zoning-districts`, `downtown-zoning-headroom`, `downtown-zoning-transbay`, `downtown-zoning-hub` | Live SF Planning zoning districts in LBCS colours, height and bulk limits as translucent envelopes over terrain, and building roofs coloured by headroom under the mapped limit, across downtown, SoMa, Transbay and the Hub ([guide](.agents/skills/sf-zoning-envelope/SKILL.md)) |
-| `embarcadero-flood-sim`, `mission-creek-flood-sim`, `marina-flood-sim` | Animated 3D coastal flood and sea-level rise simulations driven by Spec 2 channels (`ch:ramp`, `ch:lag`, `ch:spring`, `expr`, `ref`, `lookat`) over real Terrarium DEM terrain and elevation-classified DataSF building footprints ([Embarcadero guide](.agents/skills/embarcadero-flood-sim/SKILL.md), [Mission Creek & Marina guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md)) |
+| `embarcadero-flood-sim`, `mission-creek-flood-sim`, `marina-flood-sim` | Animated 3D coastal flood and sea-level rise simulations driven by channels (`ch:ramp`, `ch:lag`, `ch:spring`, `expr`, `ref`, `lookat`) over real Terrarium DEM terrain and elevation-classified DataSF building footprints ([Embarcadero guide](.agents/skills/embarcadero-flood-sim/SKILL.md), [Mission Creek & Marina guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md)) |
 | `prop-k-park-shadows`, `prop-k-park-shadows-summer`, `prop-k-park-shadows-fall`, `prop-k-park-shadows-winter` | [Prop K park shadows](#prop-k-park-shadows): seasonal daylight sweeps over Union Square, Yerba Buena Gardens and Salesforce Park using LiDAR-height building footprints |
 | `sf-seismic-liquefaction` | CGS liquefaction zones draped over Marina and Cow Hollow terrain, with building footprints coloured by DataSF soft-story retrofit status ([guide](.agents/skills/sf-seismic-liquefaction/SKILL.md)) |
 | `sutro-tower` | Procedural Sutro Tower with three tapered legs, braced decks and antennas on local terrain with live street context |
@@ -488,7 +488,7 @@ See the [Embarcadero flood simulation guide](.agents/skills/embarcadero-flood-si
   </tr>
 </table>
 
-See the [Mission Creek and Marina flood simulation guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md) for the modeled water levels, Spec 2 channel network, and how to build or render both scenes.
+See the [Mission Creek and Marina flood simulation guide](.agents/skills/mission-creek-marina-flood-sim/SKILL.md) for the modeled water levels, channel network, and how to build or render both scenes.
 
 ### Prop K park shadows
 
@@ -704,7 +704,7 @@ The `coastal-convertible` also accepts `surfboard: true`.
 Select `delorean-dmc-12` in the Car menu or pass it as the `CarAsset` type
 for the two-seat DeLorean.
 
-**Camera parenting:** Spec 2 supports transform parenting, including
+**Camera parenting:** Scenes support transform parenting, including
 cameras. For example, `add null`, `name Car`, `add camera`, `name Chase`,
 `parent Chase Car`, then `position 0 3 -6` and `camera lookat 0 2 15` (one
 command per line) make a working car-relative camera. Moving `Car` in the
@@ -762,7 +762,7 @@ For the street-level hero with bloom, bake its DataSF geometry and generated blu
 
 ```sh
 pnpm scene frontier-tower-street-hero --bake-live
-pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender packages/sf-scenes/dist/frontier-tower-street-hero.c3d \
+pnpm --package=@constructive-3d/blender@0.11.0 dlx constructive-3d-blender packages/sf-scenes/dist/frontier-tower-street-hero.c3d \
   -o frontier-city-of-awe.png --frame 0 --width 1920 --height 1080 --samples 96 --bloom 0.38
 ```
 
@@ -812,7 +812,7 @@ const model = npc.modelAt(4); // Meshes, sampled four seconds into the walk
 `idle` and `sit` stay in place, `wander` follows seeded waypoints within its
 `radius`, and `walk-path` walks back and forth along world-space `[x, z]` points.
 Generated scenes animate `wander` and `walk-path` in the stock viewer
-using Spec 2 channels. The FBP node's `time` sets the starting phase (default
+using channels. The FBP node's `time` sets the starting phase (default
 `0`). PS2 crowds also animate walkers where a short route fits on the path.
 Hosts can call `sample(seconds)` for position, heading and pose without building
 meshes, and inject their own factories through the asset's `behaviors` option.
@@ -823,7 +823,7 @@ The architectural city selects each lot's window profile from `layerOptions.lots
 
 ```sh
 pnpm scene city-builder-architectural --offline
-pnpm --package=@constructive-3d/blender@0.10.1 dlx constructive-3d-blender packages/sf-scenes/dist/city-builder-architectural.c3d -o city.png
+pnpm --package=@constructive-3d/blender@0.11.0 dlx constructive-3d-blender packages/sf-scenes/dist/city-builder-architectural.c3d -o city.png
 ```
 
 ## Section-cut architectural drawing mode

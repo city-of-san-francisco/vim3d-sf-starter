@@ -148,7 +148,7 @@ export const architectureLayers = {
 };
 
 function terrainSurface(grid, color = '#5f7966') {
-  const { heightfield, geometry } = evaluateGeometry('geo:heightfield', {}, { grid: nativeHeightGrid(grid) });
+  const { heightfield, geometry } = evaluateGeometry('heightfield', {}, { grid: nativeHeightGrid(grid) });
   const meshes = geometry.indices.length ? [geometryObject('terrain-surface', geometry, color)] : [];
   return { heightfield, meshes, sources: [] };
 }

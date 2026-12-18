@@ -128,17 +128,18 @@ Lag, spring and filter are computed from the scene's inputs from frame zero, not
 
 ## Point expressions
 
-`geo:attribute-set` evaluates an expression once per point rather than once per frame. It uses the same operators and functions, with `@` references in place of channels:
+`geo:attributeSet` evaluates an expression once per point rather than once per frame. It uses the same operators and functions, with `@` references in place of channels:
 
 ```c3d
-add /geo/heights geo:attribute-set
+use @constructive-3d/core
+add /geo/heights geo:attributeSet
 set attributes [{"name":"height","expression":"@floors * 3 + @distance / 10"}]
 connect /geo/lots/points /geo/heights/points
 ```
 
 - `@name` reads a numeric attribute (a top-level sample field first, then `attributes`); `@position.x`, `@tangent.z` read a vector component; `@index` and `@total` give the point's place in the set.
 - `$PI`, `$TAU` and `$E` work. `$F`, `$T`, `$FPS`, `$NFRAMES` and every `ch*()` call do not: geometry nodes are pure functions of their props and inputs.
-- Entries run in order, so a later entry can read an attribute written by an earlier one. `geo:attribute-random` supplies seeded per-point numbers, integers and weighted choices to feed them.
+- Entries run in order, so a later entry can read an attribute written by an earlier one. `geo:attributeRandom` supplies seeded per-point numbers, integers and weighted choices to feed them.
 - `@` is a syntax error in `expr`. To vary geometry over time, drive a numeric node input with `expr` or `connect` instead.
 
 ## Patterns used in this repository

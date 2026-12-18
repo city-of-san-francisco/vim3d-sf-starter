@@ -87,7 +87,7 @@ function planLots({ curve, heightfield, footprint, road, leftBaselines, rightBas
   const accept = avoidCollisions ? lotCollision(road, path, roadClearanceM, Math.max(1, spacing)) : () => true;
   const sequences = new Map();
   for (const { name, segments, count, pitch, vertices } of layouts) {
-    const nominalSamples = evaluateGeometry('geo:resample', { curve: { kind: 'curve', vertices } }, { count: 2 * count }).geometry;
+    const nominalSamples = evaluateGeometry('resample', { curve: { kind: 'curve', vertices } }, { count: 2 * count }).geometry;
     const sign = sides[name];
     if (!sequences.has(name)) sequences.set(name, { state: (seed ^ (sign === 1 ? 0x6c656674 : 0x72696768)) >>> 0, lot: 0 });
     const sequence = sequences.get(name);

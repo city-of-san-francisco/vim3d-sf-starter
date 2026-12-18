@@ -81,7 +81,7 @@ function floorRings(plan, footprint) {
 }
 
 export function evaluateBuildingStack(inputs, props) {
-  return evaluateGeometry('geo:stack', inputs, props);
+  return evaluateGeometry('stack', inputs, props);
 }
 
 export function buildBuilding({ footprint, baseElevation } = {}, settings = {}) {
